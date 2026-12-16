@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:dataconnect-access": "firebase emulators:exec --project demo-ezpath-unified-dev --only auth,dataconnect \"node scripts/test-dataconnect-access.mjs\"",
-    "bootstrap-admin": "node scripts/bootstrap-admin.mjs"
+    "bootstrap-admin": "node scripts/bootstrap-admin.mjs",
+    "admin-verification-link": "node scripts/admin-verification-link.mjs"
   },
   "dependencies": {
     "@dataconnect/admin-generated": "file:src/dataconnect-generated/admin-generated",

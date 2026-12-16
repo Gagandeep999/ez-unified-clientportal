@@ -3,6 +3,7 @@
 import { FirebaseError } from "firebase/app";
 import {
   onAuthStateChanged,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -46,6 +47,8 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -61,6 +64,8 @@ export default function Home() {
           getFirebaseAuth(),
           (currentUser) => {
             setUser(currentUser);
+            setEmailVerified(currentUser?.emailVerified ?? false);
+            setVerificationMessage("");
             setAuthLoading(false);
           },
           (error) => {
@@ -83,7 +88,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!user) {
+    // Profile queries require a verified email; skip until it is verified.
+    if (!user || !emailVerified) {
       return;
     }
 
@@ -107,7 +113,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [user, profileRetry]);
+  }, [user, emailVerified, profileRetry]);
 
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,6 +122,52 @@ export default function Home() {
 
     try {
       await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+    } catch (error) {
+      setErrorMessage(getAuthErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!user) {
+      return;
+    }
+    setErrorMessage("");
+    setVerificationMessage("");
+    setIsSubmitting(true);
+
+    try {
+      await sendEmailVerification(user);
+      setVerificationMessage(
+        `We sent a new verification link to ${user.email}. Check your inbox and spam folder.`,
+      );
+    } catch (error) {
+      setErrorMessage(getAuthErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleCheckVerification() {
+    if (!user) {
+      return;
+    }
+    setErrorMessage("");
+    setVerificationMessage("");
+    setIsSubmitting(true);
+
+    try {
+      await user.reload();
+      if (user.emailVerified) {
+        // Refresh the ID token so the backend sees the verified email.
+        await user.getIdToken(true);
+        setEmailVerified(true);
+      } else {
+        setVerificationMessage(
+          "Your email isn’t verified yet. Open the link in the email we sent, then try again.",
+        );
+      }
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));
     } finally {
@@ -168,7 +220,43 @@ export default function Home() {
         </header>
 
         <section className={styles.content} aria-labelledby="welcome-heading">
-          {lookup === null ? (
+          {!emailVerified ? (
+            <>
+              <p className={styles.eyebrow}>SECURE CLIENT PORTAL</p>
+              <h1 id="welcome-heading">Verify your email</h1>
+              <p className={styles.intro} role="status">
+                Before you can open the portal, confirm that{" "}
+                <strong>{user.email}</strong> belongs to you using the link we
+                emailed you.
+              </p>
+              {verificationMessage && (
+                <p className={styles.intro} role="status">
+                  {verificationMessage}
+                </p>
+              )}
+              {errorMessage && (
+                <p className={styles.error} role="alert">
+                  {errorMessage}
+                </p>
+              )}
+              <button
+                className={styles.primaryButton}
+                type="button"
+                onClick={handleCheckVerification}
+                disabled={isSubmitting}
+              >
+                I’ve verified my email
+              </button>
+              <button
+                className={`${styles.secondaryButton} ${styles.resendButton}`}
+                type="button"
+                onClick={handleResendVerification}
+                disabled={isSubmitting}
+              >
+                Resend verification email
+              </button>
+            </>
+          ) : lookup === null ? (
             <p className={styles.loading} role="status">
               Checking your portal access…
             </p>

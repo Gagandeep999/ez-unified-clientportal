@@ -59,6 +59,8 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.message : "Admin bootstrap failed.");
+  const code = error?.errorInfo?.code ?? error?.code;
+  const message = error instanceof Error ? error.message : "Admin bootstrap failed.";
+  console.error(code ? `${code}: ${message}` : message);
   process.exitCode = 1;
 });

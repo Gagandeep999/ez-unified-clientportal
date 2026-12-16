@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Deny all direct client access. Documents are uploaded and downloaded only
+// through trusted server routes that verify workspace membership and issue
+// short-lived, object-specific URLs (see docs/IMPLEMENTATION_PLAN.md).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

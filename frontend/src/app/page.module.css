@@ -306,3 +306,8 @@
     padding: 0 12px;
   }
 }
+
+.resendButton {
+  margin-top: 14px;
+  margin-left: 10px;
+}
