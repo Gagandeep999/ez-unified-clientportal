@@ -1,0 +1,33 @@
+query GetMyProfile @auth(level: USER_EMAIL_VERIFIED) {
+  userProfiles(
+    where: {
+      id: { eq_expr: "auth.uid" }
+      isActive: { eq: true }
+    }
+    limit: 1
+  ) {
+    id
+    email
+    displayName
+    platformRole
+    isActive
+  }
+}
+
+query ListMyWorkspaces @auth(level: USER_EMAIL_VERIFIED) {
+  workspaceMemberships(
+    where: {
+      userId: { eq_expr: "auth.uid" }
+      isActive: { eq: true }
+      user: { isActive: { eq: true } }
+    }
+  ) {
+    role
+    workspace {
+      id
+      name
+      workspaceCode
+      status
+    }
+  }
+}

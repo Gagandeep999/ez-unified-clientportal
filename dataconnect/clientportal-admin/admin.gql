@@ -1,0 +1,22 @@
+query ListPlatformAdmins @auth(level: NO_ACCESS) {
+  userProfiles(where: { platformRole: { eq: PLATFORM_ADMIN } }, limit: 1) {
+    id
+    email
+  }
+}
+
+mutation BootstrapPlatformAdmin(
+  $id: String!
+  $email: String!
+  $displayName: String!
+) @auth(level: NO_ACCESS) {
+  userProfile_upsert(
+    data: {
+      id: $id
+      email: $email
+      displayName: $displayName
+      platformRole: PLATFORM_ADMIN
+      isActive: true
+    }
+  )
+}

@@ -1,0 +1,12 @@
+specVersion: "v1"
+serviceId: "ezpath-unified-dev-service"
+location: "northamerica-northeast1"
+schemas:
+  - source: "./schema"
+    datasource:
+      postgresql:
+        database: "ezpath-unified-dev-database"
+        cloudSql:
+          instanceId: "ezpath-unified-dev-instance"
+        schemaValidation: "COMPATIBLE"
+connectorDirs: ["./clientportal", "./clientportal-admin"]

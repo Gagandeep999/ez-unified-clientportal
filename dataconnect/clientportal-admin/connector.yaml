@@ -1,0 +1,6 @@
+connectorId: clientportal-admin
+generate:
+  adminNodeSdk:
+    outputDir: ..\..\frontend\src\dataconnect-generated\admin-generated
+    package: "@dataconnect/admin-generated"
+    packageJsonDir: ..\..\frontend

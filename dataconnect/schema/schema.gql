@@ -1,0 +1,330 @@
+enum PlatformRole {
+  PLATFORM_ADMIN
+  MANAGER
+  CLIENT
+}
+
+enum WorkspaceRole {
+  MANAGER
+  CLIENT
+  WORKSPACE_ADMIN
+}
+
+enum WorkspaceInvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum FilingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+  DEFERRED
+}
+
+enum ImportDraftStatus {
+  READY
+  COMMITTED
+  EXPIRED
+}
+
+type UserProfile @table {
+  id: String!
+  email: String! @unique
+  displayName: String!
+  platformRole: PlatformRole! @default(value: CLIENT)
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Workspace @table {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String!
+  workspaceCode: String! @col(dataType: "varchar(3)") @unique
+  status: String! @default(value: "ACTIVE")
+  contactEmail: String
+  contactPhone: String
+  address: String
+  dateOfBirthCiphertext: String
+  sinCiphertext: String
+  piiKeyVersion: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type WorkspaceMembership @table(key: ["workspace", "user"]) {
+  workspace: Workspace!
+  user: UserProfile!
+  role: WorkspaceRole!
+  isActive: Boolean! @default(value: true)
+  assignedBy: UserProfile
+  invitedAt: Timestamp! @default(expr: "request.time")
+  acceptedAt: Timestamp
+}
+
+type WorkspaceInvitation @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  email: String!
+  role: WorkspaceRole!
+  invitedBy: UserProfile!
+  authUser: UserProfile
+  status: WorkspaceInvitationStatus! @default(value: PENDING)
+  providerInvitationId: String
+  tokenHash: String
+  expiresAt: Timestamp!
+  acceptedAt: Timestamp
+  revokedAt: Timestamp
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type Company @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  name: String!
+  corporationNumber: String
+  status: String! @default(value: "ACTIVE")
+  industry: String
+  contactEmail: String
+  contactPhone: String
+  address: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CompanyRegistration @table {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  authority: String!
+  registrationType: String!
+  jurisdiction: String
+  registrationNumber: String
+  status: String
+  registeredAt: Date
+  expiresAt: Date
+  source: String
+  verifiedAt: Timestamp
+  notes: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CompanyAuthorization @table {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  authorityName: String!
+  registryType: String!
+  isAuthorized: Boolean! @default(value: false)
+  status: String
+  notes: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CompanyCredential @table {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  credentialKind: String!
+  agency: String
+  jurisdiction: String
+  keyName: String
+  usernameCiphertext: String
+  secretCiphertext: String!
+  encryptionKeyVersion: String!
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type ReportCatalogEntry @table(key: "code") {
+  code: String!
+  name: String!
+  authority: String!
+  supportedFrequencies: [String!]!
+  defaultMandatory: Boolean! @default(value: true)
+  isActive: Boolean! @default(value: true)
+}
+
+type FilingRequirement @table(key: ["company", "reportName"]) {
+  company: Company!
+  reportName: String!
+  reportCode: String
+  authority: String!
+  frequency: String!
+  isMandatory: Boolean! @default(value: true)
+  isActive: Boolean! @default(value: true)
+  nextDueDate: Date
+  notes: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type FilingRecord @table @unique(fields: ["company", "reportName", "period"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  reportName: String!
+  reportCode: String
+  period: String!
+  dueDate: Date
+  status: FilingStatus! @default(value: NOT_STARTED)
+  notes: String
+  completedAt: Timestamp
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CompanyNote @table {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  author: UserProfile!
+  body: String!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type CategoryTemplate @table {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String! @unique
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type WorkspaceCategory @table @unique(fields: ["workspace", "name"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  name: String!
+  sourceTemplate: CategoryTemplate
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type AutoCategoryRule @table @unique(fields: ["workspace", "priority"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  pattern: String!
+  category: WorkspaceCategory!
+  priority: Int!
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type ParserProfile @table @unique(fields: ["workspace", "name"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  name: String!
+  configuration: Any!
+  isActive: Boolean! @default(value: true)
+  sourceProfile: ParserProfile
+  createdBy: UserProfile!
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type ImportDraft @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  parserProfile: ParserProfile!
+  createdBy: UserProfile!
+  status: ImportDraftStatus! @default(value: READY)
+  expiresAt: Timestamp!
+  committedAt: Timestamp
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type ImportDraftRow @table @unique(fields: ["draft", "rowNumber"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  draft: ImportDraft!
+  rowNumber: Int!
+  transactionDate: Date
+  description: String
+  amount: Float @col(dataType: "numeric")
+  accountName: String
+  fingerprint: String
+  rowErrors: Any
+  isDuplicate: Boolean! @default(value: false)
+  matchingTransaction: Transaction
+}
+
+type ImportBatch @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  parserProfile: ParserProfile!
+  uploadedBy: UserProfile!
+  acceptedCount: Int! @default(value: 0)
+  skippedCount: Int! @default(value: 0)
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type Transaction @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  batch: ImportBatch!
+  sourceRowNumber: Int!
+  transactionDate: Date!
+  description: String!
+  amount: Float! @col(dataType: "numeric")
+  accountName: String
+  taxIncluded: Boolean! @default(value: false)
+  fingerprint: String!
+  category: WorkspaceCategory
+  categoryUpdatedBy: UserProfile
+  categoryUpdatedAt: Timestamp
+  duplicateReviewed: Boolean! @default(value: false)
+  deletedAt: Timestamp
+  deletedBy: UserProfile
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type ClassificationEvent @table {
+  id: UUID! @default(expr: "uuidV4()")
+  transaction: Transaction!
+  workspace: Workspace!
+  actor: UserProfile!
+  oldCategory: WorkspaceCategory
+  newCategory: WorkspaceCategory
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type TransactionNote @table {
+  id: UUID! @default(expr: "uuidV4()")
+  transaction: Transaction!
+  author: UserProfile!
+  body: String!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type WorkspaceDocument @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  storagePath: String! @unique
+  displayFilename: String!
+  contentType: String!
+  sizeBytes: Int!
+  uploadedBy: UserProfile!
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type AuditEvent @table {
+  id: UUID! @default(expr: "uuidV4()")
+  actor: UserProfile
+  workspace: Workspace
+  action: String!
+  entityType: String!
+  entityId: String!
+  metadata: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type AdminLearningEntry @table {
+  id: UUID! @default(expr: "uuidV4()")
+  author: UserProfile!
+  body: String!
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
