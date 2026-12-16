@@ -4,6 +4,7 @@ import { FirebaseError } from "firebase/app";
 import {
   onAuthStateChanged,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -11,6 +12,8 @@ import {
 import { getMyProfile, type GetMyProfileData } from "@dataconnect/generated";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
+import { AdminDashboard } from "@/components/AdminDashboard";
+import { ClientHome } from "@/components/ClientHome";
 import { getFirebaseAuth, getFirebaseDataConnect } from "@/lib/firebase";
 import styles from "./page.module.css";
 
@@ -129,6 +132,27 @@ export default function Home() {
     }
   }
 
+  async function handleForgotPassword() {
+    setErrorMessage("");
+    setVerificationMessage("");
+    const address = email.trim();
+    if (!address) {
+      setErrorMessage("Enter your email address first, then choose “Forgot password?”.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await sendPasswordResetEmail(getFirebaseAuth(), address);
+    } catch {
+      // Same message either way so the form doesn't reveal which emails exist.
+    } finally {
+      setVerificationMessage(
+        `If an account exists for ${address}, we’ve emailed a link to reset the password.`,
+      );
+      setIsSubmitting(false);
+    }
+  }
+
   async function handleResendVerification() {
     if (!user) {
       return;
@@ -219,7 +243,7 @@ export default function Home() {
           </button>
         </header>
 
-        <section className={styles.content} aria-labelledby="welcome-heading">
+        <section className={`${styles.content} ${styles.contentWide}`} aria-labelledby="welcome-heading">
           {!emailVerified ? (
             <>
               <p className={styles.eyebrow}>SECURE CLIENT PORTAL</p>
@@ -284,6 +308,10 @@ export default function Home() {
                 EzPath administrator to request access.
               </p>
             </>
+          ) : lookup.profile.platformRole === "PLATFORM_ADMIN" ? (
+            <AdminDashboard email={user.email ?? ""} />
+          ) : lookup.profile.platformRole === "CLIENT" ? (
+            <ClientHome email={user.email ?? ""} />
           ) : (
             <>
               <p className={styles.eyebrow}>{lookup.profile.platformRole}</p>
@@ -292,11 +320,8 @@ export default function Home() {
                 Signed in as <strong>{user.email}</strong>
               </p>
               <div className={styles.notice} role="status">
-                <h2>Your workspace is being prepared</h2>
-                <p>
-                  Workspace access and document exchange will appear here once
-                  your account has been provisioned.
-                </p>
+                <h2>Manager tools are coming soon</h2>
+                <p>Client assignments for managers will appear here.</p>
               </div>
             </>
           )}
@@ -360,6 +385,11 @@ export default function Home() {
                   {errorMessage}
                 </p>
               )}
+              {verificationMessage && (
+                <p className={styles.formIntro} role="status">
+                  {verificationMessage}
+                </p>
+              )}
 
               <button
                 className={styles.primaryButton}
@@ -369,6 +399,15 @@ export default function Home() {
                 {isSubmitting ? "Signing in…" : "Sign in"}
               </button>
             </form>
+
+            <button
+              className={styles.forgotButton}
+              type="button"
+              onClick={handleForgotPassword}
+              disabled={isSubmitting}
+            >
+              Forgot password?
+            </button>
 
             <p className={styles.invitation}>
               Access is invitation-only. Contact your EzPath administrator if

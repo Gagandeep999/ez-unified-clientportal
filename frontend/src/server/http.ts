@@ -1,0 +1,76 @@
+import "server-only";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function jsonError(error: unknown) {
+  if (error instanceof ApiError) {
+    return Response.json(
+      { error: { code: error.code, message: error.message } },
+      { status: error.status },
+    );
+  }
+  // Never echo internal errors (they can contain data) to the browser.
+  const code = (error as { code?: string } | null)?.code;
+  console.error("Unhandled API error", code ?? "", error instanceof Error ? error.message : "");
+  return Response.json(
+    { error: { code: "internal", message: "Something went wrong. Please try again." } },
+    { status: 500 },
+  );
+}
+
+export async function readJson(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const body: unknown = await request.json();
+    if (body && typeof body === "object" && !Array.isArray(body)) {
+      return body as Record<string, unknown>;
+    }
+  } catch {
+    // fall through
+  }
+  throw new ApiError(400, "invalid_body", "The request body must be a JSON object.");
+}
+
+export function optionalString(value: unknown, field: string, maxLength: number) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    throw new ApiError(400, "invalid_field", `${field} must be text.`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLength) {
+    throw new ApiError(400, "invalid_field", `${field} must be ${maxLength} characters or fewer.`);
+  }
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function requiredString(value: unknown, field: string, maxLength: number) {
+  const result = optionalString(value, field, maxLength);
+  if (!result) {
+    throw new ApiError(400, "missing_field", `${field} is required.`);
+  }
+  return result;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function requiredEmail(value: unknown, field: string) {
+  const email = requiredString(value, field, 254).toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) {
+    throw new ApiError(400, "invalid_email", `${field} must be a valid email address.`);
+  }
+  return email;
+}
+
+export function isUniqueViolation(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  return /duplicate key|unique constraint|already exists/i.test(message);
+}
