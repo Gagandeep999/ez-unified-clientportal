@@ -26,13 +26,14 @@ type WorkspaceRow = {
   workspaceMemberships_on_workspace: {
     role: string;
     acceptedAt: string | null;
-    user: { id: string; email: string; displayName: string };
+    user: { id: string; email: string; displayName: string; isActive: boolean };
   }[];
   workspaceInvitations_on_workspace: Invitation[];
 };
 
 type AccessState =
-  | { kind: "active"; email: string }
+  | { kind: "active"; email: string; userId: string }
+  | { kind: "deactivated"; email: string; userId: string }
   | { kind: "invited"; email: string; expiresAt: string }
   | { kind: "expired"; email: string }
   | { kind: "cancelled"; email: string }
@@ -43,7 +44,9 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
 function accessState(workspace: WorkspaceRow): AccessState {
   const accepted = workspace.workspaceMemberships_on_workspace.find((m) => m.acceptedAt);
   if (accepted) {
-    return { kind: "active", email: accepted.user.email };
+    return accepted.user.isActive
+      ? { kind: "active", email: accepted.user.email, userId: accepted.user.id }
+      : { kind: "deactivated", email: accepted.user.email, userId: accepted.user.id };
   }
   const latest = workspace.workspaceInvitations_on_workspace[0];
   if (!latest) {
@@ -55,7 +58,8 @@ function accessState(workspace: WorkspaceRow): AccessState {
       : { kind: "expired", email: latest.email };
   }
   if (latest.status === "ACCEPTED") {
-    return { kind: "active", email: latest.email };
+    // Accepted invitation but no active membership: access was removed.
+    return { kind: "cancelled", email: latest.email };
   }
   return latest.status === "EXPIRED"
     ? { kind: "expired", email: latest.email }
@@ -66,6 +70,8 @@ function AccessBadge({ state }: { state: AccessState }) {
   switch (state.kind) {
     case "active":
       return <span className={`${styles.badge} ${styles.badgeGood}`}>Active</span>;
+    case "deactivated":
+      return <span className={`${styles.badge} ${styles.badgeMuted}`}>Deactivated</span>;
     case "invited":
       return (
         <span className={`${styles.badge} ${styles.badgeInfo}`}>
@@ -103,6 +109,7 @@ export function AdminDashboard({ email }: { email: string }) {
   const [reviewing, setReviewing] = useState(false);
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [confirmDeactivateId, setConfirmDeactivateId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{
     workspace: WorkspaceRow;
     typedCode: string;
@@ -230,6 +237,34 @@ export function AdminDashboard({ email }: { email: string }) {
       await load();
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Couldn’t cancel the invitation.");
+    } finally {
+      setRowBusyId(null);
+    }
+  }
+
+  async function handleSetActive(
+    workspace: WorkspaceRow,
+    userId: string,
+    userEmail: string,
+    active: boolean,
+  ) {
+    setNotice("");
+    setLoadError("");
+    setRowBusyId(workspace.id);
+    try {
+      await portalApi(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
+        method: "POST",
+        body: { active },
+      });
+      setNotice(
+        active
+          ? `${userEmail} was reactivated and can sign in again.`
+          : `${userEmail} was deactivated and can no longer sign in.`,
+      );
+      setConfirmDeactivateId(null);
+      await load();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Couldn’t update the account.");
     } finally {
       setRowBusyId(null);
     }
@@ -627,7 +662,59 @@ export function AdminDashboard({ email }: { email: string }) {
                         <AccessBadge state={state} />
                       </td>
                       <td className={styles.rowActions}>
-                        {state.email && confirmCancelId === workspace.id ? (
+                        {state.kind === "active" && confirmDeactivateId === workspace.id ? (
+                          <div className={styles.confirmBox}>
+                            <span>
+                              Deactivate {state.email}? They’ll be signed out and can’t log in.
+                            </span>
+                            <button
+                              className={styles.dangerLink}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() =>
+                                handleSetActive(workspace, state.userId, state.email, false)
+                              }
+                            >
+                              {rowBusyId === workspace.id ? "Deactivating…" : "Yes, deactivate"}
+                            </button>
+                            <button
+                              className={styles.linkButton}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() => setConfirmDeactivateId(null)}
+                            >
+                              Keep
+                            </button>
+                          </div>
+                        ) : state.kind === "active" ? (
+                          <div className={styles.rowButtons}>
+                            <button
+                              className={styles.dangerLink}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() => {
+                                setNotice("");
+                                setConfirmCancelId(null);
+                                setConfirmDeactivateId(workspace.id);
+                              }}
+                            >
+                              Deactivate
+                            </button>
+                          </div>
+                        ) : state.kind === "deactivated" ? (
+                          <div className={styles.rowButtons}>
+                            <button
+                              className={styles.linkButton}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() =>
+                                handleSetActive(workspace, state.userId, state.email, true)
+                              }
+                            >
+                              {rowBusyId === workspace.id ? "Reactivating…" : "Reactivate"}
+                            </button>
+                          </div>
+                        ) : state.email && confirmCancelId === workspace.id ? (
                           <div className={styles.confirmBox}>
                             <span>Cancel the invitation for {state.email}?</span>
                             <button
@@ -659,7 +746,7 @@ export function AdminDashboard({ email }: { email: string }) {
                                 {rowBusyId === workspace.id ? "Sending…" : "Resend invite"}
                               </button>
                             )}
-                            {state.kind !== "active" && state.email && (
+                            {state.email && (
                               <button
                                 className={styles.linkButton}
                                 type="button"
@@ -690,21 +777,19 @@ export function AdminDashboard({ email }: { email: string }) {
                                 Cancel invite
                               </button>
                             )}
-                            {state.kind !== "active" && (
-                              <button
-                                className={styles.dangerLink}
-                                type="button"
-                                disabled={rowBusyId !== null}
-                                onClick={() => {
-                                  setNotice("");
-                                  setChangeEmail(null);
-                                  setConfirmCancelId(null);
-                                  setDeleting({ workspace, typedCode: "", error: "" });
-                                }}
-                              >
-                                Delete client
-                              </button>
-                            )}
+                            <button
+                              className={styles.dangerLink}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() => {
+                                setNotice("");
+                                setChangeEmail(null);
+                                setConfirmCancelId(null);
+                                setDeleting({ workspace, typedCode: "", error: "" });
+                              }}
+                            >
+                              Delete client
+                            </button>
                           </div>
                         )}
                       </td>

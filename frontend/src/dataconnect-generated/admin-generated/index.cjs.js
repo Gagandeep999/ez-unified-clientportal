@@ -162,3 +162,10 @@ function deleteUnusedClientProfile(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.deleteUnusedClientProfile = deleteUnusedClientProfile;
 
+function setClientAccountActive(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetClientAccountActive', inputVars, inputOpts);
+}
+exports.setClientAccountActive = setClientAccountActive;
+

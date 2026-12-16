@@ -29,6 +29,8 @@ function getAuthErrorMessage(error: unknown) {
       case "auth/user-not-found":
       case "auth/wrong-password":
         return "The email or password is incorrect.";
+      case "auth/user-disabled":
+        return "This account has been deactivated. Contact EzPath if you need access.";
       case "auth/too-many-requests":
         return "Too many attempts. Please wait a moment and try again.";
       case "auth/network-request-failed":

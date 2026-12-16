@@ -59,6 +59,7 @@ export interface AdminListWorkspacesData {
         id: string;
         email: string;
         displayName: string;
+        isActive: boolean;
       } & UserProfile_Key;
     })[];
     workspaceInvitations_on_workspace: ({
@@ -391,6 +392,18 @@ export interface ReportCatalogEntry_Key {
   __typename?: 'ReportCatalogEntry_Key';
 }
 
+export interface SetClientAccountActiveData {
+  userProfile_update?: UserProfile_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface SetClientAccountActiveVariables {
+  id: string;
+  isActive: boolean;
+  adminId: string;
+  action: string;
+}
+
 export interface TransactionNote_Key {
   id: UUIDString;
   __typename?: 'TransactionNote_Key';
@@ -526,4 +539,9 @@ export function deleteUnactivatedWorkspace(vars: DeleteUnactivatedWorkspaceVaria
 export function deleteUnusedClientProfile(dc: DataConnect, vars: DeleteUnusedClientProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteUnusedClientProfileData>>;
 /** Generated Node Admin SDK operation action function for the 'DeleteUnusedClientProfile' Mutation. Allow users to pass in custom DataConnect instances. */
 export function deleteUnusedClientProfile(vars: DeleteUnusedClientProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteUnusedClientProfileData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetClientAccountActive' Mutation. Allow users to execute without passing in DataConnect. */
+export function setClientAccountActive(dc: DataConnect, vars: SetClientAccountActiveVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetClientAccountActiveData>>;
+/** Generated Node Admin SDK operation action function for the 'SetClientAccountActive' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setClientAccountActive(vars: SetClientAccountActiveVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetClientAccountActiveData>>;
 

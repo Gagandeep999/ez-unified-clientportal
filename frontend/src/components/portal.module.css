@@ -355,3 +355,8 @@
   cursor: wait;
   opacity: 0.6;
 }
+
+.badgeMuted {
+  background: #e9ecef;
+  color: #5b6675;
+}

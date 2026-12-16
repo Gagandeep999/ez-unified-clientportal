@@ -79,6 +79,7 @@ query AdminListWorkspaces @auth(level: NO_ACCESS) {
         id
         email
         displayName
+        isActive
       }
     }
     workspaceInvitations_on_workspace(orderBy: { createdAt: DESC }, limit: 5) {
@@ -409,4 +410,26 @@ mutation DeleteUnactivatedWorkspace(
 # no longer belongs to any workspace.
 mutation DeleteUnusedClientProfile($id: String!) @auth(level: NO_ACCESS) {
   userProfile_delete(id: $id)
+}
+
+# Deactivates or reactivates a client's portal account. The trusted route
+# also disables the Firebase sign-in and revokes sessions when deactivating.
+mutation SetClientAccountActive(
+  $id: String!
+  $isActive: Boolean!
+  $adminId: String!
+  $action: String!
+) @auth(level: NO_ACCESS) @transaction {
+  userProfile_update(
+    id: $id
+    data: { isActive: $isActive, updatedAt_expr: "request.time" }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: $action
+      entityType: "UserProfile"
+      entityId: $id
+    }
+  )
 }
