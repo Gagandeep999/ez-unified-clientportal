@@ -268,3 +268,63 @@
     grid-template-columns: 1fr;
   }
 }
+
+.reviewEmail {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid #b9d6dc;
+  border-radius: 8px;
+  background: #f1f8f9;
+  color: #102d46;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.reviewList {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 18px;
+  font-size: 14px;
+}
+
+.reviewList dt {
+  color: #68778a;
+}
+
+.rowButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+
+.confirmBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+
+.dangerLink {
+  border: 0;
+  background: none;
+  color: #b42318;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.dangerLink:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.dangerLink:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

@@ -120,3 +120,17 @@ function getMembershipForServer(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.getMembershipForServer = getMembershipForServer;
 
+function cancelWorkspaceInvitation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CancelWorkspaceInvitation', inputVars, inputOpts);
+}
+exports.cancelWorkspaceInvitation = cancelWorkspaceInvitation;
+
+function replaceWorkspaceInvitation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('ReplaceWorkspaceInvitation', inputVars, inputOpts);
+}
+exports.replaceWorkspaceInvitation = replaceWorkspaceInvitation;
+

@@ -242,7 +242,7 @@ mutation AcceptWorkspaceInvitation(
   )
   workspaceMembership_update(
     key: { workspaceId: $workspaceId, userId: $userId }
-    data: { acceptedAt_expr: "request.time", isActive: true }
+    data: { acceptedAt_expr: "request.time" }
   )
   auditEvent_insert(
     data: {
@@ -262,4 +262,99 @@ query GetMembershipForServer($workspaceId: UUID!, $userId: String!)
     isActive
     acceptedAt
   }
+}
+
+# Cancels the pending invitation(s) for an invitee who has not accepted and
+# deactivates their membership, so an already-sent link no longer grants access.
+mutation CancelWorkspaceInvitation(
+  $workspaceId: UUID!
+  $workspaceEntityId: String!
+  $inviteEmail: String!
+  $userId: String!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceInvitation_updateMany(
+    where: {
+      workspaceId: { eq: $workspaceId }
+      email: { eq: $inviteEmail }
+      status: { eq: PENDING }
+    }
+    data: { status: REVOKED, revokedAt_expr: "request.time" }
+  )
+  workspaceMembership_update(
+    key: { workspaceId: $workspaceId, userId: $userId }
+    data: { isActive: false }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "invitation.cancel"
+      entityType: "Workspace"
+      entityId: $workspaceEntityId
+    }
+  )
+}
+
+# Replaces a not-yet-accepted invitee with a corrected email: revokes the old
+# invitation and membership, grants the new account membership, issues a new
+# invitation and updates the workspace contact email.
+mutation ReplaceWorkspaceInvitation(
+  $workspaceId: UUID!
+  $workspaceEntityId: String!
+  $oldEmail: String!
+  $oldUserId: String!
+  $newEmail: String!
+  $newUserId: String!
+  $role: WorkspaceRole!
+  $adminId: String!
+  $invitationId: UUID!
+  $expiresAt: Timestamp!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceInvitation_updateMany(
+    where: {
+      workspaceId: { eq: $workspaceId }
+      email: { eq: $oldEmail }
+      status: { eq: PENDING }
+    }
+    data: { status: REVOKED, revokedAt_expr: "request.time" }
+  )
+  workspaceMembership_update(
+    key: { workspaceId: $workspaceId, userId: $oldUserId }
+    data: { isActive: false }
+  )
+  workspaceMembership_upsert(
+    data: {
+      workspaceId: $workspaceId
+      userId: $newUserId
+      role: $role
+      assignedById: $adminId
+      isActive: true
+      acceptedAt: null
+    }
+  )
+  workspaceInvitation_insert(
+    data: {
+      id: $invitationId
+      workspaceId: $workspaceId
+      email: $newEmail
+      role: $role
+      invitedById: $adminId
+      authUserId: $newUserId
+      expiresAt: $expiresAt
+    }
+  )
+  workspace_update(
+    id: $workspaceId
+    data: { contactEmail: $newEmail, updatedAt_expr: "request.time" }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "invitation.replace"
+      entityType: "Workspace"
+      entityId: $workspaceEntityId
+    }
+  )
 }

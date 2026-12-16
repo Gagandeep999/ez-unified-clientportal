@@ -93,6 +93,20 @@ export interface BootstrapPlatformAdminVariables {
   displayName: string;
 }
 
+export interface CancelWorkspaceInvitationData {
+  workspaceInvitation_updateMany: number;
+  workspaceMembership_update?: WorkspaceMembership_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CancelWorkspaceInvitationVariables {
+  workspaceId: UUIDString;
+  workspaceEntityId: string;
+  inviteEmail: string;
+  userId: string;
+  adminId: string;
+}
+
 export interface CategoryTemplate_Key {
   id: UUIDString;
   __typename?: 'CategoryTemplate_Key';
@@ -301,6 +315,28 @@ export interface ReissueWorkspaceInvitationVariables {
   expiresAt: TimestampString;
 }
 
+export interface ReplaceWorkspaceInvitationData {
+  workspaceInvitation_updateMany: number;
+  workspaceMembership_update?: WorkspaceMembership_Key | null;
+  workspaceMembership_upsert: WorkspaceMembership_Key;
+  workspaceInvitation_insert: WorkspaceInvitation_Key;
+  workspace_update?: Workspace_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface ReplaceWorkspaceInvitationVariables {
+  workspaceId: UUIDString;
+  workspaceEntityId: string;
+  oldEmail: string;
+  oldUserId: string;
+  newEmail: string;
+  newUserId: string;
+  role: WorkspaceRole;
+  adminId: string;
+  invitationId: UUIDString;
+  expiresAt: TimestampString;
+}
+
 export interface ReportCatalogEntry_Key {
   code: string;
   __typename?: 'ReportCatalogEntry_Key';
@@ -411,4 +447,14 @@ export function acceptWorkspaceInvitation(vars: AcceptWorkspaceInvitationVariabl
 export function getMembershipForServer(dc: DataConnect, vars: GetMembershipForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetMembershipForServerData>>;
 /** Generated Node Admin SDK operation action function for the 'GetMembershipForServer' Query. Allow users to pass in custom DataConnect instances. */
 export function getMembershipForServer(vars: GetMembershipForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetMembershipForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CancelWorkspaceInvitation' Mutation. Allow users to execute without passing in DataConnect. */
+export function cancelWorkspaceInvitation(dc: DataConnect, vars: CancelWorkspaceInvitationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CancelWorkspaceInvitationData>>;
+/** Generated Node Admin SDK operation action function for the 'CancelWorkspaceInvitation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function cancelWorkspaceInvitation(vars: CancelWorkspaceInvitationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CancelWorkspaceInvitationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ReplaceWorkspaceInvitation' Mutation. Allow users to execute without passing in DataConnect. */
+export function replaceWorkspaceInvitation(dc: DataConnect, vars: ReplaceWorkspaceInvitationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceInvitationData>>;
+/** Generated Node Admin SDK operation action function for the 'ReplaceWorkspaceInvitation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function replaceWorkspaceInvitation(vars: ReplaceWorkspaceInvitationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceInvitationData>>;
 

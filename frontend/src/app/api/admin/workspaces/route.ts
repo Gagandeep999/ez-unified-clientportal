@@ -1,14 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
   adminListWorkspaces,
-  createClientUserProfile,
   createClientWorkspace,
-  getUserProfileByEmailForServer,
-  getUserProfileForServer,
   getWorkspaceByCodeForServer,
 } from "@dataconnect/admin-generated";
 import { requirePlatformAdmin } from "@/server/auth";
-import { adminAuth, adminDataConnect } from "@/server/firebaseAdmin";
+import { provisionClientAccount } from "@/server/clientAccounts";
+import { adminDataConnect } from "@/server/firebaseAdmin";
 import {
   ApiError,
   isUniqueViolation,
@@ -64,47 +62,7 @@ export async function POST(request: Request) {
       throw new ApiError(409, "code_taken", `The client code ${workspaceCode} is already in use.`);
     }
 
-    // Reuse an existing Firebase account for this email, or create one with no
-    // password. The invitee proves ownership of the email by opening the link.
-    let authUser;
-    try {
-      authUser = await adminAuth().getUserByEmail(inviteEmail);
-    } catch (error) {
-      if ((error as { code?: string }).code !== "auth/user-not-found") {
-        throw error;
-      }
-      authUser = await adminAuth().createUser({
-        email: inviteEmail,
-        emailVerified: false,
-        ...(contactName ? { displayName: contactName } : {}),
-      });
-    }
-    if (authUser.disabled) {
-      throw new ApiError(409, "account_disabled", "That email belongs to a disabled account.");
-    }
-
-    const { data: profileData } = await getUserProfileForServer(dataConnect, { id: authUser.uid });
-    const profile = profileData.userProfile;
-    if (profile) {
-      if (profile.platformRole !== "CLIENT") {
-        throw new ApiError(409, "staff_account", "That email belongs to an EzPath staff account.");
-      }
-      if (!profile.isActive) {
-        throw new ApiError(409, "account_inactive", "That client account is deactivated.");
-      }
-    } else {
-      const { data: byEmail } = await getUserProfileByEmailForServer(dataConnect, {
-        email: inviteEmail,
-      });
-      if (byEmail.userProfiles.length > 0) {
-        throw new ApiError(409, "email_conflict", "Another portal profile already uses that email.");
-      }
-      await createClientUserProfile(dataConnect, {
-        id: authUser.uid,
-        email: inviteEmail,
-        displayName: contactName ?? authUser.displayName ?? inviteEmail,
-      });
-    }
+    const userId = await provisionClientAccount(inviteEmail, contactName);
 
     const workspaceId = randomUUID();
     const invitationId = randomUUID();
@@ -117,7 +75,7 @@ export async function POST(request: Request) {
         contactEmail: inviteEmail,
         contactPhone,
         address,
-        userId: authUser.uid,
+        userId,
         role,
         adminId: admin.uid,
         invitationId,

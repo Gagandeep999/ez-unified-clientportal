@@ -1,6 +1,7 @@
 import {
   acceptWorkspaceInvitation,
   getInvitationForServer,
+  getMembershipForServer,
   getUserProfileForServer,
 } from "@dataconnect/admin-generated";
 import { requireVerifiedUser } from "@/server/auth";
@@ -49,6 +50,15 @@ export async function POST(request: Request) {
     const { data: profileData } = await getUserProfileForServer(dataConnect, { id: caller.uid });
     if (!profileData.userProfile || !profileData.userProfile.isActive) {
       throw new ApiError(403, "no_profile", "Your portal account isn't set up. Contact EzPath.");
+    }
+
+    // A cancelled or replaced invitee must not regain access by accepting.
+    const { data: membershipData } = await getMembershipForServer(dataConnect, {
+      workspaceId: invitation.workspace.id,
+      userId: caller.uid,
+    });
+    if (!membershipData.workspaceMembership?.isActive) {
+      throw new ApiError(410, "invitation_inactive", "This invitation was replaced or cancelled. Ask EzPath to resend it.");
     }
 
     await acceptWorkspaceInvitation(dataConnect, {
