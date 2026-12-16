@@ -358,3 +358,55 @@ mutation ReplaceWorkspaceInvitation(
     }
   )
 }
+
+query GetWorkspaceMembersForServer($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  workspaceMemberships(where: { workspaceId: { eq: $workspaceId } }) {
+    acceptedAt
+    isActive
+    user {
+      id
+    }
+  }
+}
+
+query ListUserMembershipsForServer($userId: String!) @auth(level: NO_ACCESS) {
+  workspaceMemberships(where: { userId: { eq: $userId } }, limit: 1) {
+    workspace {
+      id
+    }
+  }
+}
+
+# Permanently deletes a client workspace that nobody has activated. Existing
+# audit events are kept but detached from the workspace, and the deletion
+# itself is recorded. Fails if other records (companies, documents, ...) still
+# reference the workspace.
+mutation DeleteUnactivatedWorkspace(
+  $workspaceId: UUID!
+  $workspaceEntityId: String!
+  $adminId: String!
+  $metadata: Any
+) @auth(level: NO_ACCESS) @transaction {
+  auditEvent_updateMany(
+    where: { workspaceId: { eq: $workspaceId } }
+    data: { workspaceId: null }
+  )
+  workspaceInvitation_deleteMany(where: { workspaceId: { eq: $workspaceId } })
+  workspaceMembership_deleteMany(where: { workspaceId: { eq: $workspaceId } })
+  workspace_delete(id: $workspaceId)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: "workspace.delete"
+      entityType: "Workspace"
+      entityId: $workspaceEntityId
+      metadata: $metadata
+    }
+  )
+}
+
+# Removes a client profile that was only ever invited (never signed in) and
+# no longer belongs to any workspace.
+mutation DeleteUnusedClientProfile($id: String!) @auth(level: NO_ACCESS) {
+  userProfile_delete(id: $id)
+}

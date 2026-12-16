@@ -6,9 +6,8 @@ import {
 } from "@dataconnect/admin-generated";
 import { requireVerifiedUser } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
-import { ApiError, jsonError, readJson, requiredString } from "@/server/http";
+import { ApiError, isUuid, jsonError, readJson, requiredString } from "@/server/http";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Accepts an invitation for the signed-in, email-verified caller. The caller
@@ -19,7 +18,7 @@ export async function POST(request: Request) {
     const caller = await requireVerifiedUser(request);
     const body = await readJson(request);
     const invitationId = requiredString(body.invitationId, "Invitation", 36);
-    if (!UUID_PATTERN.test(invitationId)) {
+    if (!isUuid(invitationId)) {
       throw new ApiError(404, "invitation_not_found", "This invitation link isn't valid.");
     }
 

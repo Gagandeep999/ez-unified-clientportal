@@ -115,3 +115,27 @@ export function replaceWorkspaceInvitation(dcOrVarsOrOptions, varsOrOptions, opt
   return dcInstance.executeMutation('ReplaceWorkspaceInvitation', inputVars, inputOpts);
 }
 
+export function getWorkspaceMembersForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetWorkspaceMembersForServer', inputVars, inputOpts);
+}
+
+export function listUserMembershipsForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListUserMembershipsForServer', inputVars, inputOpts);
+}
+
+export function deleteUnactivatedWorkspace(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteUnactivatedWorkspace', inputVars, inputOpts);
+}
+
+export function deleteUnusedClientProfile(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteUnusedClientProfile', inputVars, inputOpts);
+}
+

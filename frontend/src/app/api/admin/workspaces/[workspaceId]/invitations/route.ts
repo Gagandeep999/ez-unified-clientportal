@@ -12,6 +12,7 @@ import { provisionClientAccount } from "@/server/clientAccounts";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import {
   ApiError,
+  isUuid,
   jsonError,
   optionalString,
   readJson,
@@ -21,7 +22,6 @@ import { invitationExpiry, parseInvitableRole } from "@/server/invitations";
 
 type RouteContext = { params: Promise<{ workspaceId: string }> };
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Loads the workspace and the invitee's membership and checks that the
@@ -29,7 +29,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  * resent, cancelled or replaced here.
  */
 async function loadPendingInvitee(workspaceId: string, email: string, requireActive: boolean) {
-  if (!UUID_PATTERN.test(workspaceId)) {
+  if (!isUuid(workspaceId)) {
     throw new ApiError(404, "not_found", "Client not found.");
   }
   const dataConnect = adminDataConnect();

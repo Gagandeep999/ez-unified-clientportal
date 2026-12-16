@@ -103,6 +103,11 @@ export function AdminDashboard({ email }: { email: string }) {
   const [reviewing, setReviewing] = useState(false);
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<{
+    workspace: WorkspaceRow;
+    typedCode: string;
+    error: string;
+  } | null>(null);
   const [changeEmail, setChangeEmail] = useState<{
     workspace: WorkspaceRow;
     oldEmail: string;
@@ -225,6 +230,35 @@ export function AdminDashboard({ email }: { email: string }) {
       await load();
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Couldn’t cancel the invitation.");
+    } finally {
+      setRowBusyId(null);
+    }
+  }
+
+  async function handleDelete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!deleting) return;
+    const { workspace } = deleting;
+    if (deleting.typedCode.trim().toUpperCase() !== workspace.workspaceCode.toUpperCase()) {
+      setDeleting({ ...deleting, error: `Type ${workspace.workspaceCode} to confirm.` });
+      return;
+    }
+    setNotice("");
+    setLoadError("");
+    setRowBusyId(workspace.id);
+    try {
+      await portalApi(`/api/admin/workspaces/${workspace.id}`, {
+        method: "DELETE",
+        body: { confirmCode: deleting.typedCode.trim().toUpperCase() },
+      });
+      setNotice(`${workspace.name} (${workspace.workspaceCode}) was deleted.`);
+      setDeleting(null);
+      await load();
+    } catch (error) {
+      setDeleting({
+        ...deleting,
+        error: error instanceof Error ? error.message : "Couldn’t delete the client.",
+      });
     } finally {
       setRowBusyId(null);
     }
@@ -451,6 +485,53 @@ export function AdminDashboard({ email }: { email: string }) {
         </form>
       )}
 
+      {deleting && (
+        <form className={`${styles.card} ${styles.dangerCard}`} onSubmit={handleDelete}>
+          <h2>Delete {deleting.workspace.name} permanently?</h2>
+          <p className={styles.muted}>
+            This removes the client, its invitations and portal access, and any account that
+            was only invited and never signed in. It can’t be undone. The audit log keeps a
+            record of the deletion.
+          </p>
+          <div className={styles.formGrid}>
+            <label className={styles.field}>
+              <span>
+                Type <strong>{deleting.workspace.workspaceCode}</strong> to confirm
+              </span>
+              <input
+                required
+                maxLength={3}
+                autoFocus
+                autoComplete="off"
+                className={styles.codeInput}
+                value={deleting.typedCode}
+                onChange={(e) =>
+                  setDeleting({ ...deleting, typedCode: e.target.value.toUpperCase(), error: "" })
+                }
+              />
+            </label>
+          </div>
+          {deleting.error && (
+            <p className={styles.error} role="alert">
+              {deleting.error}
+            </p>
+          )}
+          <div className={styles.actions}>
+            <button className={styles.dangerButton} type="submit" disabled={rowBusyId !== null}>
+              {rowBusyId ? "Deleting…" : "Delete client"}
+            </button>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              disabled={rowBusyId !== null}
+              onClick={() => setDeleting(null)}
+            >
+              Keep client
+            </button>
+          </div>
+        </form>
+      )}
+
       {changeEmail && (
         <form className={styles.card} onSubmit={handleChangeEmail}>
           <h2>Change invitation email — {changeEmail.workspace.name}</h2>
@@ -586,6 +667,7 @@ export function AdminDashboard({ email }: { email: string }) {
                                 onClick={() => {
                                   setNotice("");
                                   setConfirmCancelId(null);
+                                  setDeleting(null);
                                   setChangeEmail({
                                     workspace,
                                     oldEmail: state.email as string,
@@ -606,6 +688,21 @@ export function AdminDashboard({ email }: { email: string }) {
                                 onClick={() => setConfirmCancelId(workspace.id)}
                               >
                                 Cancel invite
+                              </button>
+                            )}
+                            {state.kind !== "active" && (
+                              <button
+                                className={styles.dangerLink}
+                                type="button"
+                                disabled={rowBusyId !== null}
+                                onClick={() => {
+                                  setNotice("");
+                                  setChangeEmail(null);
+                                  setConfirmCancelId(null);
+                                  setDeleting({ workspace, typedCode: "", error: "" });
+                                }}
+                              >
+                                Delete client
                               </button>
                             )}
                           </div>

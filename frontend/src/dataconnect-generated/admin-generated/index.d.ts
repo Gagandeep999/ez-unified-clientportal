@@ -175,6 +175,29 @@ export interface CreateClientWorkspaceVariables {
   expiresAt: TimestampString;
 }
 
+export interface DeleteUnactivatedWorkspaceData {
+  auditEvent_updateMany: number;
+  workspaceInvitation_deleteMany: number;
+  workspaceMembership_deleteMany: number;
+  workspace_delete?: Workspace_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteUnactivatedWorkspaceVariables {
+  workspaceId: UUIDString;
+  workspaceEntityId: string;
+  adminId: string;
+  metadata?: unknown | null;
+}
+
+export interface DeleteUnusedClientProfileData {
+  userProfile_delete?: UserProfile_Key | null;
+}
+
+export interface DeleteUnusedClientProfileVariables {
+  id: string;
+}
+
 export interface FilingRecord_Key {
   id: UUIDString;
   __typename?: 'FilingRecord_Key';
@@ -271,6 +294,20 @@ export interface GetWorkspaceForServerVariables {
   id: UUIDString;
 }
 
+export interface GetWorkspaceMembersForServerData {
+  workspaceMemberships: ({
+    acceptedAt?: TimestampString | null;
+    isActive: boolean;
+    user: {
+      id: string;
+    } & UserProfile_Key;
+  })[];
+}
+
+export interface GetWorkspaceMembersForServerVariables {
+  workspaceId: UUIDString;
+}
+
 export interface ImportBatch_Key {
   id: UUIDString;
   __typename?: 'ImportBatch_Key';
@@ -291,6 +328,18 @@ export interface ListPlatformAdminsData {
     id: string;
     email: string;
   } & UserProfile_Key)[];
+}
+
+export interface ListUserMembershipsForServerData {
+  workspaceMemberships: ({
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  })[];
+}
+
+export interface ListUserMembershipsForServerVariables {
+  userId: string;
 }
 
 export interface ParserProfile_Key {
@@ -457,4 +506,24 @@ export function cancelWorkspaceInvitation(vars: CancelWorkspaceInvitationVariabl
 export function replaceWorkspaceInvitation(dc: DataConnect, vars: ReplaceWorkspaceInvitationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceInvitationData>>;
 /** Generated Node Admin SDK operation action function for the 'ReplaceWorkspaceInvitation' Mutation. Allow users to pass in custom DataConnect instances. */
 export function replaceWorkspaceInvitation(vars: ReplaceWorkspaceInvitationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceInvitationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetWorkspaceMembersForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getWorkspaceMembersForServer(dc: DataConnect, vars: GetWorkspaceMembersForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetWorkspaceMembersForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetWorkspaceMembersForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getWorkspaceMembersForServer(vars: GetWorkspaceMembersForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetWorkspaceMembersForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListUserMembershipsForServer' Query. Allow users to execute without passing in DataConnect. */
+export function listUserMembershipsForServer(dc: DataConnect, vars: ListUserMembershipsForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListUserMembershipsForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'ListUserMembershipsForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function listUserMembershipsForServer(vars: ListUserMembershipsForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListUserMembershipsForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteUnactivatedWorkspace' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteUnactivatedWorkspace(dc: DataConnect, vars: DeleteUnactivatedWorkspaceVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteUnactivatedWorkspaceData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteUnactivatedWorkspace' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteUnactivatedWorkspace(vars: DeleteUnactivatedWorkspaceVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteUnactivatedWorkspaceData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteUnusedClientProfile' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteUnusedClientProfile(dc: DataConnect, vars: DeleteUnusedClientProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteUnusedClientProfileData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteUnusedClientProfile' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteUnusedClientProfile(vars: DeleteUnusedClientProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteUnusedClientProfileData>>;
 
