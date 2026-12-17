@@ -91,11 +91,13 @@ function AccessBadge({ state }: { state: AccessState }) {
 const emptyForm = {
   name: "",
   workspaceCode: "",
-  contactName: "",
+  contactFirstName: "",
+  contactLastName: "",
   contactEmail: "",
   contactPhone: "",
   address: "",
   role: "CLIENT",
+  personalTaxes: true,
 };
 
 export function AdminDashboard({ email }: { email: string }) {
@@ -165,6 +167,10 @@ export function AdminDashboard({ email }: { email: string }) {
       setFormError(`The client code ${code} is already in use.`);
       return;
     }
+    if (form.personalTaxes && (!form.contactFirstName.trim() || !form.contactLastName.trim())) {
+      setFormError("Enter the contact’s first and last name, or untick “EzPath does this contact’s personal taxes”.");
+      return;
+    }
     setForm({ ...form, workspaceCode: code, contactEmail: form.contactEmail.trim().toLowerCase() });
     setReviewing(true);
   }
@@ -175,13 +181,22 @@ export function AdminDashboard({ email }: { email: string }) {
     const code = form.workspaceCode;
     setBusy(true);
     try {
-      const created = await portalApi<{ invitationId: string; inviteEmail: string }>(
+      const created = await portalApi<{
+        invitationId: string;
+        inviteEmail: string;
+        personCreated: boolean;
+      }>(
         "/api/admin/workspaces",
         { method: "POST", body: { ...form, workspaceCode: code } },
       );
       try {
         await sendInvitationEmail(created.inviteEmail, created.invitationId);
-        setNotice(`${form.name} was created and an invitation was emailed to ${created.inviteEmail}.`);
+        setNotice(
+          `${form.name} was created and an invitation was emailed to ${created.inviteEmail}.` +
+            (form.personalTaxes && !created.personCreated
+              ? " The personal tax filer couldn’t be added; add them on the client page."
+              : ""),
+        );
       } catch {
         setNotice(
           `${form.name} was created, but the invitation email couldn’t be sent. Use “Resend invite”.`,
@@ -386,10 +401,18 @@ export function AdminDashboard({ email }: { email: string }) {
             <dd>{form.name}</dd>
             <dt>Code</dt>
             <dd><span className={styles.code}>{form.workspaceCode}</span></dd>
-            {form.contactName && (<><dt>Contact</dt><dd>{form.contactName}</dd></>)}
+            {(form.contactFirstName || form.contactLastName) && (
+              <><dt>Contact</dt><dd>{`${form.contactFirstName} ${form.contactLastName}`.trim()}</dd></>
+            )}
             {form.contactPhone && (<><dt>Phone</dt><dd>{form.contactPhone}</dd></>)}
             <dt>Portal role</dt>
             <dd>{form.role === "WORKSPACE_ADMIN" ? "Client administrator" : "Client"}</dd>
+            <dt>Personal taxes</dt>
+            <dd>
+              {form.personalTaxes
+                ? `Yes — ${form.contactFirstName} ${form.contactLastName} is added as the primary filer`
+                : "No"}
+            </dd>
           </dl>
           {formError && (
             <p className={styles.error} role="alert">
@@ -447,11 +470,21 @@ export function AdminDashboard({ email }: { email: string }) {
               />
             </label>
             <label className={styles.field}>
-              <span>Contact name</span>
+              <span>Contact first name{form.personalTaxes ? " *" : ""}</span>
               <input
-                maxLength={200}
-                value={form.contactName}
-                onChange={(e) => setForm({ ...form, contactName: e.target.value })}
+                required={form.personalTaxes}
+                maxLength={100}
+                value={form.contactFirstName}
+                onChange={(e) => setForm({ ...form, contactFirstName: e.target.value })}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Contact last name{form.personalTaxes ? " *" : ""}</span>
+              <input
+                required={form.personalTaxes}
+                maxLength={100}
+                value={form.contactLastName}
+                onChange={(e) => setForm({ ...form, contactLastName: e.target.value })}
               />
             </label>
             <label className={styles.field}>
@@ -491,6 +524,19 @@ export function AdminDashboard({ email }: { email: string }) {
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
               />
+            </label>
+            <label className={`${styles.checkboxField} ${styles.fieldWide}`}>
+              <input
+                type="checkbox"
+                checked={form.personalTaxes}
+                onChange={(e) => setForm({ ...form, personalTaxes: e.target.checked })}
+              />
+              <span>
+                EzPath does this contact’s personal taxes
+                <small className={styles.subtle}>
+                  {" "}— adds them as the primary personal tax filer. Spouses and dependants can be added on the client page.
+                </small>
+              </span>
             </label>
           </div>
 

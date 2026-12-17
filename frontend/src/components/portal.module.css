@@ -460,3 +460,19 @@
   list-style: none;
   font-size: 14px;
 }
+
+.emptyCallout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px dashed var(--border-input);
+  border-radius: 12px;
+}
+
+.checkboxField small {
+  font-weight: 400;
+}

@@ -80,7 +80,7 @@ type WorkspaceDetail = {
 
 type Editing =
   | { kind: "profile" }
-  | { kind: "person"; person?: Person }
+  | { kind: "person"; person?: Person; prefill?: FormValues }
   | { kind: "company"; company?: Company }
   | { kind: "registration"; companyId: string; registration?: Registration }
   | { kind: "authorization"; companyId: string; authorization?: Authorization };
@@ -239,6 +239,22 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const people = workspace.people_on_workspace;
   const companies = workspace.companies_on_workspace;
 
+  // Suggest the client's contact as the primary filer when there are no people.
+  const contact = workspace.workspaceMemberships_on_workspace.find((m) => m.isActive)?.user;
+  const contactName =
+    contact && contact.displayName && contact.displayName !== contact.email
+      ? contact.displayName.trim()
+      : "";
+  const [suggestedFirst, ...suggestedRest] = contactName.split(/\s+/);
+  const primaryPrefill: FormValues = {
+    firstName: suggestedFirst ?? "",
+    lastName: suggestedRest.join(" "),
+    relationship: "PRIMARY",
+    contactEmail: text(workspace.contactEmail),
+    contactPhone: text(workspace.contactPhone),
+  };
+  const primaryLabel = contactName || workspace.name;
+
   return (
     <>
       <Link className={styles.backLink} href="/">← All clients</Link>
@@ -288,17 +304,19 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       <section className={styles.section} aria-labelledby="people-heading">
         <div className={styles.sectionHeader}>
           <div>
-            <h2 id="people-heading">People</h2>
-            <p className={styles.subtle}>Individuals whose personal taxes EzPath handles.</p>
+            <h2 id="people-heading">Personal tax filers</h2>
+            <p className={styles.subtle}>
+              Each person EzPath files a personal return for. Add a spouse or dependants here.
+            </p>
           </div>
           <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "person" })}>
-            Add person
+            Add filer
           </button>
         </div>
 
         {editing?.kind === "person" && (
           <RecordForm
-            title={editing.person ? `Edit ${personName(editing.person)}` : "Add person"}
+            title={editing.person ? `Edit ${personName(editing.person)}` : "Add personal tax filer"}
             fields={
               editing.person
                 ? [...personFields, { name: "isActive", label: "Active (uncheck if EzPath no longer does their taxes)", type: "checkbox", wide: true }]
@@ -315,9 +333,9 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                     contactPhone: text(editing.person.contactPhone),
                     isActive: editing.person.isActive,
                   }
-                : { relationship: people.length === 0 ? "PRIMARY" : "SPOUSE" }
+                : (editing.prefill ?? { relationship: people.length === 0 ? "PRIMARY" : "SPOUSE" })
             }
-            submitLabel={editing.person ? "Save person" : "Add person"}
+            submitLabel={editing.person ? "Save filer" : "Add filer"}
             onCancel={() => setEditing(null)}
             onSubmit={(values) =>
               editing.person
@@ -328,7 +346,21 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
         )}
 
         {people.length === 0 ? (
-          <p className={styles.emptyText}>No people yet. Add someone if EzPath does their personal taxes.</p>
+          editing?.kind !== "person" && (
+            <div className={styles.emptyCallout}>
+              <p className={styles.muted}>
+                No personal tax filers yet. If EzPath does {primaryLabel}’s personal taxes, add
+                them as the primary filer.
+              </p>
+              <button
+                className={styles.primaryButton}
+                type="button"
+                onClick={() => startEdit({ kind: "person", prefill: primaryPrefill })}
+              >
+                Add {primaryLabel} as the primary filer
+              </button>
+            </div>
+          )
         ) : (
           <div className={styles.card}>
             <table className={styles.table}>

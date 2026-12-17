@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   adminListWorkspaces,
   createClientWorkspace,
+  createPerson,
+  PersonRelationship,
   getWorkspaceByCodeForServer,
 } from "@dataconnect/admin-generated";
 import { requirePlatformAdmin } from "@/server/auth";
@@ -47,7 +49,17 @@ export async function POST(request: Request) {
       throw new ApiError(400, "invalid_code", "Client code must be exactly 3 letters or digits.");
     }
     const inviteEmail = requiredEmail(body.contactEmail, "Contact email");
-    const contactName = optionalString(body.contactName, "Contact name", 200);
+    const contactFirstName = optionalString(body.contactFirstName, "Contact first name", 100);
+    const contactLastName = optionalString(body.contactLastName, "Contact last name", 100);
+    const contactName = [contactFirstName, contactLastName].filter(Boolean).join(" ") || null;
+    const personalTaxes = body.personalTaxes === true;
+    if (personalTaxes && (!contactFirstName || !contactLastName)) {
+      throw new ApiError(
+        400,
+        "missing_field",
+        "Enter the contact’s first and last name to add them as a personal tax filer.",
+      );
+    }
     const contactPhone = optionalString(body.contactPhone, "Phone", 40);
     const address = optionalString(body.address, "Address", 500);
     const role = parseInvitableRole(body.role ?? "CLIENT");
@@ -89,7 +101,35 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    return Response.json({ workspaceId, invitationId, inviteEmail }, { status: 201 });
+    // Optionally add the contact as the primary personal tax filer. Done after
+    // the workspace exists; if it fails, the admin can add them on the client
+    // page, so the client creation itself still succeeds.
+    let personCreated = false;
+    if (personalTaxes && contactFirstName && contactLastName) {
+      const personId = randomUUID();
+      try {
+        await createPerson(dataConnect, {
+          id: personId,
+          entityId: personId,
+          workspaceId,
+          firstName: contactFirstName,
+          lastName: contactLastName,
+          preferredName: null,
+          relationship: PersonRelationship.PRIMARY,
+          contactEmail: inviteEmail,
+          contactPhone,
+          adminId: admin.uid,
+        });
+        personCreated = true;
+      } catch (error) {
+        console.error("Primary person not created", error instanceof Error ? error.message : "");
+      }
+    }
+
+    return Response.json(
+      { workspaceId, invitationId, inviteEmail, personCreated },
+      { status: 201 },
+    );
   } catch (error) {
     return jsonError(error);
   }
