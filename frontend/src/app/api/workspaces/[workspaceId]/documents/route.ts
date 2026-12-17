@@ -1,0 +1,116 @@
+import { randomUUID } from "node:crypto";
+import {
+  adminListWorkspaceDocuments,
+  clientListWorkspaceDocuments,
+  DocumentVisibility,
+  getWorkspaceForServer,
+  insertWorkspaceDocument,
+} from "@dataconnect/admin-generated";
+import { adminBucket } from "@/server/firebaseAdmin";
+import { ApiError, jsonError } from "@/server/http";
+import {
+  contentTypeFor,
+  documentStoragePath,
+  MAX_DOCUMENT_BYTES,
+  optionalCategory,
+  optionalYear,
+  sanitizeFilename,
+} from "@/server/documents";
+import { requireWorkspaceAccess } from "@/server/workspaceAccess";
+
+type RouteContext = { params: Promise<{ workspaceId: string }> };
+
+/** Lists documents: everything for staff, client-visible only for clients. */
+export async function GET(request: Request, { params }: RouteContext) {
+  try {
+    const { workspaceId } = await params;
+    const { isAdmin, dataConnect } = await requireWorkspaceAccess(request, workspaceId);
+    if (isAdmin) {
+      const { data } = await adminListWorkspaceDocuments(dataConnect, { workspaceId });
+      return Response.json({ documents: data.workspaceDocuments });
+    }
+    const { data } = await clientListWorkspaceDocuments(dataConnect, { workspaceId });
+    return Response.json({ documents: data.workspaceDocuments });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+/**
+ * Uploads one file (multipart field "file") into the workspace. Every upload
+ * starts as To review; staff file it later. Optional hints: suggestedCategory,
+ * suggestedYear. Staff may also mark it EzPath-only (visibility=INTERNAL).
+ */
+export async function POST(request: Request, { params }: RouteContext) {
+  try {
+    const { workspaceId } = await params;
+    const { caller, isAdmin, dataConnect } = await requireWorkspaceAccess(request, workspaceId);
+
+    const declaredLength = Number(request.headers.get("content-length") ?? "0");
+    if (declaredLength > MAX_DOCUMENT_BYTES + 1024 * 1024) {
+      throw new ApiError(413, "too_large", "Files can be up to 25 MB.");
+    }
+
+    const { data: workspaceData } = await getWorkspaceForServer(dataConnect, { id: workspaceId });
+    if (!workspaceData.workspace || workspaceData.workspace.status !== "ACTIVE") {
+      throw new ApiError(404, "not_found", "Workspace not found.");
+    }
+
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      throw new ApiError(400, "invalid_body", "Upload the file as form data.");
+    }
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      throw new ApiError(400, "missing_file", "Choose a file to upload.");
+    }
+    if (file.size > MAX_DOCUMENT_BYTES) {
+      throw new ApiError(413, "too_large", "Files can be up to 25 MB.");
+    }
+
+    const originalFilename = sanitizeFilename(file.name);
+    const contentType = contentTypeFor(originalFilename);
+    const suggestedCategory = optionalCategory(form.get("suggestedCategory"));
+    const suggestedYear = optionalYear(form.get("suggestedYear"));
+    const visibility =
+      isAdmin && form.get("visibility") === "INTERNAL"
+        ? DocumentVisibility.INTERNAL
+        : DocumentVisibility.CLIENT_VISIBLE;
+
+    const documentId = randomUUID();
+    const storagePath = documentStoragePath(workspaceId, documentId);
+    const object = adminBucket().file(storagePath);
+    await object.save(Buffer.from(await file.arrayBuffer()), {
+      resumable: false,
+      contentType,
+      metadata: { cacheControl: "private, no-store" },
+    });
+
+    try {
+      await insertWorkspaceDocument(dataConnect, {
+        id: documentId,
+        entityId: documentId,
+        workspaceId,
+        storagePath,
+        displayFilename: originalFilename,
+        originalFilename,
+        contentType,
+        sizeBytes: file.size,
+        uploadedById: caller.uid,
+        visibility,
+        suggestedCategory,
+        suggestedYear,
+      });
+    } catch (error) {
+      // Don't leave an orphaned file if the record couldn't be saved.
+      await object.delete({ ignoreNotFound: true }).catch(() => undefined);
+      throw error;
+    }
+
+    return Response.json({ id: documentId, displayFilename: originalFilename }, { status: 201 });
+  } catch (error) {
+    return jsonError(error);
+  }
+}

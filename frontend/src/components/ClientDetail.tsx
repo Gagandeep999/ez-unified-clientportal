@@ -13,6 +13,7 @@ import {
   personName,
 } from "./labels";
 import styles from "./portal.module.css";
+import { DocumentsPanel } from "./DocumentsPanel";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
 type Registration = {
@@ -850,6 +851,22 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           </article>
           );
         })}
+      </section>
+
+      {/* Documents */}
+      <section className={styles.section} aria-labelledby="documents-heading">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2 id="documents-heading">Documents</h2>
+            <p className={styles.subtle}>
+              Everything uploaded for this client. Filing documents under a person or company
+              comes next.
+            </p>
+          </div>
+        </div>
+        <div className={styles.card}>
+          <DocumentsPanel workspaceId={workspace.id} mode="admin" currentUserId="" />
+        </div>
       </section>
 
       {/* Portal access */}

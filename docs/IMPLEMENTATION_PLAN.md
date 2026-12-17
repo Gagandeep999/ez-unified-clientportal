@@ -396,11 +396,16 @@ default; a browser role or hidden UI control never grants access.
   enforce platform-admin-only access before a KMS decrypt; record metadata-only
   audit events for reads/updates. Managers and client-side roles receive
   allowlisted response types without secret fields.
-- **Cloud Storage:** Keep direct client Storage rules deny-all. A trusted server
-  route verifies the Firebase token, active profile, membership, and document
-  permission before issuing a short-lived, object-specific upload/download
-  URL. Generate opaque workspace-scoped object paths server-side, validate
-  allowed MIME types and size, and audit metadata without logging file contents.
+- **Cloud Storage:** Keep direct client Storage rules deny-all. Uploads and
+  downloads are streamed through trusted server routes (files are at most
+  25 MB), which verify the Firebase token, active profile, membership, and
+  document permission on every request; this avoids URL-signing permissions
+  and bucket CORS configuration. Generate opaque workspace-scoped object paths
+  server-side, decide the content type from an allowlisted extension (never
+  the browser), serve with `nosniff` and attachment disposition (inline only
+  for PDFs and common images), and audit uploads, views, downloads and
+  removals without logging file contents. Clients may remove their own
+  uploads only while they are still To review.
 - **App Check and tests:** Add Firebase App Check as defense in depth after the
   app is available. Test each role against both allowed and denied operations,
   including guessed foreign workspace/company/transaction/document IDs,
@@ -429,7 +434,7 @@ default; a browser role or hidden UI control never grants access.
    2. **Document exchange** (moved up from stage 6 because it serves both
       personal-tax and company clients): client uploads, the cross-client
       "To review" inbox, labels, visibility, and ZIP export, using private
-      Cloud Storage and short-lived per-object URLs from trusted routes.
+      Cloud Storage, with files streamed through trusted server routes.
    3. Sensitive data with Cloud KMS: SIN/DOB on people and company
       credentials, platform-admin-only with audited reads.
    4. Manager accounts and assignments, workspace membership management, and

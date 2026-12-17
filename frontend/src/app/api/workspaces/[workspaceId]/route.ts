@@ -1,11 +1,6 @@
-import {
-  clientGetWorkspaceDetail,
-  getMembershipForServer,
-  getUserProfileForServer,
-} from "@dataconnect/admin-generated";
-import { requireVerifiedUser } from "@/server/auth";
-import { adminDataConnect } from "@/server/firebaseAdmin";
-import { ApiError, isUuid, jsonError } from "@/server/http";
+import { clientGetWorkspaceDetail } from "@dataconnect/admin-generated";
+import { ApiError, jsonError } from "@/server/http";
+import { requireWorkspaceAccess } from "@/server/workspaceAccess";
 
 /**
  * Client-facing workspace detail (people, companies, registrations) with an
@@ -16,26 +11,8 @@ export async function GET(
   { params }: { params: Promise<{ workspaceId: string }> },
 ) {
   try {
-    const caller = await requireVerifiedUser(request);
     const { workspaceId } = await params;
-    if (!isUuid(workspaceId)) throw new ApiError(404, "not_found", "Workspace not found.");
-    const dataConnect = adminDataConnect();
-
-    const { data: profileData } = await getUserProfileForServer(dataConnect, { id: caller.uid });
-    const profile = profileData.userProfile;
-    if (!profile || !profile.isActive) {
-      throw new ApiError(403, "forbidden", "Your portal access isn’t active.");
-    }
-    if (profile.platformRole !== "PLATFORM_ADMIN") {
-      const { data: membershipData } = await getMembershipForServer(dataConnect, {
-        workspaceId,
-        userId: caller.uid,
-      });
-      // Same response for "not a member" and "does not exist".
-      if (!membershipData.workspaceMembership?.isActive) {
-        throw new ApiError(404, "not_found", "Workspace not found.");
-      }
-    }
+    const { dataConnect } = await requireWorkspaceAccess(request, workspaceId);
 
     const { data } = await clientGetWorkspaceDetail(dataConnect, { id: workspaceId });
     if (!data.workspace) throw new ApiError(404, "not_found", "Workspace not found.");

@@ -1,5 +1,35 @@
 import { validateAdminArgs } from 'firebase-admin/data-connect';
 
+export const DocumentCategory = {
+  BANK_STATEMENT: "BANK_STATEMENT",
+  GST_QST_RETURN: "GST_QST_RETURN",
+  ANNUAL_RETURN: "ANNUAL_RETURN",
+  CORPORATE_TAX: "CORPORATE_TAX",
+  FINANCIAL_STATEMENT: "FINANCIAL_STATEMENT",
+  INVOICE_RECEIPT: "INVOICE_RECEIPT",
+  PAYROLL: "PAYROLL",
+  LEGAL_REGISTRATION: "LEGAL_REGISTRATION",
+  CONTRACT: "CONTRACT",
+  TAX_SLIP: "TAX_SLIP",
+  RECEIPT_DEDUCTION: "RECEIPT_DEDUCTION",
+  NOTICE_OF_ASSESSMENT: "NOTICE_OF_ASSESSMENT",
+  RETURN_SUMMARY: "RETURN_SUMMARY",
+  PERSONAL_DOCUMENT: "PERSONAL_DOCUMENT",
+  GOVERNMENT_NOTICE: "GOVERNMENT_NOTICE",
+  SIGNED_DOCUMENT: "SIGNED_DOCUMENT",
+  OTHER: "OTHER",
+}
+
+export const DocumentState = {
+  TO_REVIEW: "TO_REVIEW",
+  FILED: "FILED",
+}
+
+export const DocumentVisibility = {
+  CLIENT_VISIBLE: "CLIENT_VISIBLE",
+  INTERNAL: "INTERNAL",
+}
+
 export const PersonRelationship = {
   PRIMARY: "PRIMARY",
   SPOUSE: "SPOUSE",
@@ -264,5 +294,41 @@ export function deleteAuthorization(dcOrVarsOrOptions, varsOrOptions, options) {
   const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
   return dcInstance.executeMutation('DeleteAuthorization', inputVars, inputOpts);
+}
+
+export function insertWorkspaceDocument(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('InsertWorkspaceDocument', inputVars, inputOpts);
+}
+
+export function adminListWorkspaceDocuments(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListWorkspaceDocuments', inputVars, inputOpts);
+}
+
+export function clientListWorkspaceDocuments(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ClientListWorkspaceDocuments', inputVars, inputOpts);
+}
+
+export function getDocumentForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetDocumentForServer', inputVars, inputOpts);
+}
+
+export function deactivateWorkspaceDocument(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeactivateWorkspaceDocument', inputVars, inputOpts);
+}
+
+export function recordAuditEvent(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('RecordAuditEvent', inputVars, inputOpts);
 }
 

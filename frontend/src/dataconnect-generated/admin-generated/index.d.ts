@@ -7,6 +7,33 @@ export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
 
+export enum DocumentCategory {
+  BANK_STATEMENT = "BANK_STATEMENT",
+  GST_QST_RETURN = "GST_QST_RETURN",
+  ANNUAL_RETURN = "ANNUAL_RETURN",
+  CORPORATE_TAX = "CORPORATE_TAX",
+  FINANCIAL_STATEMENT = "FINANCIAL_STATEMENT",
+  INVOICE_RECEIPT = "INVOICE_RECEIPT",
+  PAYROLL = "PAYROLL",
+  LEGAL_REGISTRATION = "LEGAL_REGISTRATION",
+  CONTRACT = "CONTRACT",
+  TAX_SLIP = "TAX_SLIP",
+  RECEIPT_DEDUCTION = "RECEIPT_DEDUCTION",
+  NOTICE_OF_ASSESSMENT = "NOTICE_OF_ASSESSMENT",
+  RETURN_SUMMARY = "RETURN_SUMMARY",
+  PERSONAL_DOCUMENT = "PERSONAL_DOCUMENT",
+  GOVERNMENT_NOTICE = "GOVERNMENT_NOTICE",
+  SIGNED_DOCUMENT = "SIGNED_DOCUMENT",
+  OTHER = "OTHER",
+}
+export enum DocumentState {
+  TO_REVIEW = "TO_REVIEW",
+  FILED = "FILED",
+}
+export enum DocumentVisibility {
+  CLIENT_VISIBLE = "CLIENT_VISIBLE",
+  INTERNAL = "INTERNAL",
+}
 export enum PersonRelationship {
   PRIMARY = "PRIMARY",
   SPOUSE = "SPOUSE",
@@ -114,6 +141,39 @@ export interface AdminGetWorkspaceDetailVariables {
 export interface AdminLearningEntry_Key {
   id: UUIDString;
   __typename?: 'AdminLearningEntry_Key';
+}
+
+export interface AdminListWorkspaceDocumentsData {
+  workspaceDocuments: ({
+    id: UUIDString;
+    displayFilename: string;
+    contentType: string;
+    sizeBytes: number;
+    createdAt: TimestampString;
+    state: DocumentState;
+    visibility: DocumentVisibility;
+    category?: DocumentCategory | null;
+    periodYear?: number | null;
+    periodMonth?: number | null;
+    periodQuarter?: number | null;
+    suggestedCategory?: DocumentCategory | null;
+    suggestedYear?: number | null;
+    person?: {
+      id: UUIDString;
+    } & Person_Key;
+    company?: {
+      id: UUIDString;
+    } & Company_Key;
+    uploadedBy: {
+      id: string;
+      email: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+  } & WorkspaceDocument_Key)[];
+}
+
+export interface AdminListWorkspaceDocumentsVariables {
+  workspaceId: UUIDString;
 }
 
 export interface AdminListWorkspacesData {
@@ -233,6 +293,30 @@ export interface ClientGetWorkspaceDetailData {
 
 export interface ClientGetWorkspaceDetailVariables {
   id: UUIDString;
+}
+
+export interface ClientListWorkspaceDocumentsData {
+  workspaceDocuments: ({
+    id: UUIDString;
+    displayFilename: string;
+    contentType: string;
+    sizeBytes: number;
+    createdAt: TimestampString;
+    state: DocumentState;
+    category?: DocumentCategory | null;
+    periodYear?: number | null;
+    periodMonth?: number | null;
+    periodQuarter?: number | null;
+    suggestedCategory?: DocumentCategory | null;
+    suggestedYear?: number | null;
+    uploadedBy: {
+      id: string;
+    } & UserProfile_Key;
+  } & WorkspaceDocument_Key)[];
+}
+
+export interface ClientListWorkspaceDocumentsVariables {
+  workspaceId: UUIDString;
 }
 
 export interface CompanyAuthorization_Key {
@@ -369,6 +453,18 @@ export interface CreateRegistrationVariables {
   adminId: string;
 }
 
+export interface DeactivateWorkspaceDocumentData {
+  workspaceDocument_update?: WorkspaceDocument_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeactivateWorkspaceDocumentVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  actorId: string;
+}
+
 export interface DeleteAuthorizationData {
   companyAuthorization_delete?: CompanyAuthorization_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -479,6 +575,29 @@ export interface GetCompanyForServerData {
 }
 
 export interface GetCompanyForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetDocumentForServerData {
+  workspaceDocument?: {
+    id: UUIDString;
+    storagePath: string;
+    displayFilename: string;
+    contentType: string;
+    sizeBytes: number;
+    state: DocumentState;
+    visibility: DocumentVisibility;
+    isActive: boolean;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+    uploadedBy: {
+      id: string;
+    } & UserProfile_Key;
+  } & WorkspaceDocument_Key;
+}
+
+export interface GetDocumentForServerVariables {
   id: UUIDString;
 }
 
@@ -625,6 +744,26 @@ export interface ImportDraft_Key {
   __typename?: 'ImportDraft_Key';
 }
 
+export interface InsertWorkspaceDocumentData {
+  workspaceDocument_insert: WorkspaceDocument_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface InsertWorkspaceDocumentVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  storagePath: string;
+  displayFilename: string;
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedById: string;
+  visibility: DocumentVisibility;
+  suggestedCategory?: DocumentCategory | null;
+  suggestedYear?: number | null;
+}
+
 export interface ListPlatformAdminsData {
   userProfiles: ({
     id: string;
@@ -652,6 +791,18 @@ export interface ParserProfile_Key {
 export interface Person_Key {
   id: UUIDString;
   __typename?: 'Person_Key';
+}
+
+export interface RecordAuditEventData {
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface RecordAuditEventVariables {
+  actorId: string;
+  workspaceId?: UUIDString | null;
+  action: string;
+  entityType: string;
+  entityId: string;
 }
 
 export interface ReissueWorkspaceInvitationData {
@@ -1034,4 +1185,34 @@ export function updateAuthorization(vars: UpdateAuthorizationVariables, options?
 export function deleteAuthorization(dc: DataConnect, vars: DeleteAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteAuthorizationData>>;
 /** Generated Node Admin SDK operation action function for the 'DeleteAuthorization' Mutation. Allow users to pass in custom DataConnect instances. */
 export function deleteAuthorization(vars: DeleteAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteAuthorizationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'InsertWorkspaceDocument' Mutation. Allow users to execute without passing in DataConnect. */
+export function insertWorkspaceDocument(dc: DataConnect, vars: InsertWorkspaceDocumentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<InsertWorkspaceDocumentData>>;
+/** Generated Node Admin SDK operation action function for the 'InsertWorkspaceDocument' Mutation. Allow users to pass in custom DataConnect instances. */
+export function insertWorkspaceDocument(vars: InsertWorkspaceDocumentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<InsertWorkspaceDocumentData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListWorkspaceDocuments' Query. Allow users to execute without passing in DataConnect. */
+export function adminListWorkspaceDocuments(dc: DataConnect, vars: AdminListWorkspaceDocumentsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListWorkspaceDocumentsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListWorkspaceDocuments' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListWorkspaceDocuments(vars: AdminListWorkspaceDocumentsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListWorkspaceDocumentsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ClientListWorkspaceDocuments' Query. Allow users to execute without passing in DataConnect. */
+export function clientListWorkspaceDocuments(dc: DataConnect, vars: ClientListWorkspaceDocumentsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientListWorkspaceDocumentsData>>;
+/** Generated Node Admin SDK operation action function for the 'ClientListWorkspaceDocuments' Query. Allow users to pass in custom DataConnect instances. */
+export function clientListWorkspaceDocuments(vars: ClientListWorkspaceDocumentsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientListWorkspaceDocumentsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetDocumentForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getDocumentForServer(dc: DataConnect, vars: GetDocumentForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetDocumentForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetDocumentForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getDocumentForServer(vars: GetDocumentForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetDocumentForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeactivateWorkspaceDocument' Mutation. Allow users to execute without passing in DataConnect. */
+export function deactivateWorkspaceDocument(dc: DataConnect, vars: DeactivateWorkspaceDocumentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeactivateWorkspaceDocumentData>>;
+/** Generated Node Admin SDK operation action function for the 'DeactivateWorkspaceDocument' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deactivateWorkspaceDocument(vars: DeactivateWorkspaceDocumentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeactivateWorkspaceDocumentData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RecordAuditEvent' Mutation. Allow users to execute without passing in DataConnect. */
+export function recordAuditEvent(dc: DataConnect, vars: RecordAuditEventVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordAuditEventData>>;
+/** Generated Node Admin SDK operation action function for the 'RecordAuditEvent' Mutation. Allow users to pass in custom DataConnect instances. */
+export function recordAuditEvent(vars: RecordAuditEventVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordAuditEventData>>;
 

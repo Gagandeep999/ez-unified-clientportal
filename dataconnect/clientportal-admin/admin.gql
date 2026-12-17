@@ -981,3 +981,171 @@ mutation DeleteAuthorization(
     }
   )
 }
+
+# ---------------------------------------------------------------------------
+# Documents (part 1: upload, list, download, delete). File bytes live in the
+# private Storage bucket; routes stream them after checking access.
+# ---------------------------------------------------------------------------
+
+mutation InsertWorkspaceDocument(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $storagePath: String!
+  $displayFilename: String!
+  $originalFilename: String!
+  $contentType: String!
+  $sizeBytes: Int!
+  $uploadedById: String!
+  $visibility: DocumentVisibility!
+  $suggestedCategory: DocumentCategory
+  $suggestedYear: Int
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceDocument_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      storagePath: $storagePath
+      displayFilename: $displayFilename
+      originalFilename: $originalFilename
+      contentType: $contentType
+      sizeBytes: $sizeBytes
+      uploadedById: $uploadedById
+      visibility: $visibility
+      state: TO_REVIEW
+      suggestedCategory: $suggestedCategory
+      suggestedYear: $suggestedYear
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $uploadedById
+      workspaceId: $workspaceId
+      action: "document.upload"
+      entityType: "WorkspaceDocument"
+      entityId: $entityId
+    }
+  )
+}
+
+# Staff view: every active document in the workspace.
+query AdminListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  workspaceDocuments(
+    where: { workspaceId: { eq: $workspaceId }, isActive: { eq: true } }
+    orderBy: { createdAt: DESC }
+    limit: 1000
+  ) {
+    id
+    displayFilename
+    contentType
+    sizeBytes
+    createdAt
+    state
+    visibility
+    category
+    periodYear
+    periodMonth
+    periodQuarter
+    suggestedCategory
+    suggestedYear
+    person {
+      id
+    }
+    company {
+      id
+    }
+    uploadedBy {
+      id
+      email
+      platformRole
+    }
+  }
+}
+
+# Client view: only client-visible, active documents. No internal fields.
+query ClientListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  workspaceDocuments(
+    where: {
+      workspaceId: { eq: $workspaceId }
+      isActive: { eq: true }
+      visibility: { eq: CLIENT_VISIBLE }
+    }
+    orderBy: { createdAt: DESC }
+    limit: 1000
+  ) {
+    id
+    displayFilename
+    contentType
+    sizeBytes
+    createdAt
+    state
+    category
+    periodYear
+    periodMonth
+    periodQuarter
+    suggestedCategory
+    suggestedYear
+    uploadedBy {
+      id
+    }
+  }
+}
+
+query GetDocumentForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  workspaceDocument(id: $id) {
+    id
+    storagePath
+    displayFilename
+    contentType
+    sizeBytes
+    state
+    visibility
+    isActive
+    workspace {
+      id
+    }
+    uploadedBy {
+      id
+    }
+  }
+}
+
+mutation DeactivateWorkspaceDocument(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceDocument_update(
+    id: $id
+    data: { isActive: false, updatedAt_expr: "request.time" }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: "document.delete"
+      entityType: "WorkspaceDocument"
+      entityId: $entityId
+    }
+  )
+}
+
+# General-purpose audit entry for read actions such as downloads.
+mutation RecordAuditEvent(
+  $actorId: String!
+  $workspaceId: UUID
+  $action: String!
+  $entityType: String!
+  $entityId: String!
+) @auth(level: NO_ACCESS) {
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: $action
+      entityType: $entityType
+      entityId: $entityId
+    }
+  )
+}

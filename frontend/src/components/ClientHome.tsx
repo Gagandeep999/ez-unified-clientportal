@@ -4,6 +4,7 @@ import { listMyWorkspaces, type ListMyWorkspacesData } from "@dataconnect/genera
 import { useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
 import { getFirebaseDataConnect } from "@/lib/firebase";
+import { DocumentsPanel } from "./DocumentsPanel";
 import { COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
 import styles from "./portal.module.css";
 
@@ -119,7 +120,7 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-export function ClientHome({ email }: { email: string }) {
+export function ClientHome({ email, uid }: { email: string; uid: string }) {
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -169,6 +170,10 @@ export function ClientHome({ email }: { email: string }) {
               {role === "WORKSPACE_ADMIN" ? "Client administrator" : "Client"}
             </p>
             <WorkspaceSummary workspaceId={workspace.id} />
+            <div className={styles.subsectionHeader}>
+              <h3>Documents</h3>
+            </div>
+            <DocumentsPanel workspaceId={workspace.id} mode="client" currentUserId={uid} />
           </div>
         ))
       )}

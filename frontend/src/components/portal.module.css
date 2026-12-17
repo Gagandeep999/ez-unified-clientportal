@@ -585,3 +585,30 @@
   color: var(--text);
   white-space: pre-line;
 }
+
+.uploadBox {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 18px;
+  padding: 18px;
+  border: 1px dashed var(--border-input);
+  border-radius: 12px;
+}
+
+.uploadHints {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+  gap: 12px 18px;
+}
+
+.uploadAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.fileName {
+  overflow-wrap: anywhere;
+}

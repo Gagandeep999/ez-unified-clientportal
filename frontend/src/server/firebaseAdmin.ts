@@ -3,6 +3,7 @@ import "server-only";
 import { getApp, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getDataConnect } from "firebase-admin/data-connect";
+import { getStorage } from "firebase-admin/storage";
 import { connectorConfig } from "@dataconnect/admin-generated";
 
 // On Firebase App Hosting the Admin SDK authenticates with the backend's
@@ -23,4 +24,13 @@ export function adminAuth() {
 
 export function adminDataConnect() {
   return getDataConnect(connectorConfig, adminApp());
+}
+
+/** The private documents bucket. Client rules deny all direct access. */
+export function adminBucket() {
+  const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+  if (!bucketName) {
+    throw new Error("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is not configured.");
+  }
+  return getStorage(adminApp()).bucket(bucketName);
 }

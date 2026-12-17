@@ -57,3 +57,75 @@ export async function sendInvitationEmail(email: string, invitationId: string) {
     handleCodeInApp: true,
   });
 }
+
+async function authHeader() {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) {
+    throw new PortalApiError(401, "unauthenticated", "Sign in to continue.");
+  }
+  return { Authorization: `Bearer ${await user.getIdToken()}` };
+}
+
+/** Uploads one file to a workspace as multipart form data. */
+export async function uploadDocument(
+  workspaceId: string,
+  file: File,
+  fields: Record<string, string> = {},
+) {
+  const form = new FormData();
+  form.append("file", file);
+  for (const [key, value] of Object.entries(fields)) {
+    if (value) form.append(key, value);
+  }
+  const response = await fetch(`/api/workspaces/${workspaceId}/documents`, {
+    method: "POST",
+    headers: await authHeader(),
+    body: form,
+  });
+  const payload = (await response.json().catch(() => null)) as {
+    error?: { code: string; message: string };
+  } | null;
+  if (!response.ok) {
+    throw new PortalApiError(
+      response.status,
+      payload?.error?.code ?? "upload_failed",
+      payload?.error?.message ?? `Couldn’t upload ${file.name}.`,
+    );
+  }
+}
+
+/**
+ * Fetches a document with the user's token and either opens it in a new tab
+ * (PDFs and images) or saves it with its file name.
+ */
+export async function openDocument(documentId: string, filename: string, inline: boolean) {
+  // Open the tab first (synchronously) so pop-up blockers allow it.
+  const previewWindow = inline ? window.open("", "_blank") : null;
+  try {
+    const response = await fetch(
+      `/api/documents/${documentId}${inline ? "?inline=1" : ""}`,
+      { headers: await authHeader(), cache: "no-store" },
+    );
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: { message: string };
+      } | null;
+      throw new Error(payload?.error?.message ?? "Couldn’t open the document.");
+    }
+    const url = URL.createObjectURL(await response.blob());
+    if (previewWindow) {
+      previewWindow.location.href = url;
+    } else {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    previewWindow?.close();
+    throw error;
+  }
+}

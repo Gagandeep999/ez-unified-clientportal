@@ -317,7 +317,7 @@ export default function Home() {
           ) : lookup.profile.platformRole === "PLATFORM_ADMIN" ? (
             <AdminDashboard email={user.email ?? ""} />
           ) : lookup.profile.platformRole === "CLIENT" ? (
-            <ClientHome email={user.email ?? ""} />
+            <ClientHome email={user.email ?? ""} uid={user.uid} />
           ) : (
             <>
               <p className={styles.eyebrow}>{lookup.profile.platformRole}</p>
