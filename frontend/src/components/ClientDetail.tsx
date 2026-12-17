@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
 import {
   AUTHORIZATION_AUTHORITIES,
@@ -135,6 +135,56 @@ const authorizationFields: FieldDef[] = [
   { name: "notes", label: "Internal notes", type: "textarea", maxLength: 1000, wide: true },
 ];
 
+function CompanySection({
+  sectionId,
+  title,
+  description,
+  open,
+  onToggle,
+  meta,
+  children,
+}: {
+  sectionId: string;
+  title: string;
+  description: string;
+  open: boolean;
+  onToggle: () => void;
+  meta?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.accordionItem}>
+      <button
+        type="button"
+        className={styles.accordionHeader}
+        aria-expanded={open}
+        aria-controls={sectionId}
+        onClick={onToggle}
+      >
+        <span className={styles.accordionTitle}>
+          <strong>{title}</strong>
+          <span>{description}</span>
+        </span>
+        <span className={styles.accordionMeta}>
+          {meta}
+          <span className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} aria-hidden="true">
+            ⌄
+          </span>
+        </span>
+      </button>
+      {open && (
+        <div id={sectionId} className={styles.accordionBody}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ComingSoon({ children }: { children: ReactNode }) {
+  return <p className={styles.emptyText}>{children}</p>;
+}
+
 function text(value: string | null | undefined) {
   return value ?? "";
 }
@@ -155,6 +205,23 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const [deleteError, setDeleteError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set());
+
+  function toggleSection(key: string) {
+    setOpenSections((current) => {
+      const next = new Set(current);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  function openSection(key: string) {
+    setOpenSections((current) => (current.has(key) ? current : new Set(current).add(key)));
+  }
 
   const load = useCallback(async () => {
     try {
@@ -199,6 +266,9 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     setNotice("");
     setDeleting(null);
     setEditing(next);
+    if (next.kind === "company" && next.company) openSection(`${next.company.id}:profile`);
+    if (next.kind === "registration") openSection(`${next.companyId}:registrations`);
+    if (next.kind === "authorization") openSection(`${next.companyId}:authorizations`);
   }
 
   function startDelete(next: Deleting) {
@@ -424,29 +494,15 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           </button>
         </div>
 
-        {editing?.kind === "company" && (
+        {editing?.kind === "company" && !editing.company && (
           <RecordForm
-            title={editing.company ? `Edit ${editing.company.name}` : "Add company"}
+            title="Add company"
             fields={companyFields}
-            initial={
-              editing.company
-                ? {
-                    name: editing.company.name,
-                    corporationNumber: text(editing.company.corporationNumber),
-                    status: editing.company.status,
-                    industry: text(editing.company.industry),
-                    contactEmail: text(editing.company.contactEmail),
-                    contactPhone: text(editing.company.contactPhone),
-                    address: text(editing.company.address),
-                  }
-                : { status: "ACTIVE" }
-            }
-            submitLabel={editing.company ? "Save company" : "Add company"}
+            initial={{ status: "ACTIVE" }}
+            submitLabel="Add company"
             onCancel={() => setEditing(null)}
             onSubmit={(values) =>
-              editing.company
-                ? save(`/api/admin/companies/${editing.company.id}`, "PATCH", values, "Company saved.")
-                : save(`/api/admin/workspaces/${workspace.id}/companies`, "POST", values, "Company added.")
+              save(`/api/admin/workspaces/${workspace.id}/companies`, "POST", values, "Company added.")
             }
           />
         )}
@@ -455,235 +511,345 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <p className={styles.emptyText}>No companies yet. Personal-tax-only clients don’t need one.</p>
         )}
 
-        {companies.map((company) => (
+        {companies.map((company) => {
+          const key = (section: string) => `${company.id}:${section}`;
+          const isEditingCompany = editing?.kind === "company" && editing.company?.id === company.id;
+          return (
           <article key={company.id} className={styles.card}>
             <div className={styles.cardHeader}>
-              <div>
-                <h2>{company.name}</h2>
-                <p className={styles.subtle}>
-                  {[
-                    company.corporationNumber && `Corp. no. ${company.corporationNumber}`,
-                    company.industry,
-                    company.contactEmail,
-                    company.contactPhone,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "No details yet"}
-                </p>
-                {company.address && <p className={styles.subtle}>{company.address}</p>}
-              </div>
-              <div className={styles.rowButtons}>
-                <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
-                  {COMPANY_STATUS_LABELS[company.status] ?? company.status}
-                </span>
-                <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "company", company })}>
-                  Edit
-                </button>
-                <button
-                  className={styles.dangerLink}
-                  type="button"
-                  onClick={() =>
-                    startDelete({ key: `company-${company.id}`, path: `/api/admin/companies/${company.id}`, label: company.name })
-                  }
-                >
-                  Delete
-                </button>
-              </div>
+              <h2>{company.name}</h2>
+              <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
+                {COMPANY_STATUS_LABELS[company.status] ?? company.status}
+              </span>
             </div>
-            {renderDeleteConfirm(`company-${company.id}`)}
 
-            {/* Registrations */}
-            <div className={styles.subsectionHeader}>
-              <h3>Registrations</h3>
-              <button
-                className={styles.linkButton}
-                type="button"
-                onClick={() => startEdit({ kind: "registration", companyId: company.id })}
+            <div className={styles.accordion}>
+              <CompanySection
+                sectionId={key("profile")}
+                title="Profile"
+                description="Basic company identity and contact info"
+                open={openSections.has(key("profile"))}
+                onToggle={() => toggleSection(key("profile"))}
               >
-                Add registration
-              </button>
-            </div>
-            {editing?.kind === "registration" && editing.companyId === company.id && (
-              <RecordForm
-                title={editing.registration ? "Edit registration" : "Add registration"}
-                description="Account numbers and identifiers. Numbers and dates are visible to the client; notes are not."
-                fields={registrationFields}
-                initial={
-                  editing.registration
-                    ? {
-                        authority: editing.registration.authority,
-                        registrationType: editing.registration.registrationType,
-                        registrationNumber: text(editing.registration.registrationNumber),
-                        jurisdiction: text(editing.registration.jurisdiction),
-                        status: text(editing.registration.status),
-                        registeredAt: text(editing.registration.registeredAt),
-                        expiresAt: text(editing.registration.expiresAt),
-                        notes: text(editing.registration.notes),
-                      }
-                    : {}
-                }
-                submitLabel="Save registration"
-                onCancel={() => setEditing(null)}
-                onSubmit={(values) =>
-                  editing.registration
-                    ? save(`/api/admin/registrations/${editing.registration.id}`, "PATCH", values, "Registration saved.")
-                    : save(`/api/admin/companies/${company.id}/registrations`, "POST", values, "Registration added.")
-                }
-              />
-            )}
-            {company.companyRegistrations_on_company.length === 0 ? (
-              <p className={styles.emptyText}>No registrations yet.</p>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Authority</th>
-                    <th>Type</th>
-                    <th>Number</th>
-                    <th>Dates</th>
-                    <th aria-label="Actions" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {company.companyRegistrations_on_company.map((registration) => (
-                    <tr key={registration.id}>
-                      <td>
-                        {registration.authority}
-                        {registration.jurisdiction && <div className={styles.subtle}>{registration.jurisdiction}</div>}
-                      </td>
-                      <td>
-                        {registration.registrationType}
-                        {registration.status && <div className={styles.subtle}>{registration.status}</div>}
-                      </td>
-                      <td className={styles.mono}>{registration.registrationNumber ?? "—"}</td>
-                      <td className={styles.subtle}>
-                        {registration.registeredAt ?? "—"}
-                        {registration.expiresAt && ` → ${registration.expiresAt}`}
-                      </td>
-                      <td className={styles.rowActions}>
-                        <div className={styles.rowButtons}>
-                          <button
-                            className={styles.linkButton}
-                            type="button"
-                            onClick={() => startEdit({ kind: "registration", companyId: company.id, registration })}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className={styles.dangerLink}
-                            type="button"
-                            onClick={() =>
-                              startDelete({
-                                key: `registration-${registration.id}`,
-                                path: `/api/admin/registrations/${registration.id}`,
-                                label: `${registration.authority} ${registration.registrationType}`,
-                              })
-                            }
-                          >
-                            Delete
-                          </button>
-                        </div>
-                        {renderDeleteConfirm(`registration-${registration.id}`)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                {isEditingCompany && editing.company ? (
+                  <RecordForm
+                    title={`Edit ${editing.company.name}`}
+                    fields={companyFields}
+                    initial={{
+                      name: editing.company.name,
+                      corporationNumber: text(editing.company.corporationNumber),
+                      status: editing.company.status,
+                      industry: text(editing.company.industry),
+                      contactEmail: text(editing.company.contactEmail),
+                      contactPhone: text(editing.company.contactPhone),
+                      address: text(editing.company.address),
+                    }}
+                    submitLabel="Save company"
+                    onCancel={() => setEditing(null)}
+                    onSubmit={(values) =>
+                      save(`/api/admin/companies/${company.id}`, "PATCH", values, "Company saved.")
+                    }
+                  />
+                ) : (
+                  <>
+                    <dl className={styles.detailList}>
+                      <dt>Legal name</dt>
+                      <dd>{company.name}</dd>
+                      <dt>Corporation number</dt>
+                      <dd className={styles.mono}>{company.corporationNumber ?? "—"}</dd>
+                      <dt>Status</dt>
+                      <dd>{COMPANY_STATUS_LABELS[company.status] ?? company.status}</dd>
+                      <dt>Industry</dt>
+                      <dd>{company.industry ?? "—"}</dd>
+                      <dt>Email</dt>
+                      <dd>{company.contactEmail ?? "—"}</dd>
+                      <dt>Phone</dt>
+                      <dd>{company.contactPhone ?? "—"}</dd>
+                      <dt>Address</dt>
+                      <dd>{company.address ?? "—"}</dd>
+                    </dl>
+                    <div className={styles.sectionActions}>
+                      <span />
+                      <div className={styles.rowButtons}>
+                        <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "company", company })}>
+                          Edit profile
+                        </button>
+                        <button
+                          className={styles.dangerLink}
+                          type="button"
+                          onClick={() =>
+                            startDelete({ key: `company-${company.id}`, path: `/api/admin/companies/${company.id}`, label: company.name })
+                          }
+                        >
+                          Delete company
+                        </button>
+                      </div>
+                    </div>
+                    {renderDeleteConfirm(`company-${company.id}`)}
+                  </>
+                )}
+              </CompanySection>
 
-            {/* Authorizations */}
-            <div className={styles.subsectionHeader}>
-              <h3>Representative authorizations</h3>
-              <button
-                className={styles.linkButton}
-                type="button"
-                onClick={() => startEdit({ kind: "authorization", companyId: company.id })}
+              <CompanySection
+                sectionId={key("registrations")}
+                title="Registrations"
+                description="Federal, provincial, territorial and other registry numbers"
+                open={openSections.has(key("registrations"))}
+                onToggle={() => toggleSection(key("registrations"))}
+                meta={<span className={styles.badge}>{company.companyRegistrations_on_company.length}</span>}
               >
-                Add authorization
-              </button>
+                <div className={styles.sectionActions}>
+                  <button
+                    className={styles.linkButton}
+                    type="button"
+                    onClick={() => startEdit({ kind: "registration", companyId: company.id })}
+                  >
+                    Add registration
+                  </button>
+                </div>
+                {editing?.kind === "registration" && editing.companyId === company.id && (
+                  <RecordForm
+                    title={editing.registration ? "Edit registration" : "Add registration"}
+                    description="Account numbers and identifiers. Numbers and dates are visible to the client; notes are not."
+                    fields={registrationFields}
+                    initial={
+                      editing.registration
+                        ? {
+                            authority: editing.registration.authority,
+                            registrationType: editing.registration.registrationType,
+                            registrationNumber: text(editing.registration.registrationNumber),
+                            jurisdiction: text(editing.registration.jurisdiction),
+                            status: text(editing.registration.status),
+                            registeredAt: text(editing.registration.registeredAt),
+                            expiresAt: text(editing.registration.expiresAt),
+                            notes: text(editing.registration.notes),
+                          }
+                        : {}
+                    }
+                    submitLabel="Save registration"
+                    onCancel={() => setEditing(null)}
+                    onSubmit={(values) =>
+                      editing.registration
+                        ? save(`/api/admin/registrations/${editing.registration.id}`, "PATCH", values, "Registration saved.")
+                        : save(`/api/admin/companies/${company.id}/registrations`, "POST", values, "Registration added.")
+                    }
+                  />
+                )}
+                {company.companyRegistrations_on_company.length === 0 ? (
+                  <p className={styles.emptyText}>No registrations yet.</p>
+                ) : (
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Authority</th>
+                        <th>Type</th>
+                        <th>Number</th>
+                        <th>Dates</th>
+                        <th aria-label="Actions" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {company.companyRegistrations_on_company.map((registration) => (
+                        <tr key={registration.id}>
+                          <td>
+                            {registration.authority}
+                            {registration.jurisdiction && <div className={styles.subtle}>{registration.jurisdiction}</div>}
+                          </td>
+                          <td>
+                            {registration.registrationType}
+                            {registration.status && <div className={styles.subtle}>{registration.status}</div>}
+                          </td>
+                          <td className={styles.mono}>{registration.registrationNumber ?? "—"}</td>
+                          <td className={styles.subtle}>
+                            {registration.registeredAt ?? "—"}
+                            {registration.expiresAt && ` → ${registration.expiresAt}`}
+                          </td>
+                          <td className={styles.rowActions}>
+                            <div className={styles.rowButtons}>
+                              <button
+                                className={styles.linkButton}
+                                type="button"
+                                onClick={() => startEdit({ kind: "registration", companyId: company.id, registration })}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className={styles.dangerLink}
+                                type="button"
+                                onClick={() =>
+                                  startDelete({
+                                    key: `registration-${registration.id}`,
+                                    path: `/api/admin/registrations/${registration.id}`,
+                                    label: `${registration.authority} ${registration.registrationType}`,
+                                  })
+                                }
+                              >
+                                Delete
+                              </button>
+                            </div>
+                            {renderDeleteConfirm(`registration-${registration.id}`)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </CompanySection>
+
+              <CompanySection
+                sectionId={key("credentials")}
+                title="Credentials"
+                description="Agency access codes and passwords (encrypted, admin only)"
+                open={openSections.has(key("credentials"))}
+                onToggle={() => toggleSection(key("credentials"))}
+                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+              >
+                <ComingSoon>
+                  Credentials such as CRA corporation keys and ClicSÉQUR codes will be stored
+                  encrypted, visible only to EzPath admins, with every view logged.
+                </ComingSoon>
+              </CompanySection>
+
+              <CompanySection
+                sectionId={key("authorizations")}
+                title="Authorizations"
+                description="Whether EzPath is authorized to represent the company at each agency"
+                open={openSections.has(key("authorizations"))}
+                onToggle={() => toggleSection(key("authorizations"))}
+                meta={<span className={styles.badge}>{company.companyAuthorizations_on_company.length}</span>}
+              >
+                <div className={styles.sectionActions}>
+                  <button
+                    className={styles.linkButton}
+                    type="button"
+                    onClick={() => startEdit({ kind: "authorization", companyId: company.id })}
+                  >
+                    Add authorization
+                  </button>
+                </div>
+                {editing?.kind === "authorization" && editing.companyId === company.id && (
+                  <RecordForm
+                    title={editing.authorization ? "Edit authorization" : "Add authorization"}
+                    description="Whether EzPath is authorized to act for this company. Not shown to the client."
+                    fields={authorizationFields}
+                    initial={
+                      editing.authorization
+                        ? {
+                            authorityName: editing.authorization.authorityName,
+                            registryType: editing.authorization.registryType,
+                            isAuthorized: editing.authorization.isAuthorized,
+                            status: text(editing.authorization.status),
+                            notes: text(editing.authorization.notes),
+                          }
+                        : { isAuthorized: false }
+                    }
+                    submitLabel="Save authorization"
+                    onCancel={() => setEditing(null)}
+                    onSubmit={(values) =>
+                      editing.authorization
+                        ? save(`/api/admin/authorizations/${editing.authorization.id}`, "PATCH", values, "Authorization saved.")
+                        : save(`/api/admin/companies/${company.id}/authorizations`, "POST", values, "Authorization added.")
+                    }
+                  />
+                )}
+                {company.companyAuthorizations_on_company.length === 0 ? (
+                  <p className={styles.emptyText}>No authorizations recorded.</p>
+                ) : (
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Authority</th>
+                        <th>Type</th>
+                        <th>Authorized</th>
+                        <th aria-label="Actions" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {company.companyAuthorizations_on_company.map((authorization) => (
+                        <tr key={authorization.id}>
+                          <td>{authorization.authorityName}</td>
+                          <td>
+                            {authorization.registryType}
+                            {authorization.status && <div className={styles.subtle}>{authorization.status}</div>}
+                          </td>
+                          <td>
+                            <span className={`${styles.badge} ${authorization.isAuthorized ? styles.badgeGood : styles.badgeWarn}`}>
+                              {authorization.isAuthorized ? "Yes" : "No"}
+                            </span>
+                          </td>
+                          <td className={styles.rowActions}>
+                            <div className={styles.rowButtons}>
+                              <button
+                                className={styles.linkButton}
+                                type="button"
+                                onClick={() => startEdit({ kind: "authorization", companyId: company.id, authorization })}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className={styles.dangerLink}
+                                type="button"
+                                onClick={() =>
+                                  startDelete({
+                                    key: `authorization-${authorization.id}`,
+                                    path: `/api/admin/authorizations/${authorization.id}`,
+                                    label: `${authorization.authorityName} authorization`,
+                                  })
+                                }
+                              >
+                                Delete
+                              </button>
+                            </div>
+                            {renderDeleteConfirm(`authorization-${authorization.id}`)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </CompanySection>
+
+              <CompanySection
+                sectionId={key("filings")}
+                title="Filings"
+                description="Required reports, due dates and filing history"
+                open={openSections.has(key("filings"))}
+                onToggle={() => toggleSection(key("filings"))}
+                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+              >
+                <ComingSoon>
+                  Filing requirements (T2, CO-17, GST/QST, annual returns…), next due dates and
+                  per-period history will appear here.
+                </ComingSoon>
+              </CompanySection>
+
+              <CompanySection
+                sectionId={key("notes")}
+                title="Notes"
+                description="Conversation notes, follow-ups and work items"
+                open={openSections.has(key("notes"))}
+                onToggle={() => toggleSection(key("notes"))}
+                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+              >
+                <ComingSoon>Timestamped notes about this company will appear here.</ComingSoon>
+              </CompanySection>
+
+              <CompanySection
+                sectionId={key("documents")}
+                title="Documents"
+                description="Statements, returns, receipts and signed documents"
+                open={openSections.has(key("documents"))}
+                onToggle={() => toggleSection(key("documents"))}
+                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+              >
+                <ComingSoon>
+                  This company’s documents, organized by category and period, will appear here.
+                </ComingSoon>
+              </CompanySection>
             </div>
-            {editing?.kind === "authorization" && editing.companyId === company.id && (
-              <RecordForm
-                title={editing.authorization ? "Edit authorization" : "Add authorization"}
-                description="Whether EzPath is authorized to act for this company. Not shown to the client."
-                fields={authorizationFields}
-                initial={
-                  editing.authorization
-                    ? {
-                        authorityName: editing.authorization.authorityName,
-                        registryType: editing.authorization.registryType,
-                        isAuthorized: editing.authorization.isAuthorized,
-                        status: text(editing.authorization.status),
-                        notes: text(editing.authorization.notes),
-                      }
-                    : { isAuthorized: false }
-                }
-                submitLabel="Save authorization"
-                onCancel={() => setEditing(null)}
-                onSubmit={(values) =>
-                  editing.authorization
-                    ? save(`/api/admin/authorizations/${editing.authorization.id}`, "PATCH", values, "Authorization saved.")
-                    : save(`/api/admin/companies/${company.id}/authorizations`, "POST", values, "Authorization added.")
-                }
-              />
-            )}
-            {company.companyAuthorizations_on_company.length === 0 ? (
-              <p className={styles.emptyText}>No authorizations recorded.</p>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Authority</th>
-                    <th>Type</th>
-                    <th>Authorized</th>
-                    <th aria-label="Actions" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {company.companyAuthorizations_on_company.map((authorization) => (
-                    <tr key={authorization.id}>
-                      <td>{authorization.authorityName}</td>
-                      <td>
-                        {authorization.registryType}
-                        {authorization.status && <div className={styles.subtle}>{authorization.status}</div>}
-                      </td>
-                      <td>
-                        <span className={`${styles.badge} ${authorization.isAuthorized ? styles.badgeGood : styles.badgeWarn}`}>
-                          {authorization.isAuthorized ? "Yes" : "No"}
-                        </span>
-                      </td>
-                      <td className={styles.rowActions}>
-                        <div className={styles.rowButtons}>
-                          <button
-                            className={styles.linkButton}
-                            type="button"
-                            onClick={() => startEdit({ kind: "authorization", companyId: company.id, authorization })}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className={styles.dangerLink}
-                            type="button"
-                            onClick={() =>
-                              startDelete({
-                                key: `authorization-${authorization.id}`,
-                                path: `/api/admin/authorizations/${authorization.id}`,
-                                label: `${authorization.authorityName} authorization`,
-                              })
-                            }
-                          >
-                            Delete
-                          </button>
-                        </div>
-                        {renderDeleteConfirm(`authorization-${authorization.id}`)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
           </article>
-        ))}
+          );
+        })}
       </section>
 
       {/* Portal access */}

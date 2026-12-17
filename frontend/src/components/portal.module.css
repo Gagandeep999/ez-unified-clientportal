@@ -476,3 +476,112 @@
 .checkboxField small {
   font-weight: 400;
 }
+
+.accordion {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.accordionItem {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.accordionHeader {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.accordionHeader:hover {
+  background: var(--surface-hover);
+}
+
+.accordionHeader:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+.accordionTitle {
+  display: grid;
+  gap: 2px;
+}
+
+.accordionTitle strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.accordionTitle span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.accordionMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chevron {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border-button);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 140ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.accordionBody {
+  padding: 4px 18px 18px;
+}
+
+.accordionBody .card {
+  margin-top: 12px;
+}
+
+.sectionActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.detailList {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 22px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.detailList dt {
+  color: var(--text-muted);
+}
+
+.detailList dd {
+  color: var(--text);
+  white-space: pre-line;
+}
