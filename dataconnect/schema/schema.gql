@@ -56,6 +56,7 @@ enum DocumentCategory {
   CORPORATE_TAX
   FINANCIAL_STATEMENT
   INVOICE_RECEIPT
+  SALES_RECEIPT
   PAYROLL
   LEGAL_REGISTRATION
   CONTRACT
@@ -375,6 +376,9 @@ type WorkspaceDocument @table {
   periodYear: Int
   periodMonth: Int
   periodQuarter: Int
+  # Folder-specific detail: bank account, GST/QST tax, notice agency or
+  # corporate record type (see frontend/src/lib/documentFolders.ts).
+  detail: String
   visibility: DocumentVisibility! @default(value: CLIENT_VISIBLE)
   state: DocumentState! @default(value: TO_REVIEW)
   # Optional hints from the client at upload time

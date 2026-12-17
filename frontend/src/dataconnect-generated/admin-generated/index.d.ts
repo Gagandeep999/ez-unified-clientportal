@@ -14,6 +14,7 @@ export enum DocumentCategory {
   CORPORATE_TAX = "CORPORATE_TAX",
   FINANCIAL_STATEMENT = "FINANCIAL_STATEMENT",
   INVOICE_RECEIPT = "INVOICE_RECEIPT",
+  SALES_RECEIPT = "SALES_RECEIPT",
   PAYROLL = "PAYROLL",
   LEGAL_REGISTRATION = "LEGAL_REGISTRATION",
   CONTRACT = "CONTRACT",
@@ -180,6 +181,7 @@ export interface AdminListWorkspaceDocumentsData {
     periodYear?: number | null;
     periodMonth?: number | null;
     periodQuarter?: number | null;
+    detail?: string | null;
     suggestedCategory?: DocumentCategory | null;
     suggestedYear?: number | null;
     reviewedAt?: TimestampString | null;
@@ -594,6 +596,7 @@ export interface FileWorkspaceDocumentVariables {
   periodYear?: number | null;
   periodMonth?: number | null;
   periodQuarter?: number | null;
+  detail?: string | null;
   visibility: DocumentVisibility;
   reviewerId: string;
 }
@@ -826,6 +829,7 @@ export interface InsertFiledWorkspaceDocumentVariables {
   periodYear?: number | null;
   periodMonth?: number | null;
   periodQuarter?: number | null;
+  detail?: string | null;
 }
 
 export interface InsertWorkspaceDocumentData {
@@ -864,6 +868,7 @@ export interface ListDocumentsForExportData {
     periodYear?: number | null;
     periodMonth?: number | null;
     periodQuarter?: number | null;
+    detail?: string | null;
     person?: {
       id: UUIDString;
       firstName: string;

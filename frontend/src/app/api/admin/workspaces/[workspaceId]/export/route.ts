@@ -3,13 +3,13 @@ import { requirePlatformAdmin } from "@/server/auth";
 import { adminBucket, adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError } from "@/server/http";
 import { contentDisposition } from "@/server/documents";
-import { exportPath } from "@/server/exportLayout";
+import { documentPath } from "@/lib/documentFolders";
 import { ZipWriter } from "@/server/zip";
 
 /**
  * Staff only: ZIP of a client's documents in EzPath's folder layout.
- * ?year=2026 includes filed documents for that year; without it, everything
- * (unfiled documents go in _ToReview).
+ * ?year=2026 includes organized documents for that year; without it,
+ * everything (documents not yet organized go in _ToReview).
  */
 export async function GET(
   request: Request,
@@ -32,7 +32,7 @@ export async function GET(
       year === null ? true : document.state === "FILED" && document.periodYear === year,
     );
     if (documents.length === 0) {
-      throw new ApiError(404, "no_documents", year ? `No filed documents for ${year}.` : "No documents yet.");
+      throw new ApiError(404, "no_documents", year ? `No organized documents for ${year}.` : "No documents yet.");
     }
 
     await recordAuditEvent(dataConnect, {
@@ -53,7 +53,7 @@ export async function GET(
         const zip = new ZipWriter((chunk) => controller.enqueue(chunk));
         try {
           for (const document of documents) {
-            const parts = exportPath(document, code);
+            const parts = documentPath(document, code);
             let path = [root, ...parts].join("/");
             // Avoid duplicate names in the same folder.
             for (let copy = 2; usedPaths.has(path.toLowerCase()); copy += 1) {

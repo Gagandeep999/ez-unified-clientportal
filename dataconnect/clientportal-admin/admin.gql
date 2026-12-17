@@ -1039,6 +1039,7 @@ query AdminListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) {
     periodYear
     periodMonth
     periodQuarter
+    detail
     suggestedCategory
     suggestedYear
     reviewedAt
@@ -1206,6 +1207,7 @@ mutation FileWorkspaceDocument(
   $periodYear: Int
   $periodMonth: Int
   $periodQuarter: Int
+  $detail: String
   $visibility: DocumentVisibility!
   $reviewerId: String!
 ) @auth(level: NO_ACCESS) @transaction {
@@ -1219,6 +1221,7 @@ mutation FileWorkspaceDocument(
       periodYear: $periodYear
       periodMonth: $periodMonth
       periodQuarter: $periodQuarter
+      detail: $detail
       visibility: $visibility
       state: FILED
       reviewedById: $reviewerId
@@ -1255,6 +1258,7 @@ mutation InsertFiledWorkspaceDocument(
   $periodYear: Int
   $periodMonth: Int
   $periodQuarter: Int
+  $detail: String
 ) @auth(level: NO_ACCESS) @transaction {
   workspaceDocument_insert(
     data: {
@@ -1273,6 +1277,7 @@ mutation InsertFiledWorkspaceDocument(
       periodYear: $periodYear
       periodMonth: $periodMonth
       periodQuarter: $periodQuarter
+      detail: $detail
       state: FILED
       reviewedById: $uploadedById
       reviewedAt_expr: "request.time"
@@ -1311,6 +1316,7 @@ query ListDocumentsForExport($workspaceId: UUID!) @auth(level: NO_ACCESS) {
     periodYear
     periodMonth
     periodQuarter
+    detail
     person {
       id
       firstName

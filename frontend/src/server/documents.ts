@@ -1,6 +1,7 @@
 import "server-only";
 
 import { DocumentCategory } from "@dataconnect/admin-generated";
+import { scopeOf, validateLabels } from "@/lib/documentFolders";
 import { ApiError } from "./http";
 
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
@@ -91,7 +92,7 @@ export function contentDisposition(filename: string, inline: boolean) {
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
-/** Labels staff set when filing a document. */
+/** Labels staff set when organizing a document. */
 export type DocumentLabels = {
   personId: string | null;
   companyId: string | null;
@@ -99,6 +100,7 @@ export type DocumentLabels = {
   periodYear: number | null;
   periodMonth: number | null;
   periodQuarter: number | null;
+  detail: string | null;
   visibility: "CLIENT_VISIBLE" | "INTERNAL";
 };
 
@@ -112,14 +114,15 @@ function optionalInt(value: unknown, field: string, min: number, max: number) {
 }
 
 /**
- * Parses labels from a JSON body or form fields. `belongsTo` is "" (general),
+ * Parses labels from a JSON body or form fields and checks them against the
+ * folder's rules (lib/documentFolders). `belongsTo` is "" (general),
  * "person:<id>" or "company:<id>". Ownership of the person/company is checked
  * separately against the document's workspace.
  */
 export function parseDocumentLabels(get: (name: string) => unknown): DocumentLabels {
   const category = optionalCategory(get("category"));
   if (!category) {
-    throw new ApiError(400, "missing_field", "Choose a category.");
+    throw new ApiError(400, "missing_field", "Choose a folder.");
   }
   const belongsTo = String(get("belongsTo") ?? "");
   let personId: string | null = null;
@@ -135,13 +138,22 @@ export function parseDocumentLabels(get: (name: string) => unknown): DocumentLab
   const periodYear = optionalYear(get("periodYear"));
   const periodMonth = optionalInt(get("periodMonth"), "month", 1, 12);
   const periodQuarter = optionalInt(get("periodQuarter"), "quarter", 1, 4);
-  if ((periodMonth || periodQuarter) && !periodYear) {
-    throw new ApiError(400, "invalid_field", "Choose a year for the month or quarter.");
-  }
-  if (periodMonth && periodQuarter) {
-    throw new ApiError(400, "invalid_field", "Choose a month or a quarter, not both.");
+  const rawDetail = get("detail");
+  const detail =
+    typeof rawDetail === "string" && rawDetail.trim() ? rawDetail.trim().slice(0, 80) : null;
+
+  const problem = validateLabels({
+    scope: scopeOf(belongsTo),
+    category,
+    periodYear,
+    periodMonth,
+    periodQuarter,
+    detail,
+  });
+  if (problem) {
+    throw new ApiError(400, "invalid_labels", problem);
   }
   const visibility = get("visibility") === "INTERNAL" ? "INTERNAL" : "CLIENT_VISIBLE";
 
-  return { personId, companyId, category, periodYear, periodMonth, periodQuarter, visibility };
+  return { personId, companyId, category, periodYear, periodMonth, periodQuarter, detail, visibility };
 }

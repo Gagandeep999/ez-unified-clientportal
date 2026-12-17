@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { openDocument, portalApi } from "@/lib/api";
-import { DOCUMENT_CATEGORY_LABELS, formatBytes, INLINE_PREVIEW_TYPES } from "./documentCategories";
+import { folderLabel } from "@/lib/documentFolders";
+import { formatBytes, INLINE_PREVIEW_TYPES } from "./documentCategories";
 import type { LabelOptions } from "./DocumentLabelFields";
 import { FileDocumentForm } from "./FileDocumentForm";
 import { personName } from "./labels";
@@ -66,6 +67,8 @@ export function ReviewInbox() {
             people: result.workspace.people_on_workspace.map((person) => ({
               id: person.id,
               label: personName(person),
+              firstName: person.firstName,
+              lastName: person.lastName,
             })),
             companies: result.workspace.companies_on_workspace.map((company) => ({
               id: company.id,
@@ -101,8 +104,8 @@ export function ReviewInbox() {
             To review{documents ? ` (${documents.length})` : ""}
           </h1>
           <p className={styles.muted}>
-            Files clients sent and unlabelled EzPath uploads. File each one under a person or
-            company with a category and period.
+            Files clients sent, and EzPath uploads not yet organized. Organize each one into a
+            company’s or person’s folder.
           </p>
         </div>
       </div>
@@ -145,7 +148,7 @@ export function ReviewInbox() {
                           <div className={styles.subtle}>
                             Client says:{" "}
                             {[
-                              document.suggestedCategory && DOCUMENT_CATEGORY_LABELS[document.suggestedCategory],
+                              document.suggestedCategory && folderLabel(document.suggestedCategory),
                               document.suggestedYear,
                             ]
                               .filter(Boolean)
@@ -163,7 +166,7 @@ export function ReviewInbox() {
                             type="button"
                             onClick={() => (filingId === document.id ? setFilingId(null) : startFiling(document))}
                           >
-                            File
+                            Organize
                           </button>
                           {INLINE_PREVIEW_TYPES.has(document.contentType) && (
                             <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
@@ -182,6 +185,7 @@ export function ReviewInbox() {
                           <FileDocumentForm
                             document={{ ...document, category: null, periodYear: null }}
                             options={optionsByWorkspace[document.workspace.id]}
+                            workspaceCode={document.workspace.workspaceCode}
                             onCancel={() => setFilingId(null)}
                             onSaved={async (message) => {
                               setFilingId(null);

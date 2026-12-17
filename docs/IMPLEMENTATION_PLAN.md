@@ -181,26 +181,31 @@ routes, and feature UI are still to be implemented.
   never retained. Documents are organized with labels rather than folders:
   - **Belongs to:** at most one `Person` or one `Company` in the same
     workspace, or the workspace in general.
-  - **Category:** a fixed, source-controlled list based on EzPath's existing
-    client folders. Company: bank statements, GST/QST returns, annual
-    (registry) returns, corporate tax (T2/CO-17), financial statements,
-    invoices and receipts, payroll/source deductions, legal and registration
-    (incorporation, address change, revival, e-file registration, power of
-    attorney), contracts. Person: tax slips, receipts and deductions, notices
-    of assessment, return summaries, personal documents. Either: government
-    notices (CRA or Revenu Québec), signed documents, other.
-  - **Period:** year, with optional month or quarter (e.g. bank statements by
-    month, GST/QST by quarter or year).
+  - **Folder (category) and folder rules:** a fixed, source-controlled list
+    in `frontend/src/lib/documentFolders.ts`, named after EzPath's Sage client
+    folders. Each folder defines who it applies to (company, person, general),
+    which period it needs, and an optional detail. Company: Bank statements
+    (month + account), GST/QST filings (quarter or year + GST/QST), Source
+    deductions (quarter or year), Invoices and Sales receipts (quarter or
+    month), Financial documents and Corporate income tax (fiscal year), Annual
+    filings (year), Corporate records (type: incorporation, address change,
+    revival, e-file registration, power of attorney, other), Contracts.
+    Person: Tax slips, Receipts and deductions, Notices of assessment, Return
+    and summary (year), ID and personal info. Any: Government notices (agency:
+    CRA, Revenu Québec, other), Signed documents, Other. The labelling form
+    shows only the chosen folder's fields and a "Saved as" path preview.
+  - **Period:** year, with month or quarter where the folder needs it.
   - **Visibility:** `CLIENT_VISIBLE` or `INTERNAL` (EzPath-only working
     papers, never returned by client operations).
-  - **State:** `TO_REVIEW` (uploaded, not yet labelled) or `FILED`, with
-    reviewer and review time. There is no per-document "processed" status;
+  - **State:** `TO_REVIEW` (uploaded, not yet organized) or `FILED` (shown as
+    "Organized" to staff and "Received" to clients, so it is not mistaken
+    for a government filing), with reviewer and review time. There is no per-document "processed" status;
     progress on periodic work is tracked by filing records.
 
   Clients upload into their own workspace (state `TO_REVIEW`, visibility
   `CLIENT_VISIBLE`) with no classification questions; labelling is done only
   by EzPath. Clients see a simple list of "From EzPath" and "Your uploads"
-  with statuses (Sent, Filed by EzPath, From EzPath). For companies whose
+  with statuses (Sent, Received, From EzPath). For companies whose
   fiscal year does not end in December, years and quarters follow the
   company's fiscal year-end month (a fiscal year is named by the year it
   ends in); months are always calendar months. Staff see

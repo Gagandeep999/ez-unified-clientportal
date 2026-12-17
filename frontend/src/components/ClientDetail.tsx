@@ -335,7 +335,12 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   };
   const primaryLabel = contactName || workspace.name;
   const documentOptions = {
-    people: people.map((person) => ({ id: person.id, label: personName(person) })),
+    people: people.map((person) => ({
+      id: person.id,
+      label: personName(person),
+      firstName: person.firstName,
+      lastName: person.lastName,
+    })),
     companies: companies.map((company) => ({
       id: company.id,
       label: company.name,
@@ -868,6 +873,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                   currentUserId=""
                   options={documentOptions}
                   companyId={company.id}
+                  workspaceCode={workspace.workspaceCode}
                 />
               </CompanySection>
             </div>
@@ -882,8 +888,8 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <div>
             <h2 id="documents-heading">Documents</h2>
             <p className={styles.subtle}>
-              Everything for this client, grouped by category. File uploads under a person or
-              company, or download a year as a ZIP in your folder layout.
+              Everything for this client, grouped by folder. Organize uploads into a company’s
+              or person’s folder, or download a year as a ZIP in your folder layout.
             </p>
           </div>
         </div>
@@ -894,6 +900,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             currentUserId=""
             options={documentOptions}
             showExport
+            workspaceCode={workspace.workspaceCode}
           />
         </div>
       </section>

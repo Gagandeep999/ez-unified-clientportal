@@ -2,15 +2,8 @@
 
 import { type ChangeEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { downloadExport, openDocument, portalApi, uploadDocument } from "@/lib/api";
-import {
-  DOCUMENT_CATEGORY_GROUPS,
-  DOCUMENT_CATEGORY_LABELS,
-  formatBytes,
-  formatPeriod,
-  INLINE_PREVIEW_TYPES,
-  UPLOAD_ACCEPT,
-  yearOptions,
-} from "./documentCategories";
+import { detailLabel, folderLabel, FOLDERS, periodText } from "@/lib/documentFolders";
+import { formatBytes, INLINE_PREVIEW_TYPES, UPLOAD_ACCEPT, yearOptions } from "./documentCategories";
 import {
   DocumentLabelFields,
   EMPTY_LABELS,
@@ -34,6 +27,7 @@ type DocumentRow = {
   periodYear: number | null;
   periodMonth: number | null;
   periodQuarter: number | null;
+  detail?: string | null;
   suggestedCategory: string | null;
   suggestedYear: number | null;
   person: { id: string; firstName: string; lastName: string; preferredName: string | null } | null;
@@ -42,7 +36,7 @@ type DocumentRow = {
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
-const CATEGORY_ORDER = DOCUMENT_CATEGORY_GROUPS.flatMap((group) => group.values);
+const CATEGORY_ORDER = FOLDERS.map((folder) => folder.category);
 
 function uploadedByEzPath(document: DocumentRow) {
   return document.uploadedBy.platformRole === "PLATFORM_ADMIN";
@@ -53,13 +47,11 @@ function statusBadge(document: DocumentRow, mode: "client" | "admin") {
   if (mode === "client") {
     if (uploadedByEzPath(document)) return { label: "From EzPath", tone: styles.badgeInfo };
     return document.state === "FILED"
-      ? { label: "Filed by EzPath", tone: styles.badgeGood }
+      ? { label: "Received", tone: styles.badgeGood }
       : { label: "Sent", tone: styles.badgeInfo };
   }
-  if (document.state === "FILED") return { label: "Filed", tone: styles.badgeGood };
-  return uploadedByEzPath(document)
-    ? { label: "To review", tone: styles.badgeWarn }
-    : { label: "Received · to review", tone: styles.badgeWarn };
+  if (document.state === "FILED") return { label: "Organized", tone: styles.badgeGood };
+  return { label: "To review", tone: styles.badgeWarn };
 }
 
 function belongsToLabel(document: DocumentRow) {
@@ -87,6 +79,7 @@ export function DocumentsPanel({
   options = { people: [], companies: [] },
   companyId,
   showExport = false,
+  workspaceCode,
 }: {
   workspaceId: string;
   mode: "client" | "admin";
@@ -94,6 +87,7 @@ export function DocumentsPanel({
   options?: LabelOptions;
   companyId?: string;
   showExport?: boolean;
+  workspaceCode?: string;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<DocumentRow[] | null>(null);
@@ -157,12 +151,23 @@ export function DocumentsPanel({
       .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
       .map(([key, items]) => ({
         key,
-        title: key === "_review" ? "To review" : DOCUMENT_CATEGORY_LABELS[key] ?? key,
+        title: key === "_review" ? "To review" : folderLabel(key),
         items: [...items].sort(
           (a, b) => periodSortKey(b) - periodSortKey(a) || b.createdAt.localeCompare(a.createdAt),
         ),
       }));
   }, [documents, filter, companyId, mode]);
+
+  const accountSuggestions = useMemo(
+    () => [
+      ...new Set(
+        (documents ?? [])
+          .filter((document) => document.category === "BANK_STATEMENT" && document.detail)
+          .map((document) => document.detail as string),
+      ),
+    ],
+    [documents],
+  );
 
   // Filter choices: people/companies that actually have documents (client),
   // or everything known (staff).
@@ -207,7 +212,7 @@ export function DocumentsPanel({
         mode === "client"
           ? `${uploaded} file${plural} sent to EzPath.`
           : uploadLabels.category
-            ? `${uploaded} file${plural} uploaded and filed.`
+            ? `${uploaded} file${plural} uploaded and organized.`
             : `${uploaded} file${plural} uploaded to To review.`,
       );
     }
@@ -262,6 +267,10 @@ export function DocumentsPanel({
             onChange={setUploadLabels}
             options={options}
             categoryOptional
+            accountSuggestions={accountSuggestions}
+            preview={
+              uploadLabels.category ? { filename: "<file name>", workspaceCode } : undefined
+            }
           />
         )}
         {mode === "client" && (
@@ -319,7 +328,7 @@ export function DocumentsPanel({
               <select value={exportYear} onChange={(e) => setExportYear(e.target.value)}>
                 {yearOptions().map((year) => (
                   <option key={year} value={year}>
-                    {year} (filed)
+                    {year} (organized)
                   </option>
                 ))}
                 <option value="">All documents</option>
@@ -357,15 +366,21 @@ export function DocumentsPanel({
                     const badge = statusBadge(document, mode);
                     const hintCategoryLabel =
                       document.state === "TO_REVIEW" && document.suggestedCategory
-                        ? DOCUMENT_CATEGORY_LABELS[document.suggestedCategory]
+                        ? folderLabel(document.suggestedCategory)
                         : null;
                     const period =
-                      formatPeriod(
-                        document.periodYear,
-                        document.periodMonth,
-                        document.periodQuarter,
-                        document.company?.fiscalYearEndMonth,
-                      ) ||
+                      [
+                        periodText(
+                          document.category,
+                          document.periodYear,
+                          document.periodMonth,
+                          document.periodQuarter,
+                          document.company?.fiscalYearEndMonth,
+                        ),
+                        detailLabel(document.category, document.detail),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") ||
                       (document.state === "TO_REVIEW" && document.suggestedYear
                         ? String(document.suggestedYear)
                         : "");
@@ -427,7 +442,7 @@ export function DocumentsPanel({
                                     type="button"
                                     onClick={() => setFilingId(filingId === document.id ? null : document.id)}
                                   >
-                                    {document.state === "FILED" ? "Edit labels" : "File"}
+                                    {document.state === "FILED" ? "Edit" : "Organize"}
                                   </button>
                                 )}
                                 {INLINE_PREVIEW_TYPES.has(document.contentType) && (
@@ -454,6 +469,8 @@ export function DocumentsPanel({
                                 document={document}
                                 options={options}
                                 defaultBelongsTo={companyId ? `company:${companyId}` : ""}
+                                workspaceCode={workspaceCode}
+                                accountSuggestions={accountSuggestions}
                                 onCancel={() => setFilingId(null)}
                                 onSaved={async (message) => {
                                   setFilingId(null);

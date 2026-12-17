@@ -116,6 +116,7 @@ export async function POST(request: Request, { params }: RouteContext) {
           periodYear: labels.periodYear,
           periodMonth: labels.periodMonth,
           periodQuarter: labels.periodQuarter,
+          detail: labels.detail,
         });
       } else {
         await insertWorkspaceDocument(dataConnect, {

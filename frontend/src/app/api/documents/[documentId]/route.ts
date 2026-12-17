@@ -109,13 +109,13 @@ export async function DELETE(request: Request, { params }: RouteContext) {
   }
 }
 
-/** Staff only: set or change a document's labels and mark it filed. */
+/** Staff only: set or change a document's labels and mark it organized. */
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     const { documentId } = await params;
     const { document, caller, isAdmin, dataConnect } = await loadDocument(request, documentId);
     if (!isAdmin) {
-      throw new ApiError(403, "forbidden", "Only EzPath can file documents.");
+      throw new ApiError(403, "forbidden", "Only EzPath can organize documents.");
     }
     const body = await readJson(request);
     const labels = parseDocumentLabels((name) => body[name]);
@@ -135,6 +135,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       periodYear: labels.periodYear,
       periodMonth: labels.periodMonth,
       periodQuarter: labels.periodQuarter,
+      detail: labels.detail,
       visibility: visibilityEnum(labels),
       reviewerId: caller.uid,
     });

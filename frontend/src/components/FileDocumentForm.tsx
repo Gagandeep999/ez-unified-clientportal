@@ -20,6 +20,7 @@ export type FileableDocument = {
   suggestedYear: number | null;
   periodMonth?: number | null;
   periodQuarter?: number | null;
+  detail?: string | null;
   visibility?: "CLIENT_VISIBLE" | "INTERNAL";
   person?: { id: string } | null;
   company?: { id: string } | null;
@@ -34,26 +35,31 @@ function initialLabels(document: FileableDocument, defaultBelongsTo: string): La
       : document.company
         ? `company:${document.company.id}`
         : defaultBelongsTo,
-    category: document.category ?? document.suggestedCategory ?? "",
+    category: document.category ?? "",
     periodYear: year ? String(year) : "",
-    periodKind: document.periodMonth ? "month" : document.periodQuarter ? "quarter" : "year",
+    periodPart: document.periodMonth ? "month" : document.periodQuarter ? "quarter" : "year",
     periodMonth: document.periodMonth ? String(document.periodMonth) : "",
     periodQuarter: document.periodQuarter ? String(document.periodQuarter) : "",
+    detail: document.detail ?? "",
     visibility: document.visibility ?? "CLIENT_VISIBLE",
   };
 }
 
-/** Sets a document's labels and marks it filed (staff only). */
+/** Sets a document's folder and labels and marks it organized (staff only). */
 export function FileDocumentForm({
   document,
   options,
   defaultBelongsTo = "",
+  workspaceCode,
+  accountSuggestions,
   onSaved,
   onCancel,
 }: {
   document: FileableDocument;
   options: LabelOptions;
   defaultBelongsTo?: string;
+  workspaceCode?: string;
+  accountSuggestions?: string[];
   onSaved: (message: string) => void;
   onCancel: () => void;
 }) {
@@ -71,9 +77,9 @@ export function FileDocumentForm({
         method: "PATCH",
         body: { displayFilename: name, ...labelsToFields(labels) },
       });
-      onSaved(`${name} was filed.`);
+      onSaved(`${name} was organized.`);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Couldn’t file the document.");
+      setError(saveError instanceof Error ? saveError.message : "Couldn’t organize the document.");
     } finally {
       setBusy(false);
     }
@@ -85,11 +91,17 @@ export function FileDocumentForm({
         <span>File name *</span>
         <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
-      <DocumentLabelFields values={labels} onChange={setLabels} options={options} />
+      <DocumentLabelFields
+        values={labels}
+        onChange={setLabels}
+        options={options}
+        preview={{ filename: name || document.displayFilename, workspaceCode }}
+        accountSuggestions={accountSuggestions}
+      />
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}>
         <button className={styles.primaryButton} type="submit" disabled={busy}>
-          {busy ? "Saving…" : document.category ? "Save labels" : "File document"}
+          {busy ? "Saving…" : document.category ? "Save" : "Organize"}
         </button>
         <button className={styles.secondaryButton} type="button" disabled={busy} onClick={onCancel}>
           Cancel
