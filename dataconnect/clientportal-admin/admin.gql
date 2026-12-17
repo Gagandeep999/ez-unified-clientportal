@@ -433,3 +433,551 @@ mutation SetClientAccountActive(
     }
   )
 }
+
+# ---------------------------------------------------------------------------
+# Client detail: people (personal tax) and companies. Server-only; routes
+# verify the caller and the record's workspace before calling these.
+# ---------------------------------------------------------------------------
+
+query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
+  workspace(id: $id) {
+    id
+    name
+    workspaceCode
+    status
+    contactEmail
+    contactPhone
+    address
+    createdAt
+    people_on_workspace(orderBy: { createdAt: ASC }) {
+      id
+      firstName
+      lastName
+      preferredName
+      relationship
+      contactEmail
+      contactPhone
+      isActive
+    }
+    companies_on_workspace(orderBy: { name: ASC }) {
+      id
+      name
+      corporationNumber
+      status
+      industry
+      contactEmail
+      contactPhone
+      address
+      createdAt
+      companyRegistrations_on_company(orderBy: { authority: ASC }) {
+        id
+        authority
+        registrationType
+        jurisdiction
+        registrationNumber
+        status
+        registeredAt
+        expiresAt
+        notes
+      }
+      companyAuthorizations_on_company(orderBy: { authorityName: ASC }) {
+        id
+        authorityName
+        registryType
+        isAuthorized
+        status
+        notes
+      }
+    }
+    workspaceMemberships_on_workspace {
+      role
+      isActive
+      acceptedAt
+      user {
+        id
+        email
+        displayName
+        isActive
+      }
+    }
+  }
+}
+
+# Client-facing view: allowlisted fields only. No authorizations, no internal
+# notes, no SIN/DOB.
+query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
+  workspace(id: $id) {
+    id
+    name
+    workspaceCode
+    status
+    contactEmail
+    contactPhone
+    address
+    people_on_workspace(where: { isActive: { eq: true } }, orderBy: { createdAt: ASC }) {
+      id
+      firstName
+      lastName
+      preferredName
+      relationship
+    }
+    companies_on_workspace(orderBy: { name: ASC }) {
+      id
+      name
+      corporationNumber
+      status
+      industry
+      contactEmail
+      contactPhone
+      address
+      companyRegistrations_on_company(orderBy: { authority: ASC }) {
+        id
+        authority
+        registrationType
+        jurisdiction
+        registrationNumber
+        status
+        registeredAt
+        expiresAt
+      }
+    }
+  }
+}
+
+query GetPersonForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  person(id: $id) {
+    id
+    workspace {
+      id
+    }
+  }
+}
+
+query GetCompanyForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  company(id: $id) {
+    id
+    workspace {
+      id
+    }
+  }
+}
+
+query GetRegistrationForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  companyRegistration(id: $id) {
+    id
+    company {
+      id
+      workspace {
+        id
+      }
+    }
+  }
+}
+
+query GetAuthorizationForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  companyAuthorization(id: $id) {
+    id
+    company {
+      id
+      workspace {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWorkspaceProfile(
+  $id: UUID!
+  $entityId: String!
+  $name: String!
+  $contactPhone: String
+  $address: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspace_update(
+    id: $id
+    data: {
+      name: $name
+      contactPhone: $contactPhone
+      address: $address
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $id
+      action: "workspace.update"
+      entityType: "Workspace"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation CreatePerson(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $firstName: String!
+  $lastName: String!
+  $preferredName: String
+  $relationship: PersonRelationship!
+  $contactEmail: String
+  $contactPhone: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  person_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      firstName: $firstName
+      lastName: $lastName
+      preferredName: $preferredName
+      relationship: $relationship
+      contactEmail: $contactEmail
+      contactPhone: $contactPhone
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "person.create"
+      entityType: "Person"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdatePerson(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $firstName: String!
+  $lastName: String!
+  $preferredName: String
+  $relationship: PersonRelationship!
+  $contactEmail: String
+  $contactPhone: String
+  $isActive: Boolean!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  person_update(
+    id: $id
+    data: {
+      firstName: $firstName
+      lastName: $lastName
+      preferredName: $preferredName
+      relationship: $relationship
+      contactEmail: $contactEmail
+      contactPhone: $contactPhone
+      isActive: $isActive
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "person.update"
+      entityType: "Person"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeletePerson(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  person_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "person.delete"
+      entityType: "Person"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation CreateCompany(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $name: String!
+  $corporationNumber: String
+  $status: String!
+  $industry: String
+  $contactEmail: String
+  $contactPhone: String
+  $address: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  company_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      name: $name
+      corporationNumber: $corporationNumber
+      status: $status
+      industry: $industry
+      contactEmail: $contactEmail
+      contactPhone: $contactPhone
+      address: $address
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "company.create"
+      entityType: "Company"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateCompany(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $name: String!
+  $corporationNumber: String
+  $status: String!
+  $industry: String
+  $contactEmail: String
+  $contactPhone: String
+  $address: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  company_update(
+    id: $id
+    data: {
+      name: $name
+      corporationNumber: $corporationNumber
+      status: $status
+      industry: $industry
+      contactEmail: $contactEmail
+      contactPhone: $contactPhone
+      address: $address
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "company.update"
+      entityType: "Company"
+      entityId: $entityId
+    }
+  )
+}
+
+# Removes a company with its registrations and authorizations. Fails (foreign
+# key) if filings, notes, credentials or documents reference it.
+mutation DeleteCompany(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyRegistration_deleteMany(where: { companyId: { eq: $id } })
+  companyAuthorization_deleteMany(where: { companyId: { eq: $id } })
+  company_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "company.delete"
+      entityType: "Company"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation CreateRegistration(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID!
+  $authority: String!
+  $registrationType: String!
+  $jurisdiction: String
+  $registrationNumber: String
+  $status: String
+  $registeredAt: Date
+  $expiresAt: Date
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyRegistration_insert(
+    data: {
+      id: $id
+      companyId: $companyId
+      authority: $authority
+      registrationType: $registrationType
+      jurisdiction: $jurisdiction
+      registrationNumber: $registrationNumber
+      status: $status
+      registeredAt: $registeredAt
+      expiresAt: $expiresAt
+      notes: $notes
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "registration.create"
+      entityType: "CompanyRegistration"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateRegistration(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $authority: String!
+  $registrationType: String!
+  $jurisdiction: String
+  $registrationNumber: String
+  $status: String
+  $registeredAt: Date
+  $expiresAt: Date
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyRegistration_update(
+    id: $id
+    data: {
+      authority: $authority
+      registrationType: $registrationType
+      jurisdiction: $jurisdiction
+      registrationNumber: $registrationNumber
+      status: $status
+      registeredAt: $registeredAt
+      expiresAt: $expiresAt
+      notes: $notes
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "registration.update"
+      entityType: "CompanyRegistration"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeleteRegistration(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyRegistration_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "registration.delete"
+      entityType: "CompanyRegistration"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation CreateAuthorization(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID!
+  $authorityName: String!
+  $registryType: String!
+  $isAuthorized: Boolean!
+  $status: String
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyAuthorization_insert(
+    data: {
+      id: $id
+      companyId: $companyId
+      authorityName: $authorityName
+      registryType: $registryType
+      isAuthorized: $isAuthorized
+      status: $status
+      notes: $notes
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "authorization.create"
+      entityType: "CompanyAuthorization"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateAuthorization(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $authorityName: String!
+  $registryType: String!
+  $isAuthorized: Boolean!
+  $status: String
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyAuthorization_update(
+    id: $id
+    data: {
+      authorityName: $authorityName
+      registryType: $registryType
+      isAuthorized: $isAuthorized
+      status: $status
+      notes: $notes
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "authorization.update"
+      entityType: "CompanyAuthorization"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeleteAuthorization(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyAuthorization_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "authorization.delete"
+      entityType: "CompanyAuthorization"
+      entityId: $entityId
+    }
+  )
+}

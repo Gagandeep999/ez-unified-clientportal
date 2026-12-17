@@ -126,6 +126,11 @@ export interface ParserProfile_Key {
   __typename?: 'ParserProfile_Key';
 }
 
+export interface Person_Key {
+  id: UUIDString;
+  __typename?: 'Person_Key';
+}
+
 export interface ReportCatalogEntry_Key {
   code: string;
   __typename?: 'ReportCatalogEntry_Key';

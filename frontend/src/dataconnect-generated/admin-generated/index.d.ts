@@ -7,6 +7,12 @@ export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
 
+export enum PersonRelationship {
+  PRIMARY = "PRIMARY",
+  SPOUSE = "SPOUSE",
+  DEPENDANT = "DEPENDANT",
+  OTHER = "OTHER",
+}
 export enum PlatformRole {
   PLATFORM_ADMIN = "PLATFORM_ADMIN",
   MANAGER = "MANAGER",
@@ -35,6 +41,74 @@ export interface AcceptWorkspaceInvitationVariables {
   invitationEntityId: string;
   workspaceId: UUIDString;
   userId: string;
+}
+
+export interface AdminGetWorkspaceDetailData {
+  workspace?: {
+    id: UUIDString;
+    name: string;
+    workspaceCode: string;
+    status: string;
+    contactEmail?: string | null;
+    contactPhone?: string | null;
+    address?: string | null;
+    createdAt: TimestampString;
+    people_on_workspace: ({
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+      relationship: PersonRelationship;
+      contactEmail?: string | null;
+      contactPhone?: string | null;
+      isActive: boolean;
+    } & Person_Key)[];
+    companies_on_workspace: ({
+      id: UUIDString;
+      name: string;
+      corporationNumber?: string | null;
+      status: string;
+      industry?: string | null;
+      contactEmail?: string | null;
+      contactPhone?: string | null;
+      address?: string | null;
+      createdAt: TimestampString;
+      companyRegistrations_on_company: ({
+        id: UUIDString;
+        authority: string;
+        registrationType: string;
+        jurisdiction?: string | null;
+        registrationNumber?: string | null;
+        status?: string | null;
+        registeredAt?: DateString | null;
+        expiresAt?: DateString | null;
+        notes?: string | null;
+      } & CompanyRegistration_Key)[];
+      companyAuthorizations_on_company: ({
+        id: UUIDString;
+        authorityName: string;
+        registryType: string;
+        isAuthorized: boolean;
+        status?: string | null;
+        notes?: string | null;
+      } & CompanyAuthorization_Key)[];
+    } & Company_Key)[];
+    workspaceMemberships_on_workspace: ({
+      role: WorkspaceRole;
+      isActive: boolean;
+      acceptedAt?: TimestampString | null;
+      user: {
+        id: string;
+        email: string;
+        displayName: string;
+        isActive: boolean;
+      } & UserProfile_Key;
+    })[];
+  } & Workspace_Key;
+}
+
+export interface AdminGetWorkspaceDetailVariables {
+  id: UUIDString;
 }
 
 export interface AdminLearningEntry_Key {
@@ -118,6 +192,49 @@ export interface ClassificationEvent_Key {
   __typename?: 'ClassificationEvent_Key';
 }
 
+export interface ClientGetWorkspaceDetailData {
+  workspace?: {
+    id: UUIDString;
+    name: string;
+    workspaceCode: string;
+    status: string;
+    contactEmail?: string | null;
+    contactPhone?: string | null;
+    address?: string | null;
+    people_on_workspace: ({
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+      relationship: PersonRelationship;
+    } & Person_Key)[];
+    companies_on_workspace: ({
+      id: UUIDString;
+      name: string;
+      corporationNumber?: string | null;
+      status: string;
+      industry?: string | null;
+      contactEmail?: string | null;
+      contactPhone?: string | null;
+      address?: string | null;
+      companyRegistrations_on_company: ({
+        id: UUIDString;
+        authority: string;
+        registrationType: string;
+        jurisdiction?: string | null;
+        registrationNumber?: string | null;
+        status?: string | null;
+        registeredAt?: DateString | null;
+        expiresAt?: DateString | null;
+      } & CompanyRegistration_Key)[];
+    } & Company_Key)[];
+  } & Workspace_Key;
+}
+
+export interface ClientGetWorkspaceDetailVariables {
+  id: UUIDString;
+}
+
 export interface CompanyAuthorization_Key {
   id: UUIDString;
   __typename?: 'CompanyAuthorization_Key';
@@ -141,6 +258,24 @@ export interface CompanyRegistration_Key {
 export interface Company_Key {
   id: UUIDString;
   __typename?: 'Company_Key';
+}
+
+export interface CreateAuthorizationData {
+  companyAuthorization_insert: CompanyAuthorization_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateAuthorizationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId: UUIDString;
+  authorityName: string;
+  registryType: string;
+  isAuthorized: boolean;
+  status?: string | null;
+  notes?: string | null;
+  adminId: string;
 }
 
 export interface CreateClientUserProfileData {
@@ -174,6 +309,114 @@ export interface CreateClientWorkspaceVariables {
   invitationId: UUIDString;
   inviteEmail: string;
   expiresAt: TimestampString;
+}
+
+export interface CreateCompanyData {
+  company_insert: Company_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateCompanyVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  name: string;
+  corporationNumber?: string | null;
+  status: string;
+  industry?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  address?: string | null;
+  adminId: string;
+}
+
+export interface CreatePersonData {
+  person_insert: Person_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreatePersonVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  firstName: string;
+  lastName: string;
+  preferredName?: string | null;
+  relationship: PersonRelationship;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  adminId: string;
+}
+
+export interface CreateRegistrationData {
+  companyRegistration_insert: CompanyRegistration_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateRegistrationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId: UUIDString;
+  authority: string;
+  registrationType: string;
+  jurisdiction?: string | null;
+  registrationNumber?: string | null;
+  status?: string | null;
+  registeredAt?: DateString | null;
+  expiresAt?: DateString | null;
+  notes?: string | null;
+  adminId: string;
+}
+
+export interface DeleteAuthorizationData {
+  companyAuthorization_delete?: CompanyAuthorization_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteAuthorizationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
+export interface DeleteCompanyData {
+  companyRegistration_deleteMany: number;
+  companyAuthorization_deleteMany: number;
+  company_delete?: Company_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteCompanyVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
+export interface DeletePersonData {
+  person_delete?: Person_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeletePersonVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
+export interface DeleteRegistrationData {
+  companyRegistration_delete?: CompanyRegistration_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteRegistrationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
 }
 
 export interface DeleteUnactivatedWorkspaceData {
@@ -210,6 +453,35 @@ export interface FilingRequirement_Key {
   __typename?: 'FilingRequirement_Key';
 }
 
+export interface GetAuthorizationForServerData {
+  companyAuthorization?: {
+    id: UUIDString;
+    company: {
+      id: UUIDString;
+      workspace: {
+        id: UUIDString;
+      } & Workspace_Key;
+    } & Company_Key;
+  } & CompanyAuthorization_Key;
+}
+
+export interface GetAuthorizationForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetCompanyForServerData {
+  company?: {
+    id: UUIDString;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & Company_Key;
+}
+
+export interface GetCompanyForServerVariables {
+  id: UUIDString;
+}
+
 export interface GetInvitationForServerData {
   workspaceInvitation?: {
     id: UUIDString;
@@ -242,6 +514,35 @@ export interface GetMembershipForServerData {
 export interface GetMembershipForServerVariables {
   workspaceId: UUIDString;
   userId: string;
+}
+
+export interface GetPersonForServerData {
+  person?: {
+    id: UUIDString;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & Person_Key;
+}
+
+export interface GetPersonForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetRegistrationForServerData {
+  companyRegistration?: {
+    id: UUIDString;
+    company: {
+      id: UUIDString;
+      workspace: {
+        id: UUIDString;
+      } & Workspace_Key;
+    } & Company_Key;
+  } & CompanyRegistration_Key;
+}
+
+export interface GetRegistrationForServerVariables {
+  id: UUIDString;
 }
 
 export interface GetUserProfileByEmailForServerData {
@@ -348,6 +649,11 @@ export interface ParserProfile_Key {
   __typename?: 'ParserProfile_Key';
 }
 
+export interface Person_Key {
+  id: UUIDString;
+  __typename?: 'Person_Key';
+}
+
 export interface ReissueWorkspaceInvitationData {
   workspaceInvitation_updateMany: number;
   workspaceInvitation_insert: WorkspaceInvitation_Key;
@@ -412,6 +718,95 @@ export interface TransactionNote_Key {
 export interface Transaction_Key {
   id: UUIDString;
   __typename?: 'Transaction_Key';
+}
+
+export interface UpdateAuthorizationData {
+  companyAuthorization_update?: CompanyAuthorization_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateAuthorizationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  authorityName: string;
+  registryType: string;
+  isAuthorized: boolean;
+  status?: string | null;
+  notes?: string | null;
+  adminId: string;
+}
+
+export interface UpdateCompanyData {
+  company_update?: Company_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateCompanyVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  name: string;
+  corporationNumber?: string | null;
+  status: string;
+  industry?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  address?: string | null;
+  adminId: string;
+}
+
+export interface UpdatePersonData {
+  person_update?: Person_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdatePersonVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  firstName: string;
+  lastName: string;
+  preferredName?: string | null;
+  relationship: PersonRelationship;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  isActive: boolean;
+  adminId: string;
+}
+
+export interface UpdateRegistrationData {
+  companyRegistration_update?: CompanyRegistration_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateRegistrationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  authority: string;
+  registrationType: string;
+  jurisdiction?: string | null;
+  registrationNumber?: string | null;
+  status?: string | null;
+  registeredAt?: DateString | null;
+  expiresAt?: DateString | null;
+  notes?: string | null;
+  adminId: string;
+}
+
+export interface UpdateWorkspaceProfileData {
+  workspace_update?: Workspace_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateWorkspaceProfileVariables {
+  id: UUIDString;
+  entityId: string;
+  name: string;
+  contactPhone?: string | null;
+  address?: string | null;
+  adminId: string;
 }
 
 export interface UserProfile_Key {
@@ -544,4 +939,99 @@ export function deleteUnusedClientProfile(vars: DeleteUnusedClientProfileVariabl
 export function setClientAccountActive(dc: DataConnect, vars: SetClientAccountActiveVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetClientAccountActiveData>>;
 /** Generated Node Admin SDK operation action function for the 'SetClientAccountActive' Mutation. Allow users to pass in custom DataConnect instances. */
 export function setClientAccountActive(vars: SetClientAccountActiveVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetClientAccountActiveData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminGetWorkspaceDetail' Query. Allow users to execute without passing in DataConnect. */
+export function adminGetWorkspaceDetail(dc: DataConnect, vars: AdminGetWorkspaceDetailVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminGetWorkspaceDetailData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminGetWorkspaceDetail' Query. Allow users to pass in custom DataConnect instances. */
+export function adminGetWorkspaceDetail(vars: AdminGetWorkspaceDetailVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminGetWorkspaceDetailData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ClientGetWorkspaceDetail' Query. Allow users to execute without passing in DataConnect. */
+export function clientGetWorkspaceDetail(dc: DataConnect, vars: ClientGetWorkspaceDetailVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientGetWorkspaceDetailData>>;
+/** Generated Node Admin SDK operation action function for the 'ClientGetWorkspaceDetail' Query. Allow users to pass in custom DataConnect instances. */
+export function clientGetWorkspaceDetail(vars: ClientGetWorkspaceDetailVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientGetWorkspaceDetailData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetPersonForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getPersonForServer(dc: DataConnect, vars: GetPersonForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPersonForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetPersonForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getPersonForServer(vars: GetPersonForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPersonForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetCompanyForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getCompanyForServer(dc: DataConnect, vars: GetCompanyForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCompanyForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetCompanyForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getCompanyForServer(vars: GetCompanyForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCompanyForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetRegistrationForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getRegistrationForServer(dc: DataConnect, vars: GetRegistrationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetRegistrationForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetRegistrationForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getRegistrationForServer(vars: GetRegistrationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetRegistrationForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetAuthorizationForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getAuthorizationForServer(dc: DataConnect, vars: GetAuthorizationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetAuthorizationForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetAuthorizationForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getAuthorizationForServer(vars: GetAuthorizationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetAuthorizationForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateWorkspaceProfile' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateWorkspaceProfile(dc: DataConnect, vars: UpdateWorkspaceProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateWorkspaceProfileData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateWorkspaceProfile' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateWorkspaceProfile(vars: UpdateWorkspaceProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateWorkspaceProfileData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreatePerson' Mutation. Allow users to execute without passing in DataConnect. */
+export function createPerson(dc: DataConnect, vars: CreatePersonVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreatePersonData>>;
+/** Generated Node Admin SDK operation action function for the 'CreatePerson' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createPerson(vars: CreatePersonVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreatePersonData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdatePerson' Mutation. Allow users to execute without passing in DataConnect. */
+export function updatePerson(dc: DataConnect, vars: UpdatePersonVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdatePersonData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdatePerson' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updatePerson(vars: UpdatePersonVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdatePersonData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeletePerson' Mutation. Allow users to execute without passing in DataConnect. */
+export function deletePerson(dc: DataConnect, vars: DeletePersonVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeletePersonData>>;
+/** Generated Node Admin SDK operation action function for the 'DeletePerson' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deletePerson(vars: DeletePersonVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeletePersonData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateCompany' Mutation. Allow users to execute without passing in DataConnect. */
+export function createCompany(dc: DataConnect, vars: CreateCompanyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateCompanyData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateCompany' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createCompany(vars: CreateCompanyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateCompanyData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateCompany' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateCompany(dc: DataConnect, vars: UpdateCompanyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateCompanyData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateCompany' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateCompany(vars: UpdateCompanyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateCompanyData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteCompany' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteCompany(dc: DataConnect, vars: DeleteCompanyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCompanyData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteCompany' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteCompany(vars: DeleteCompanyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCompanyData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateRegistration' Mutation. Allow users to execute without passing in DataConnect. */
+export function createRegistration(dc: DataConnect, vars: CreateRegistrationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateRegistrationData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateRegistration' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createRegistration(vars: CreateRegistrationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateRegistrationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateRegistration' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateRegistration(dc: DataConnect, vars: UpdateRegistrationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateRegistrationData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateRegistration' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateRegistration(vars: UpdateRegistrationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateRegistrationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteRegistration' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteRegistration(dc: DataConnect, vars: DeleteRegistrationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteRegistrationData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteRegistration' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteRegistration(vars: DeleteRegistrationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteRegistrationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateAuthorization' Mutation. Allow users to execute without passing in DataConnect. */
+export function createAuthorization(dc: DataConnect, vars: CreateAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateAuthorizationData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateAuthorization' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createAuthorization(vars: CreateAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateAuthorizationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateAuthorization' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateAuthorization(dc: DataConnect, vars: UpdateAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateAuthorizationData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateAuthorization' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateAuthorization(vars: UpdateAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateAuthorizationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteAuthorization' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteAuthorization(dc: DataConnect, vars: DeleteAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteAuthorizationData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteAuthorization' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteAuthorization(vars: DeleteAuthorizationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteAuthorizationData>>;
 

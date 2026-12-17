@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { PortalApiError, portalApi, sendInvitationEmail } from "@/lib/api";
 import styles from "./portal.module.css";
@@ -647,7 +648,9 @@ export function AdminDashboard({ email }: { email: string }) {
                         <span className={styles.code}>{workspace.workspaceCode}</span>
                       </td>
                       <td>
-                        <strong>{workspace.name}</strong>
+                        <Link className={styles.clientLink} href={`/clients/${workspace.id}`}>
+                          <strong>{workspace.name}</strong>
+                        </Link>
                         <div className={styles.subtle}>
                           Added {dateFormat.format(new Date(workspace.createdAt))}
                         </div>

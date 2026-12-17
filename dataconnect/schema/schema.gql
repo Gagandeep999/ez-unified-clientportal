@@ -31,6 +31,46 @@ enum ImportDraftStatus {
   EXPIRED
 }
 
+enum PersonRelationship {
+  PRIMARY
+  SPOUSE
+  DEPENDANT
+  OTHER
+}
+
+enum DocumentVisibility {
+  CLIENT_VISIBLE
+  INTERNAL
+}
+
+enum DocumentState {
+  TO_REVIEW
+  FILED
+}
+
+enum DocumentCategory {
+  # Company documents
+  BANK_STATEMENT
+  GST_QST_RETURN
+  ANNUAL_RETURN
+  CORPORATE_TAX
+  FINANCIAL_STATEMENT
+  INVOICE_RECEIPT
+  PAYROLL
+  LEGAL_REGISTRATION
+  CONTRACT
+  # Personal documents
+  TAX_SLIP
+  RECEIPT_DEDUCTION
+  NOTICE_OF_ASSESSMENT
+  RETURN_SUMMARY
+  PERSONAL_DOCUMENT
+  # Either
+  GOVERNMENT_NOTICE
+  SIGNED_DOCUMENT
+  OTHER
+}
+
 type UserProfile @table {
   id: String!
   email: String! @unique
@@ -49,9 +89,6 @@ type Workspace @table {
   contactEmail: String
   contactPhone: String
   address: String
-  dateOfBirthCiphertext: String
-  sinCiphertext: String
-  piiKeyVersion: String
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
 }
@@ -80,6 +117,26 @@ type WorkspaceInvitation @table {
   acceptedAt: Timestamp
   revokedAt: Timestamp
   createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# An individual whose personal taxes EzPath handles. A workspace (household)
+# can have several. SIN/DOB are application-layer ciphertext, admin-only.
+type Person @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  firstName: String!
+  lastName: String!
+  preferredName: String
+  relationship: PersonRelationship! @default(value: PRIMARY)
+  contactEmail: String
+  contactPhone: String
+  user: UserProfile
+  dateOfBirthCiphertext: String
+  sinCiphertext: String
+  piiKeyVersion: String
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
 }
 
 type Company @table {
@@ -303,11 +360,27 @@ type WorkspaceDocument @table {
   workspace: Workspace!
   storagePath: String! @unique
   displayFilename: String!
+  originalFilename: String
   contentType: String!
   sizeBytes: Int!
   uploadedBy: UserProfile!
   isActive: Boolean! @default(value: true)
   createdAt: Timestamp! @default(expr: "request.time")
+  # Labels (belongs to at most one person or company in the same workspace)
+  person: Person
+  company: Company
+  category: DocumentCategory
+  periodYear: Int
+  periodMonth: Int
+  periodQuarter: Int
+  visibility: DocumentVisibility! @default(value: CLIENT_VISIBLE)
+  state: DocumentState! @default(value: TO_REVIEW)
+  # Optional hints from the client at upload time
+  suggestedCategory: DocumentCategory
+  suggestedYear: Int
+  reviewedBy: UserProfile
+  reviewedAt: Timestamp
+  updatedAt: Timestamp! @default(expr: "request.time")
 }
 
 type AuditEvent @table {

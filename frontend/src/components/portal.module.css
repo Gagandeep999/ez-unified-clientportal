@@ -360,3 +360,103 @@
   background: #e9ecef;
   color: #5b6675;
 }
+
+.checkboxField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #26394d;
+}
+
+.checkboxField input {
+  width: 18px;
+  height: 18px;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #176878;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.section {
+  margin-top: 40px;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionHeader h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.subsectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid #eef2f5;
+}
+
+.subsectionHeader h3 {
+  font-size: 14px;
+  font-weight: 650;
+  color: #26394d;
+}
+
+.emptyText {
+  margin-top: 12px;
+  color: #7b8898;
+  font-size: 14px;
+}
+
+.inlineConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.mono {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+}
+
+.clientLink {
+  color: #102d46;
+}
+
+.clientLink:hover {
+  color: #176878;
+  text-decoration: underline;
+}
+
+.plainList {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding-left: 0;
+  list-style: none;
+  font-size: 14px;
+}

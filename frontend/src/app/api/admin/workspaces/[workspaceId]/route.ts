@@ -1,14 +1,23 @@
 import {
+  adminGetWorkspaceDetail,
   deleteUnactivatedWorkspace,
   deleteUnusedClientProfile,
   getUserProfileForServer,
   getWorkspaceForServer,
   getWorkspaceMembersForServer,
   listUserMembershipsForServer,
+  updateWorkspaceProfile,
 } from "@dataconnect/admin-generated";
 import { requirePlatformAdmin } from "@/server/auth";
 import { adminAuth, adminDataConnect } from "@/server/firebaseAdmin";
-import { ApiError, isUuid, jsonError, readJson, requiredString } from "@/server/http";
+import {
+  ApiError,
+  isUuid,
+  jsonError,
+  optionalString,
+  readJson,
+  requiredString,
+} from "@/server/http";
 
 type RouteContext = { params: Promise<{ workspaceId: string }> };
 
@@ -42,6 +51,52 @@ async function cleanUpInvitedOnlyAccount(userId: string) {
     }
   } catch (error) {
     console.error("Invited account clean-up skipped", error instanceof Error ? error.message : "");
+  }
+}
+
+/** Full client detail for staff: profile, people, companies, access. */
+export async function GET(request: Request, { params }: RouteContext) {
+  try {
+    await requirePlatformAdmin(request);
+    const { workspaceId } = await params;
+    if (!isUuid(workspaceId)) {
+      throw new ApiError(404, "not_found", "Client not found.");
+    }
+    const { data } = await adminGetWorkspaceDetail(adminDataConnect(), { id: workspaceId });
+    if (!data.workspace) {
+      throw new ApiError(404, "not_found", "Client not found.");
+    }
+    return Response.json({ workspace: data.workspace });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+/** Updates the client's name, phone and address. The code never changes. */
+export async function PATCH(request: Request, { params }: RouteContext) {
+  try {
+    const admin = await requirePlatformAdmin(request);
+    const { workspaceId } = await params;
+    if (!isUuid(workspaceId)) {
+      throw new ApiError(404, "not_found", "Client not found.");
+    }
+    const body = await readJson(request);
+    const dataConnect = adminDataConnect();
+    const { data } = await getWorkspaceForServer(dataConnect, { id: workspaceId });
+    if (!data.workspace) {
+      throw new ApiError(404, "not_found", "Client not found.");
+    }
+    await updateWorkspaceProfile(dataConnect, {
+      id: workspaceId,
+      entityId: workspaceId,
+      name: requiredString(body.name, "Client name", 200),
+      contactPhone: optionalString(body.contactPhone, "Phone", 40),
+      address: optionalString(body.address, "Address", 500),
+      adminId: admin.uid,
+    });
+    return Response.json({ status: "updated" });
+  } catch (error) {
+    return jsonError(error);
   }
 }
 

@@ -1,5 +1,13 @@
 const { validateAdminArgs } = require('firebase-admin/data-connect');
 
+const PersonRelationship = {
+  PRIMARY: "PRIMARY",
+  SPOUSE: "SPOUSE",
+  DEPENDANT: "DEPENDANT",
+  OTHER: "OTHER",
+}
+exports.PersonRelationship = PersonRelationship;
+
 const PlatformRole = {
   PLATFORM_ADMIN: "PLATFORM_ADMIN",
   MANAGER: "MANAGER",
@@ -168,4 +176,137 @@ function setClientAccountActive(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation('SetClientAccountActive', inputVars, inputOpts);
 }
 exports.setClientAccountActive = setClientAccountActive;
+
+function adminGetWorkspaceDetail(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminGetWorkspaceDetail', inputVars, inputOpts);
+}
+exports.adminGetWorkspaceDetail = adminGetWorkspaceDetail;
+
+function clientGetWorkspaceDetail(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ClientGetWorkspaceDetail', inputVars, inputOpts);
+}
+exports.clientGetWorkspaceDetail = clientGetWorkspaceDetail;
+
+function getPersonForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetPersonForServer', inputVars, inputOpts);
+}
+exports.getPersonForServer = getPersonForServer;
+
+function getCompanyForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetCompanyForServer', inputVars, inputOpts);
+}
+exports.getCompanyForServer = getCompanyForServer;
+
+function getRegistrationForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetRegistrationForServer', inputVars, inputOpts);
+}
+exports.getRegistrationForServer = getRegistrationForServer;
+
+function getAuthorizationForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetAuthorizationForServer', inputVars, inputOpts);
+}
+exports.getAuthorizationForServer = getAuthorizationForServer;
+
+function updateWorkspaceProfile(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateWorkspaceProfile', inputVars, inputOpts);
+}
+exports.updateWorkspaceProfile = updateWorkspaceProfile;
+
+function createPerson(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreatePerson', inputVars, inputOpts);
+}
+exports.createPerson = createPerson;
+
+function updatePerson(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdatePerson', inputVars, inputOpts);
+}
+exports.updatePerson = updatePerson;
+
+function deletePerson(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeletePerson', inputVars, inputOpts);
+}
+exports.deletePerson = deletePerson;
+
+function createCompany(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateCompany', inputVars, inputOpts);
+}
+exports.createCompany = createCompany;
+
+function updateCompany(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateCompany', inputVars, inputOpts);
+}
+exports.updateCompany = updateCompany;
+
+function deleteCompany(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteCompany', inputVars, inputOpts);
+}
+exports.deleteCompany = deleteCompany;
+
+function createRegistration(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateRegistration', inputVars, inputOpts);
+}
+exports.createRegistration = createRegistration;
+
+function updateRegistration(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateRegistration', inputVars, inputOpts);
+}
+exports.updateRegistration = updateRegistration;
+
+function deleteRegistration(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteRegistration', inputVars, inputOpts);
+}
+exports.deleteRegistration = deleteRegistration;
+
+function createAuthorization(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateAuthorization', inputVars, inputOpts);
+}
+exports.createAuthorization = createAuthorization;
+
+function updateAuthorization(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateAuthorization', inputVars, inputOpts);
+}
+exports.updateAuthorization = updateAuthorization;
+
+function deleteAuthorization(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteAuthorization', inputVars, inputOpts);
+}
+exports.deleteAuthorization = deleteAuthorization;
 

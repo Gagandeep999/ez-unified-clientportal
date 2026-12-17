@@ -1,0 +1,62 @@
+import { deleteCompany, getCompanyForServer, updateCompany } from "@dataconnect/admin-generated";
+import { requirePlatformAdmin } from "@/server/auth";
+import { adminDataConnect } from "@/server/firebaseAdmin";
+import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
+import { isForeignKeyViolation, parseCompany } from "@/server/records";
+
+type RouteContext = { params: Promise<{ companyId: string }> };
+
+async function loadCompany(companyId: string) {
+  if (!isUuid(companyId)) throw new ApiError(404, "not_found", "Company not found.");
+  const dataConnect = adminDataConnect();
+  const { data } = await getCompanyForServer(dataConnect, { id: companyId });
+  if (!data.company) throw new ApiError(404, "not_found", "Company not found.");
+  return { dataConnect, workspaceId: data.company.workspace.id };
+}
+
+export async function PATCH(request: Request, { params }: RouteContext) {
+  try {
+    const admin = await requirePlatformAdmin(request);
+    const { companyId } = await params;
+    const company = parseCompany(await readJson(request));
+    const { dataConnect, workspaceId } = await loadCompany(companyId);
+    await updateCompany(dataConnect, {
+      id: companyId,
+      entityId: companyId,
+      workspaceId,
+      ...company,
+      adminId: admin.uid,
+    });
+    return Response.json({ status: "updated" });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(request: Request, { params }: RouteContext) {
+  try {
+    const admin = await requirePlatformAdmin(request);
+    const { companyId } = await params;
+    const { dataConnect, workspaceId } = await loadCompany(companyId);
+    try {
+      await deleteCompany(dataConnect, {
+        id: companyId,
+        entityId: companyId,
+        workspaceId,
+        adminId: admin.uid,
+      });
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ApiError(
+          409,
+          "company_has_records",
+          "This company has filings, notes, documents or credentials. Set its status to Former instead.",
+        );
+      }
+      throw error;
+    }
+    return Response.json({ status: "deleted" });
+  } catch (error) {
+    return jsonError(error);
+  }
+}

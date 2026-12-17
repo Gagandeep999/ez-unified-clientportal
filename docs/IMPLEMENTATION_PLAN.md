@@ -58,11 +58,14 @@ routes, and feature UI are still to be implemented.
 - **`Workspace`:** client/customer name, required unique three-character
   workspace code, active status, contact email/phone, address, and timestamps.
   The SQL column enforces uniqueness and a maximum length of three; the trusted
-  provisioning operation must enforce exactly three characters. Preserve
-  optional date of birth and SIN from ez-worktracker. Encrypt SIN (and date of
-  birth if retained) at the application layer; exclude both from normal client
-  and manager profile queries. A client must have a workspace and membership
-  before first sign-in, even when no company exists yet.
+  provisioning operation must enforce exactly three characters. A client must
+  have a workspace and membership before first sign-in, even when no company
+  exists yet. A workspace has no fixed "client type": it is a household or
+  business customer made up of zero or more `Person` records (personal tax)
+  and zero or more `Company` records. The UI shows personal and company
+  sections only when the workspace has people or companies respectively.
+  Date of birth and SIN are per person, not per workspace (see `Person`); the
+  unused workspace-level SIN/DOB columns are removed.
 - **`WorkspaceMembership`:** composite unique key `(workspace, user)`, role
   (`CLIENT`, `WORKSPACE_ADMIN`, `MANAGER`), active status, assigning user, and
   created/accepted timestamps. The global role and per-workspace role are
@@ -80,6 +83,15 @@ routes, and feature UI are still to be implemented.
 
 ### Client business and company records
 
+- **`Person`:** an individual whose personal taxes EzPath handles. Workspace,
+  first/last name, optional preferred name, relationship within the household
+  (`PRIMARY`, `SPOUSE`, `DEPENDANT`, `OTHER`), optional contact email/phone,
+  optional linked `UserProfile` (when that person has their own portal login),
+  active status, and timestamps. Optional date of birth and SIN are stored as
+  application-layer ciphertext with key version, are platform-admin-only, and
+  are never selected by client or manager operations. A workspace can contain
+  several people (household: spouse, dependants), each with their own
+  documents and, later, personal filing records.
 - **`Company`:** workspace, legal name, corporation number, status, industry,
   contact email/phone, address, and timestamps. Companies cannot be transferred
   between workspaces.
@@ -162,10 +174,38 @@ routes, and feature UI are still to be implemented.
 
 ### Documents and audit
 
-- **`WorkspaceDocument`:** workspace, opaque Storage object path, sanitized
-  display filename, content type, size, uploader UID, created timestamp, and
-  active/deleted status. Store file bytes only in the private Storage bucket.
-  Transaction-import CSVs are not workspace documents and are never retained.
+- **`WorkspaceDocument`:** workspace, opaque Storage object path, original
+  and sanitized display filenames, content type, size, uploader UID, created
+  timestamp, and active/deleted status. Store file bytes only in the private
+  Storage bucket. Transaction-import CSVs are not workspace documents and are
+  never retained. Documents are organized with labels rather than folders:
+  - **Belongs to:** at most one `Person` or one `Company` in the same
+    workspace, or the workspace in general.
+  - **Category:** a fixed, source-controlled list based on EzPath's existing
+    client folders. Company: bank statements, GST/QST returns, annual
+    (registry) returns, corporate tax (T2/CO-17), financial statements,
+    invoices and receipts, payroll/source deductions, legal and registration
+    (incorporation, address change, revival, e-file registration, power of
+    attorney), contracts. Person: tax slips, receipts and deductions, notices
+    of assessment, return summaries, personal documents. Either: government
+    notices (CRA or Revenu Québec), signed documents, other.
+  - **Period:** year, with optional month or quarter (e.g. bank statements by
+    month, GST/QST by quarter or year).
+  - **Visibility:** `CLIENT_VISIBLE` or `INTERNAL` (EzPath-only working
+    papers, never returned by client operations).
+  - **State:** `TO_REVIEW` (uploaded, not yet labelled) or `FILED`, with
+    reviewer and review time. There is no per-document "processed" status;
+    progress on periodic work is tracked by filing records.
+
+  Clients upload into their own workspace (state `TO_REVIEW`, visibility
+  `CLIENT_VISIBLE`) and may optionally suggest a category and year. Staff see
+  one cross-client "To review" inbox and file documents by setting labels in
+  place, without downloading and re-uploading. ZIP export rebuilds EzPath's
+  local folder layout, e.g.
+  `<CompanyFolder>/Documents/BankStatements/2026/03-Mar/<file>` for companies
+  and `<Person>/<Year>/<Category>/<file>` for people. Accounting-software files
+  (Sage `.SAI`/`.SAJ`, backups, `.imp` import files) stay on EzPath's computer
+  and are not part of the portal.
 - **`AuditEvent`:** actor UID (nullable only for trusted automation), optional
   workspace, action, entity type/ID, timestamp, and minimal sanitized metadata.
   Append-only; never record credential values, SIN, document contents, raw CSV
@@ -268,9 +308,9 @@ Preserve these current workflows and behaviors:
 
 | Existing area | Unified plan/schema status |
 | --- | --- |
-| Firebase identity, profile, global roles | Profile/sign-in foundation and active-profile query exist; account provisioning and role-management operations remain. |
-| Client/workspace profile and multi-user membership | Target fields, required unique three-character code, memberships, and scoped roles are in the schema. `ListMyWorkspaces` returns only active memberships for the caller; workspace creation/provisioning remains. |
-| Workspace invitations, role management, access overview | Invitation/status schema and the distinct `WORKSPACE_ADMIN` role are present. Invitation lifecycle operations, UI, and broader access management remain. |
+| Firebase identity, profile, global roles | Done for admin and clients: one-time admin bootstrap, email-verified sign-in, verify-email screen, forgot password, deactivate/reactivate client accounts (profile inactive + Firebase sign-in disabled + sessions revoked). Manager accounts remain. |
+| Client/workspace profile and multi-user membership | Done: admins create a client workspace (suggested editable unique code, contact details) with its first member; clients see their own workspaces. Delete is allowed only for clients nobody has activated. Client detail page, people, and multiple members per workspace remain. |
+| Workspace invitations, role management, access overview | Done: 7-day invitations sent as Firebase email sign-in links (verifies the email), review-before-send, resend, change email, cancel, accept with password setup, all audited. Workspace-admin self-service invitations, remove-from-client, and manager assignment remain. |
 | Companies, registrations, authorizations | Target company, registration metadata, and authorization entities are in the schema; feature operations and UI remain. |
 | Company credentials and sensitive client identifiers | Ciphertext fields and key-version metadata are in the schema, with no client operation that reads them. KMS-backed encryption and restricted server operations are not implemented. |
 | Filing requirements, period records, notes | Filing/catalog/note entities and statuses are in the schema; catalog seeding, role-specific operations, and UI remain. |
@@ -280,7 +320,8 @@ Preserve these current workflows and behaviors:
 | ClientPortal transactions, classification history, transaction notes | Entities are in the schema; transaction operations and UI remain. |
 | Selected-transaction admin export and progress/search/filter behavior | Not implemented; schema presence does not provide these workflows. |
 | Audit logs and admin learning entries | Entities are in the schema; audit writers, restricted queries, and learning-entry UI remain. |
-| Private documents | Metadata entity is in the schema. Direct Storage access remains denied; authorized server-side upload/download routes are not implemented. |
+| People (personal tax) | New: `Person` entity and household support are planned; not yet in the schema. |
+| Private documents | Metadata entity is in the schema; label fields (belongs-to, category, period, visibility, review state) are planned. Storage rules deny all direct access (deployed). Upload/download routes, inbox, and ZIP export are not implemented. |
 
 Two old Worktracker README concepts, `reminder` and `invoice`, are not present
 in the inspected live table list or current backend models/routes. They are not
@@ -380,11 +421,19 @@ default; a browser role or hidden UI control never grants access.
    workspaces, memberships, admin-managed invitations, and role-aware
    navigation. Add the separate workspace-admin membership role without
    weakening platform-admin, manager, and client boundaries.
-4. **Implement workspace administration.** Let admins add a client business
-   profile and empty workspace, assign managers, manage workspace membership,
-   and manage companies and their registrations, credentials, and
-   authorizations. Preserve client contact/profile fields and a unique
-   workspace code. Add the separate admin-only learning-notes workflow.
+4. **Implement workspace administration.** In this order:
+   1. Client detail page with **People** (household members for personal tax)
+      and **Companies** (legal name, number, status, industry, contacts,
+      registrations, non-secret authorization status). Clients see a
+      read-only, field-allowlisted view of their own people and companies.
+   2. **Document exchange** (moved up from stage 6 because it serves both
+      personal-tax and company clients): client uploads, the cross-client
+      "To review" inbox, labels, visibility, and ZIP export, using private
+      Cloud Storage and short-lived per-object URLs from trusted routes.
+   3. Sensitive data with Cloud KMS: SIN/DOB on people and company
+      credentials, platform-admin-only with audited reads.
+   4. Manager accounts and assignments, workspace membership management, and
+      the separate admin-only learning-notes workflow.
 5. **Implement filings and notes.** Reproduce ez-worktracker behavior:
    maintain company filing requirements separately from per-period filing
    records; use a fixed report catalog and the existing filing statuses.
@@ -393,8 +442,8 @@ default; a browser role or hidden UI control never grants access.
    records as history and create a new record for each cycle. Add company-linked
    notes that admins create and authorized workspace users can read, including
    client users.
-6. **Implement document exchange.** Let authorized users upload and view
-   workspace documents using private Cloud Storage and database metadata.
+6. **Document follow-ups.** Optionally link documents to filing records
+   (e.g. a GST/QST return to its period) once filings exist.
 7. **Bring in transaction workflows.** Add category templates and
    workspace-specific categories/rules, parser profiles, safe CSV
    preview/import with duplicate review and batch history, the searchable and
@@ -466,7 +515,10 @@ details in logs.
 ## Scope note
 
 The exact `ez-finances` workflows should be confirmed from that project’s
-documentation before implementing its features. This plan does not assume
-additional client types or service-selection steps. Retention policy decisions
-are deferred. Do not start production-branch setup or deployment until the
+documentation before implementing its features; they are out of scope for the
+first release. Clients are not given a fixed type: personal-tax and company
+features appear according to the people and companies a workspace contains.
+No data is migrated from ez-worktracker or ez-clientportal; client records will
+be entered by hand in production, which doubles as acceptance testing.
+Retention policy decisions are deferred. Do not start production-branch setup or deployment until the
 owner explicitly approves promotion from `dev` to `prd`.
