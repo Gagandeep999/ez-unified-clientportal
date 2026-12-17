@@ -4,6 +4,7 @@ import { FirebaseError } from "firebase/app";
 import { isSignInWithEmailLink, signInWithEmailLink, updatePassword } from "firebase/auth";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { portalApi, sendInvitationEmail } from "@/lib/api";
 import { getFirebaseAuth } from "@/lib/firebase";
 import styles from "../page.module.css";
@@ -282,6 +283,11 @@ export default function AcceptInvitePage() {
                   Go to my portal
                 </Link>
               </>
+            )}
+            {stage !== "checking" && (
+              <div className={styles.themeRow}>
+                <ThemeToggle />
+              </div>
             )}
           </div>
         </div>

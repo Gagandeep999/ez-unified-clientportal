@@ -1,0 +1,30 @@
+.toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border-button);
+  border-radius: 8px;
+  background: var(--surface);
+  gap: 2px;
+}
+
+.toggle button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.toggle button:hover {
+  color: var(--text-strong);
+}
+
+.toggle .selected {
+  background: var(--code-bg);
+  color: var(--accent);
+}

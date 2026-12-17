@@ -1,6 +1,6 @@
 .eyebrow {
   margin-bottom: 12px;
-  color: #267481;
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -14,19 +14,19 @@
 }
 
 .muted {
-  color: #68778a;
+  color: var(--text-muted);
   font-size: 14px;
   line-height: 1.7;
 }
 
 .muted strong {
-  color: #26394d;
+  color: var(--text-strong);
   font-weight: 600;
 }
 
 .subtle {
   margin-top: 2px;
-  color: #7b8898;
+  color: var(--text-subtle);
   font-size: 12px;
 }
 
@@ -42,9 +42,9 @@
 .card {
   margin-top: 20px;
   padding: 26px;
-  border: 1px solid #dce5e9;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .card h2 {
@@ -64,8 +64,8 @@
   display: inline-block;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #e8f2f4;
-  color: #176878;
+  background: var(--code-bg);
+  color: var(--accent);
   font-family: var(--font-geist-mono), monospace;
   font-size: 13px;
   font-weight: 700;
@@ -85,7 +85,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #26394d;
+  color: var(--text-strong);
 }
 
 .fieldWide {
@@ -98,11 +98,11 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #ccd5df;
+  border: 1px solid var(--border-input);
   border-radius: 8px;
   outline: none;
-  background: #fff;
-  color: #172235;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-weight: 400;
 }
@@ -114,8 +114,8 @@
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  border-color: #267481;
-  box-shadow: 0 0 0 3px rgb(38 116 129 / 14%);
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .codeInput {
@@ -145,22 +145,22 @@
 
 .primaryButton {
   border: 0;
-  background: #176878;
+  background: var(--primary);
   color: #fff;
 }
 
 .primaryButton:hover:not(:disabled) {
-  background: #115563;
+  background: var(--primary-hover);
 }
 
 .secondaryButton {
-  border: 1px solid #d5dee6;
-  background: #fff;
-  color: #26394d;
+  border: 1px solid var(--border-button);
+  background: var(--surface);
+  color: var(--text-strong);
 }
 
 .secondaryButton:hover:not(:disabled) {
-  background: #f2f6f8;
+  background: var(--surface-hover);
 }
 
 .primaryButton:disabled,
@@ -173,7 +173,7 @@
 .linkButton {
   border: 0;
   background: none;
-  color: #176878;
+  color: var(--accent);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -187,7 +187,7 @@
 
 .error {
   margin-top: 14px;
-  color: #b42318;
+  color: var(--danger);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -195,10 +195,10 @@
 .success {
   margin-top: 4px;
   padding: 12px 16px;
-  border: 1px solid #b7e1c7;
+  border: 1px solid var(--success-border);
   border-radius: 8px;
-  background: #ecf8f0;
-  color: #1d6b3a;
+  background: var(--success-bg);
+  color: var(--success-text);
   font-size: 14px;
 }
 
@@ -214,8 +214,8 @@
 
 .table th {
   padding: 0 12px 12px;
-  border-bottom: 1px solid #e3e9ee;
-  color: #68778a;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -225,7 +225,7 @@
 
 .table td {
   padding: 14px 12px;
-  border-bottom: 1px solid #eef2f5;
+  border-bottom: 1px solid var(--divider-subtle);
   vertical-align: top;
 }
 
@@ -241,26 +241,26 @@
   display: inline-block;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #eef2f5;
-  color: #526276;
+  background: var(--badge-bg);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .badgeGood {
-  background: #e6f4ea;
-  color: #1d6b3a;
+  background: var(--badge-good-bg);
+  color: var(--success-text);
 }
 
 .badgeInfo {
-  background: #e8f1fb;
-  color: #1f4f86;
+  background: var(--badge-info-bg);
+  color: var(--badge-info-text);
 }
 
 .badgeWarn {
-  background: #fdf1e2;
-  color: #8a4b0f;
+  background: var(--badge-warn-bg);
+  color: var(--badge-warn-text);
 }
 
 @media (max-width: 700px) {
@@ -272,10 +272,10 @@
 .reviewEmail {
   margin: 18px 0;
   padding: 14px 16px;
-  border: 1px solid #b9d6dc;
+  border: 1px solid var(--review-border);
   border-radius: 8px;
-  background: #f1f8f9;
-  color: #102d46;
+  background: var(--review-bg);
+  color: var(--heading-strong);
   font-family: var(--font-geist-mono), monospace;
   font-size: clamp(16px, 2.4vw, 22px);
   font-weight: 600;
@@ -290,7 +290,7 @@
 }
 
 .reviewList dt {
-  color: #68778a;
+  color: var(--text-muted);
 }
 
 .rowButtons {
@@ -312,7 +312,7 @@
 .dangerLink {
   border: 0;
   background: none;
-  color: #b42318;
+  color: var(--danger);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -330,8 +330,8 @@
 }
 
 .dangerCard {
-  border-color: #f1c4bf;
-  background: #fffafa;
+  border-color: var(--danger-border);
+  background: var(--danger-surface);
 }
 
 .dangerButton {
@@ -339,7 +339,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 8px;
-  background: #b42318;
+  background: var(--danger-solid);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -348,7 +348,7 @@
 }
 
 .dangerButton:hover:not(:disabled) {
-  background: #912018;
+  background: var(--danger-solid-hover);
 }
 
 .dangerButton:disabled {
@@ -357,8 +357,8 @@
 }
 
 .badgeMuted {
-  background: #e9ecef;
-  color: #5b6675;
+  background: var(--badge-muted-bg);
+  color: var(--badge-muted-text);
 }
 
 .checkboxField {
@@ -368,7 +368,7 @@
   min-height: 44px;
   font-size: 14px;
   font-weight: 600;
-  color: #26394d;
+  color: var(--text-strong);
 }
 
 .checkboxField input {
@@ -379,7 +379,7 @@
 .backLink {
   display: inline-block;
   margin-bottom: 18px;
-  color: #176878;
+  color: var(--accent);
   font-size: 13px;
   font-weight: 650;
 }
@@ -413,18 +413,18 @@
   gap: 12px;
   margin: 22px 0 8px;
   padding-top: 16px;
-  border-top: 1px solid #eef2f5;
+  border-top: 1px solid var(--divider-subtle);
 }
 
 .subsectionHeader h3 {
   font-size: 14px;
   font-weight: 650;
-  color: #26394d;
+  color: var(--text-strong);
 }
 
 .emptyText {
   margin-top: 12px;
-  color: #7b8898;
+  color: var(--text-subtle);
   font-size: 14px;
 }
 
@@ -444,11 +444,11 @@
 }
 
 .clientLink {
-  color: #102d46;
+  color: var(--heading-strong);
 }
 
 .clientLink:hover {
-  color: #176878;
+  color: var(--accent);
   text-decoration: underline;
 }
 

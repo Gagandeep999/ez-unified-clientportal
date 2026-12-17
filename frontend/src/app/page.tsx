@@ -14,6 +14,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { ClientHome } from "@/components/ClientHome";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { getFirebaseAuth, getFirebaseDataConnect } from "@/lib/firebase";
 import styles from "./page.module.css";
 
@@ -235,14 +236,17 @@ export default function Home() {
             <span className={styles.brandMark}>E</span>
             <span>EzPath <strong>Client Portal</strong></span>
           </Link>
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            onClick={handleSignOut}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Signing out…" : "Sign out"}
-          </button>
+          <div className={styles.topbarActions}>
+            <ThemeToggle />
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
         </header>
 
         <section className={`${styles.content} ${styles.contentWide}`} aria-labelledby="welcome-heading">
@@ -410,6 +414,10 @@ export default function Home() {
             >
               Forgot password?
             </button>
+
+            <div className={styles.themeRow}>
+              <ThemeToggle />
+            </div>
 
             <p className={styles.invitation}>
               Access is invitation-only. Contact your EzPath administrator if

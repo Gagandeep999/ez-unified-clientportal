@@ -17,9 +17,19 @@ export const metadata: Metadata = {
   description: "Secure access to your EzPath client workspace.",
 };
 
+// Applies a saved Light/Dark choice before first paint to avoid a flash.
+const themeScript = `try{var t=localStorage.getItem("ezpath-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -4,6 +4,7 @@ import { signOut } from "firebase/auth";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ClientDetail } from "@/components/ClientDetail";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { usePortalSession } from "@/lib/usePortalSession";
 import styles from "../../page.module.css";
@@ -35,15 +36,18 @@ export function ClientDetailScreen() {
           <span className={styles.brandMark}>E</span>
           <span>EzPath <strong>Client Portal</strong></span>
         </Link>
-        {session.status !== "loading" && session.status !== "signed-out" && (
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            onClick={() => void signOut(getFirebaseAuth())}
-          >
-            Sign out
-          </button>
-        )}
+        <div className={styles.topbarActions}>
+          <ThemeToggle />
+          {session.status !== "loading" && session.status !== "signed-out" && (
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={() => void signOut(getFirebaseAuth())}
+            >
+              Sign out
+            </button>
+          )}
+        </div>
       </header>
       <section className={`${styles.content} ${styles.contentWide}`} aria-labelledby="welcome-heading">
         {body}

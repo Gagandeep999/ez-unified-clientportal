@@ -1,13 +1,137 @@
+/* Theme: light by default, dark when the system prefers it, and an explicit
+   choice (data-theme on <html>, saved by the theme switch) overrides both. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-hover: #f2f6f8;
+  --text: #172235;
+  --text-strong: #26394d;
+  --text-secondary: #526276;
+  --text-muted: #68778a;
+  --text-subtle: #7b8898;
+  --heading-strong: #102d46;
+  --accent: #176878;
+  --accent-text: #267481;
+  --primary: #176878;
+  --primary-hover: #115563;
+  --focus-border: #267481;
+  --focus-ring: rgb(38 116 129 / 14%);
+  --border: #dce5e9;
+  --border-button: #d5dee6;
+  --border-input: #ccd5df;
+  --border-brand: #cbd9df;
+  --divider: #e3e9ee;
+  --divider-subtle: #eef2f5;
+  --danger: #b42318;
+  --danger-solid: #b42318;
+  --danger-solid-hover: #912018;
+  --danger-surface: #fffafa;
+  --danger-border: #f1c4bf;
+  --success-bg: #ecf8f0;
+  --success-border: #b7e1c7;
+  --success-text: #1d6b3a;
+  --badge-bg: #eef2f5;
+  --badge-good-bg: #e6f4ea;
+  --badge-info-bg: #e8f1fb;
+  --badge-info-text: #1f4f86;
+  --badge-warn-bg: #fdf1e2;
+  --badge-warn-text: #8a4b0f;
+  --badge-muted-bg: #e9ecef;
+  --badge-muted-text: #5b6675;
+  --code-bg: #e8f2f4;
+  --review-bg: #f1f8f9;
+  --review-border: #b9d6dc;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #0e1620;
+    --surface: #16212c;
+    --surface-hover: #1d2a37;
+    --text: #e3eaf1;
+    --text-strong: #d3dde7;
+    --text-secondary: #a9b6c4;
+    --text-muted: #97a5b5;
+    --text-subtle: #8393a4;
+    --heading-strong: #e8f3f6;
+    --accent: #5cbccb;
+    --accent-text: #6cc3cf;
+    --primary: #1f8597;
+    --primary-hover: #2898ab;
+    --focus-border: #5cbccb;
+    --focus-ring: rgb(92 188 203 / 25%);
+    --border: #283746;
+    --border-button: #344556;
+    --border-input: #3a4c5e;
+    --border-brand: #3a5563;
+    --divider: #253341;
+    --divider-subtle: #1f2c38;
+    --danger: #f2867c;
+    --danger-solid: #c0392b;
+    --danger-solid-hover: #d44a3b;
+    --danger-surface: #2a1b1d;
+    --danger-border: #5c2d2a;
+    --success-bg: #12301f;
+    --success-border: #285c3b;
+    --success-text: #8fdcaa;
+    --badge-bg: #22303c;
+    --badge-good-bg: #173826;
+    --badge-info-bg: #172c45;
+    --badge-info-text: #9cc3f0;
+    --badge-warn-bg: #3a2a14;
+    --badge-warn-text: #f0bd7a;
+    --badge-muted-bg: #26313b;
+    --badge-muted-text: #a9b4c0;
+    --code-bg: #163a42;
+    --review-bg: #132a30;
+    --review-border: #2d5560;
+    color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1620;
+  --surface: #16212c;
+  --surface-hover: #1d2a37;
+  --text: #e3eaf1;
+  --text-strong: #d3dde7;
+  --text-secondary: #a9b6c4;
+  --text-muted: #97a5b5;
+  --text-subtle: #8393a4;
+  --heading-strong: #e8f3f6;
+  --accent: #5cbccb;
+  --accent-text: #6cc3cf;
+  --primary: #1f8597;
+  --primary-hover: #2898ab;
+  --focus-border: #5cbccb;
+  --focus-ring: rgb(92 188 203 / 25%);
+  --border: #283746;
+  --border-button: #344556;
+  --border-input: #3a4c5e;
+  --border-brand: #3a5563;
+  --divider: #253341;
+  --divider-subtle: #1f2c38;
+  --danger: #f2867c;
+  --danger-solid: #c0392b;
+  --danger-solid-hover: #d44a3b;
+  --danger-surface: #2a1b1d;
+  --danger-border: #5c2d2a;
+  --success-bg: #12301f;
+  --success-border: #285c3b;
+  --success-text: #8fdcaa;
+  --badge-bg: #22303c;
+  --badge-good-bg: #173826;
+  --badge-info-bg: #172c45;
+  --badge-info-text: #9cc3f0;
+  --badge-warn-bg: #3a2a14;
+  --badge-warn-text: #f0bd7a;
+  --badge-muted-bg: #26313b;
+  --badge-muted-text: #a9b4c0;
+  --code-bg: #163a42;
+  --review-bg: #132a30;
+  --review-border: #2d5560;
+  color-scheme: dark;
 }
 
 html {
@@ -24,8 +148,8 @@ body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
+  color: var(--text);
+  background: var(--bg);
   font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -40,10 +164,4 @@ body {
 a {
   color: inherit;
   text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
 }
