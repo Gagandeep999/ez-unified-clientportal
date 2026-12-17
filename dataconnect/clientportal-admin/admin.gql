@@ -1048,11 +1048,16 @@ query AdminListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) {
     periodQuarter
     suggestedCategory
     suggestedYear
+    reviewedAt
     person {
       id
+      firstName
+      lastName
+      preferredName
     }
     company {
       id
+      name
     }
     uploadedBy {
       id
@@ -1085,8 +1090,19 @@ query ClientListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) 
     periodQuarter
     suggestedCategory
     suggestedYear
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+    company {
+      id
+      name
+    }
     uploadedBy {
       id
+      platformRole
     }
   }
 }
@@ -1148,4 +1164,167 @@ mutation RecordAuditEvent(
       entityId: $entityId
     }
   )
+}
+
+# ---------------------------------------------------------------------------
+# Documents (part 2: inbox, filing, export)
+# ---------------------------------------------------------------------------
+
+# Cross-client inbox: everything not yet filed.
+query AdminListDocumentsToReview @auth(level: NO_ACCESS) {
+  workspaceDocuments(
+    where: { state: { eq: TO_REVIEW }, isActive: { eq: true } }
+    orderBy: { createdAt: ASC }
+    limit: 500
+  ) {
+    id
+    displayFilename
+    contentType
+    sizeBytes
+    createdAt
+    visibility
+    suggestedCategory
+    suggestedYear
+    workspace {
+      id
+      name
+      workspaceCode
+    }
+    uploadedBy {
+      id
+      email
+      platformRole
+    }
+  }
+}
+
+# Sets (or changes) a document's labels and marks it filed. The route checks
+# that the person/company belongs to the document's workspace.
+mutation FileWorkspaceDocument(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $displayFilename: String!
+  $personId: UUID
+  $companyId: UUID
+  $category: DocumentCategory!
+  $periodYear: Int
+  $periodMonth: Int
+  $periodQuarter: Int
+  $visibility: DocumentVisibility!
+  $reviewerId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceDocument_update(
+    id: $id
+    data: {
+      displayFilename: $displayFilename
+      personId: $personId
+      companyId: $companyId
+      category: $category
+      periodYear: $periodYear
+      periodMonth: $periodMonth
+      periodQuarter: $periodQuarter
+      visibility: $visibility
+      state: FILED
+      reviewedById: $reviewerId
+      reviewedAt_expr: "request.time"
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $reviewerId
+      workspaceId: $workspaceId
+      action: "document.file"
+      entityType: "WorkspaceDocument"
+      entityId: $entityId
+    }
+  )
+}
+
+# Staff upload with labels: stored directly as filed.
+mutation InsertFiledWorkspaceDocument(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $storagePath: String!
+  $displayFilename: String!
+  $originalFilename: String!
+  $contentType: String!
+  $sizeBytes: Int!
+  $uploadedById: String!
+  $visibility: DocumentVisibility!
+  $personId: UUID
+  $companyId: UUID
+  $category: DocumentCategory!
+  $periodYear: Int
+  $periodMonth: Int
+  $periodQuarter: Int
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceDocument_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      storagePath: $storagePath
+      displayFilename: $displayFilename
+      originalFilename: $originalFilename
+      contentType: $contentType
+      sizeBytes: $sizeBytes
+      uploadedById: $uploadedById
+      visibility: $visibility
+      personId: $personId
+      companyId: $companyId
+      category: $category
+      periodYear: $periodYear
+      periodMonth: $periodMonth
+      periodQuarter: $periodQuarter
+      state: FILED
+      reviewedById: $uploadedById
+      reviewedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $uploadedById
+      workspaceId: $workspaceId
+      action: "document.upload"
+      entityType: "WorkspaceDocument"
+      entityId: $entityId
+    }
+  )
+}
+
+# Everything needed to build a ZIP for one client (server-only: includes
+# storage paths).
+query ListDocumentsForExport($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  workspace(id: $workspaceId) {
+    id
+    name
+    workspaceCode
+  }
+  workspaceDocuments(
+    where: { workspaceId: { eq: $workspaceId }, isActive: { eq: true } }
+    orderBy: { createdAt: ASC }
+    limit: 5000
+  ) {
+    id
+    storagePath
+    displayFilename
+    sizeBytes
+    state
+    category
+    periodYear
+    periodMonth
+    periodQuarter
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+    company {
+      id
+      name
+    }
+  }
 }

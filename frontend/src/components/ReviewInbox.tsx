@@ -1,0 +1,203 @@
+"use client";
+
+import Link from "next/link";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { openDocument, portalApi } from "@/lib/api";
+import { DOCUMENT_CATEGORY_LABELS, formatBytes, INLINE_PREVIEW_TYPES } from "./documentCategories";
+import type { LabelOptions } from "./DocumentLabelFields";
+import { FileDocumentForm } from "./FileDocumentForm";
+import { personName } from "./labels";
+import styles from "./portal.module.css";
+
+type InboxDocument = {
+  id: string;
+  displayFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
+  visibility: "CLIENT_VISIBLE" | "INTERNAL";
+  suggestedCategory: string | null;
+  suggestedYear: number | null;
+  workspace: { id: string; name: string; workspaceCode: string };
+  uploadedBy: { id: string; email: string; platformRole: string };
+};
+
+type WorkspaceOptionsResponse = {
+  workspace: {
+    people_on_workspace: { id: string; firstName: string; lastName: string; preferredName: string | null }[];
+    companies_on_workspace: { id: string; name: string }[];
+  };
+};
+
+const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short" });
+
+/** Every unfiled document across all clients, oldest first. */
+export function ReviewInbox() {
+  const [documents, setDocuments] = useState<InboxDocument[] | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [filingId, setFilingId] = useState<string | null>(null);
+  const [optionsByWorkspace, setOptionsByWorkspace] = useState<Record<string, LabelOptions>>({});
+
+  const load = useCallback(async () => {
+    try {
+      const result = await portalApi<{ documents: InboxDocument[] }>("/api/admin/documents/to-review");
+      setDocuments(result.documents);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Couldn’t load the inbox.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(load);
+  }, [load]);
+
+  async function startFiling(document: InboxDocument) {
+    setNotice("");
+    setError("");
+    if (!optionsByWorkspace[document.workspace.id]) {
+      try {
+        const result = await portalApi<WorkspaceOptionsResponse>(
+          `/api/admin/workspaces/${document.workspace.id}`,
+        );
+        setOptionsByWorkspace((current) => ({
+          ...current,
+          [document.workspace.id]: {
+            people: result.workspace.people_on_workspace.map((person) => ({
+              id: person.id,
+              label: personName(person),
+            })),
+            companies: result.workspace.companies_on_workspace.map((company) => ({
+              id: company.id,
+              label: company.name,
+            })),
+          },
+        }));
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : "Couldn’t load this client.");
+        return;
+      }
+    }
+    setFilingId(document.id);
+  }
+
+  async function handleOpen(document: InboxDocument, inline: boolean) {
+    setError("");
+    try {
+      await openDocument(document.id, document.displayFilename, inline);
+    } catch (openError) {
+      setError(openError instanceof Error ? openError.message : "Couldn’t open the document.");
+    }
+  }
+
+  return (
+    <>
+      <Link className={styles.backLink} href="/">← All clients</Link>
+      <div className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>DOCUMENTS</p>
+          <h1 id="welcome-heading" className={styles.title}>
+            To review{documents ? ` (${documents.length})` : ""}
+          </h1>
+          <p className={styles.muted}>
+            Files clients sent and unlabelled EzPath uploads. File each one under a person or
+            company with a category and period.
+          </p>
+        </div>
+      </div>
+
+      {notice && <p className={styles.success} role="status">{notice}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+
+      <div className={styles.card}>
+        {documents === null ? (
+          <p className={styles.muted} role="status">Loading…</p>
+        ) : documents.length === 0 ? (
+          <p className={styles.muted}>Nothing to review. You’re all caught up.</p>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>File</th>
+                  <th>From</th>
+                  <th aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {documents.map((document) => (
+                  <Fragment key={document.id}>
+                    <tr>
+                      <td>
+                        <Link className={styles.clientLink} href={`/clients/${document.workspace.id}`}>
+                          <span className={styles.code}>{document.workspace.workspaceCode}</span>{" "}
+                          {document.workspace.name}
+                        </Link>
+                      </td>
+                      <td>
+                        <strong className={styles.fileName}>{document.displayFilename}</strong>
+                        <div className={styles.subtle}>
+                          {dateFormat.format(new Date(document.createdAt))} · {formatBytes(document.sizeBytes)}
+                        </div>
+                        {(document.suggestedCategory || document.suggestedYear) && (
+                          <div className={styles.subtle}>
+                            Client says:{" "}
+                            {[
+                              document.suggestedCategory && DOCUMENT_CATEGORY_LABELS[document.suggestedCategory],
+                              document.suggestedYear,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </div>
+                        )}
+                      </td>
+                      <td className={styles.subtle}>
+                        {document.uploadedBy.platformRole === "PLATFORM_ADMIN" ? "EzPath" : document.uploadedBy.email}
+                      </td>
+                      <td className={styles.rowActions}>
+                        <div className={styles.rowButtons}>
+                          <button
+                            className={styles.linkButton}
+                            type="button"
+                            onClick={() => (filingId === document.id ? setFilingId(null) : startFiling(document))}
+                          >
+                            File
+                          </button>
+                          {INLINE_PREVIEW_TYPES.has(document.contentType) && (
+                            <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
+                              View
+                            </button>
+                          )}
+                          <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, false)}>
+                            Download
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {filingId === document.id && optionsByWorkspace[document.workspace.id] && (
+                      <tr>
+                        <td colSpan={4}>
+                          <FileDocumentForm
+                            document={{ ...document, category: null, periodYear: null }}
+                            options={optionsByWorkspace[document.workspace.id]}
+                            onCancel={() => setFilingId(null)}
+                            onSaved={async (message) => {
+                              setFilingId(null);
+                              setNotice(message);
+                              await load();
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

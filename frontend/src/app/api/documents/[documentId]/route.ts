@@ -1,12 +1,19 @@
 import { Readable } from "node:stream";
 import {
   deactivateWorkspaceDocument,
+  fileWorkspaceDocument,
   getDocumentForServer,
   recordAuditEvent,
 } from "@dataconnect/admin-generated";
 import { adminBucket, adminDataConnect } from "@/server/firebaseAdmin";
-import { ApiError, isUuid, jsonError } from "@/server/http";
-import { canDisplayInline, contentDisposition } from "@/server/documents";
+import { ApiError, isUuid, jsonError, readJson, requiredString } from "@/server/http";
+import {
+  canDisplayInline,
+  contentDisposition,
+  parseDocumentLabels,
+  sanitizeFilename,
+} from "@/server/documents";
+import { assertLabelsInWorkspace, visibilityEnum } from "@/server/documentLabels";
 import { requireWorkspaceAccess } from "@/server/workspaceAccess";
 
 type RouteContext = { params: Promise<{ documentId: string }> };
@@ -97,6 +104,41 @@ export async function DELETE(request: Request, { params }: RouteContext) {
       });
 
     return Response.json({ status: "deleted" });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+/** Staff only: set or change a document's labels and mark it filed. */
+export async function PATCH(request: Request, { params }: RouteContext) {
+  try {
+    const { documentId } = await params;
+    const { document, caller, isAdmin, dataConnect } = await loadDocument(request, documentId);
+    if (!isAdmin) {
+      throw new ApiError(403, "forbidden", "Only EzPath can file documents.");
+    }
+    const body = await readJson(request);
+    const labels = parseDocumentLabels((name) => body[name]);
+    const displayFilename = sanitizeFilename(
+      requiredString(body.displayFilename, "File name", 200),
+    );
+    await assertLabelsInWorkspace(labels, document.workspace.id);
+
+    await fileWorkspaceDocument(dataConnect, {
+      id: document.id,
+      entityId: document.id,
+      workspaceId: document.workspace.id,
+      displayFilename,
+      personId: labels.personId,
+      companyId: labels.companyId,
+      category: labels.category,
+      periodYear: labels.periodYear,
+      periodMonth: labels.periodMonth,
+      periodQuarter: labels.periodQuarter,
+      visibility: visibilityEnum(labels),
+      reviewerId: caller.uid,
+    });
+    return Response.json({ status: "filed" });
   } catch (error) {
     return jsonError(error);
   }

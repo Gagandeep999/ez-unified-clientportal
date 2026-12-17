@@ -103,6 +103,7 @@ const emptyForm = {
 export function AdminDashboard({ email }: { email: string }) {
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[] | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [toReviewCount, setToReviewCount] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [codeEdited, setCodeEdited] = useState(false);
@@ -139,6 +140,9 @@ export function AdminDashboard({ email }: { email: string }) {
   useEffect(() => {
     // Defer the initial load so state updates happen after the effect runs.
     void Promise.resolve().then(load);
+    void portalApi<{ documents: unknown[] }>("/api/admin/documents/to-review")
+      .then((result) => setToReviewCount(result.documents.length))
+      .catch(() => setToReviewCount(null));
   }, [load]);
 
   const takenCodes = useMemo(
@@ -363,18 +367,26 @@ export function AdminDashboard({ email }: { email: string }) {
             Signed in as <strong>{email}</strong>
           </p>
         </div>
-        {!showForm && (
-          <button
-            className={styles.primaryButton}
-            type="button"
-            onClick={() => {
-              setShowForm(true);
-              setNotice("");
-            }}
+        <div className={styles.rowButtons}>
+          <Link
+            className={`${styles.secondaryButton} ${styles.buttonLink} ${toReviewCount ? styles.attention : ""}`}
+            href="/inbox"
           >
-            Add client
-          </button>
-        )}
+            To review{toReviewCount !== null ? ` (${toReviewCount})` : ""}
+          </Link>
+          {!showForm && (
+            <button
+              className={styles.primaryButton}
+              type="button"
+              onClick={() => {
+                setShowForm(true);
+                setNotice("");
+              }}
+            >
+              Add client
+            </button>
+          )}
+        </div>
       </div>
 
       {notice && (

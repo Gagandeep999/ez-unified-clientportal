@@ -332,3 +332,27 @@ export function recordAuditEvent(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation('RecordAuditEvent', inputVars, inputOpts);
 }
 
+export function adminListDocumentsToReview(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListDocumentsToReview', undefined, inputOpts);
+}
+
+export function fileWorkspaceDocument(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('FileWorkspaceDocument', inputVars, inputOpts);
+}
+
+export function insertFiledWorkspaceDocument(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('InsertFiledWorkspaceDocument', inputVars, inputOpts);
+}
+
+export function listDocumentsForExport(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListDocumentsForExport', inputVars, inputOpts);
+}
+

@@ -4,8 +4,10 @@ import {
   clientListWorkspaceDocuments,
   DocumentVisibility,
   getWorkspaceForServer,
+  insertFiledWorkspaceDocument,
   insertWorkspaceDocument,
 } from "@dataconnect/admin-generated";
+import { assertLabelsInWorkspace, visibilityEnum } from "@/server/documentLabels";
 import { adminBucket } from "@/server/firebaseAdmin";
 import { ApiError, jsonError } from "@/server/http";
 import {
@@ -14,6 +16,7 @@ import {
   MAX_DOCUMENT_BYTES,
   optionalCategory,
   optionalYear,
+  parseDocumentLabels,
   sanitizeFilename,
 } from "@/server/documents";
 import { requireWorkspaceAccess } from "@/server/workspaceAccess";
@@ -78,6 +81,12 @@ export async function POST(request: Request, { params }: RouteContext) {
       isAdmin && form.get("visibility") === "INTERNAL"
         ? DocumentVisibility.INTERNAL
         : DocumentVisibility.CLIENT_VISIBLE;
+    // Staff uploads that include a category are filed immediately.
+    const labels =
+      isAdmin && form.get("category") ? parseDocumentLabels((name) => form.get(name)) : null;
+    if (labels) {
+      await assertLabelsInWorkspace(labels, workspaceId);
+    }
 
     const documentId = randomUUID();
     const storagePath = documentStoragePath(workspaceId, documentId);
@@ -89,20 +98,41 @@ export async function POST(request: Request, { params }: RouteContext) {
     });
 
     try {
-      await insertWorkspaceDocument(dataConnect, {
-        id: documentId,
-        entityId: documentId,
-        workspaceId,
-        storagePath,
-        displayFilename: originalFilename,
-        originalFilename,
-        contentType,
-        sizeBytes: file.size,
-        uploadedById: caller.uid,
-        visibility,
-        suggestedCategory,
-        suggestedYear,
-      });
+      if (labels) {
+        await insertFiledWorkspaceDocument(dataConnect, {
+          id: documentId,
+          entityId: documentId,
+          workspaceId,
+          storagePath,
+          displayFilename: originalFilename,
+          originalFilename,
+          contentType,
+          sizeBytes: file.size,
+          uploadedById: caller.uid,
+          visibility: visibilityEnum(labels),
+          personId: labels.personId,
+          companyId: labels.companyId,
+          category: labels.category,
+          periodYear: labels.periodYear,
+          periodMonth: labels.periodMonth,
+          periodQuarter: labels.periodQuarter,
+        });
+      } else {
+        await insertWorkspaceDocument(dataConnect, {
+          id: documentId,
+          entityId: documentId,
+          workspaceId,
+          storagePath,
+          displayFilename: originalFilename,
+          originalFilename,
+          contentType,
+          sizeBytes: file.size,
+          uploadedById: caller.uid,
+          visibility,
+          suggestedCategory,
+          suggestedYear,
+        });
+      }
     } catch (error) {
       // Don't leave an orphaned file if the record couldn't be saved.
       await object.delete({ ignoreNotFound: true }).catch(() => undefined);

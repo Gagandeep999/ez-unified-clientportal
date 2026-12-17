@@ -129,3 +129,27 @@ export async function openDocument(documentId: string, filename: string, inline:
     throw error;
   }
 }
+
+/** Downloads a client's documents as a ZIP (staff only). */
+export async function downloadExport(workspaceId: string, year: string) {
+  const response = await fetch(
+    `/api/admin/workspaces/${workspaceId}/export${year ? `?year=${encodeURIComponent(year)}` : ""}`,
+    { headers: await authHeader(), cache: "no-store" },
+  );
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: { message: string };
+    } | null;
+    throw new Error(payload?.error?.message ?? "Couldn’t build the ZIP.");
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = match?.[1] ?? "documents.zip";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

@@ -325,6 +325,10 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     contactPhone: text(workspace.contactPhone),
   };
   const primaryLabel = contactName || workspace.name;
+  const documentOptions = {
+    people: people.map((person) => ({ id: person.id, label: personName(person) })),
+    companies: companies.map((company) => ({ id: company.id, label: company.name })),
+  };
 
   return (
     <>
@@ -841,11 +845,14 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 description="Statements, returns, receipts and signed documents"
                 open={openSections.has(key("documents"))}
                 onToggle={() => toggleSection(key("documents"))}
-                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
               >
-                <ComingSoon>
-                  This company’s documents, organized by category and period, will appear here.
-                </ComingSoon>
+                <DocumentsPanel
+                  workspaceId={workspace.id}
+                  mode="admin"
+                  currentUserId=""
+                  options={documentOptions}
+                  companyId={company.id}
+                />
               </CompanySection>
             </div>
           </article>
@@ -859,13 +866,19 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <div>
             <h2 id="documents-heading">Documents</h2>
             <p className={styles.subtle}>
-              Everything uploaded for this client. Filing documents under a person or company
-              comes next.
+              Everything for this client, grouped by category. File uploads under a person or
+              company, or download a year as a ZIP in your folder layout.
             </p>
           </div>
         </div>
         <div className={styles.card}>
-          <DocumentsPanel workspaceId={workspace.id} mode="admin" currentUserId="" />
+          <DocumentsPanel
+            workspaceId={workspace.id}
+            mode="admin"
+            currentUserId=""
+            options={documentOptions}
+            showExport
+          />
         </div>
       </section>
 

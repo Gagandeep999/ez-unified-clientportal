@@ -56,3 +56,19 @@ export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export const MONTH_OPTIONS = MONTH_NAMES.map((name, index) => ({ value: String(index + 1), label: name }));
+
+export function formatPeriod(year: number | null, month: number | null, quarter: number | null) {
+  if (!year) return "";
+  if (month) return `${MONTH_NAMES[month - 1]} ${year}`;
+  if (quarter) return `Q${quarter} ${year}`;
+  return String(year);
+}
+
+export function yearOptions() {
+  const current = new Date().getFullYear();
+  return Array.from({ length: 12 }, (_, index) => String(current + 1 - index));
+}

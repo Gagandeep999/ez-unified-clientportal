@@ -612,3 +612,96 @@
 .fileName {
   overflow-wrap: anywhere;
 }
+
+.inlineInputs {
+  display: flex;
+  gap: 8px;
+}
+
+.inlineInputs select {
+  flex: 1;
+}
+
+.radioGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  border: 0;
+  font-size: 14px;
+  color: var(--text-strong);
+}
+
+.radioGroup legend {
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.radioGroup label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filingForm {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+  padding: 18px;
+  border: 1px solid var(--review-border);
+  border-radius: 12px;
+  background: var(--review-bg);
+}
+
+.libraryToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 6px 0 12px;
+}
+
+.inlineField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.inlineField select {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.inlineField .secondaryButton {
+  min-height: 38px;
+}
+
+.groupRow th {
+  padding-top: 20px;
+  color: var(--text-strong);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.buttonLink {
+  display: inline-grid;
+  place-items: center;
+}
+
+.attention {
+  border-color: var(--focus-border);
+  color: var(--accent);
+}

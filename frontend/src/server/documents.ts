@@ -90,3 +90,58 @@ export function contentDisposition(filename: string, inline: boolean) {
   const ascii = filename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
+
+/** Labels staff set when filing a document. */
+export type DocumentLabels = {
+  personId: string | null;
+  companyId: string | null;
+  category: DocumentCategory;
+  periodYear: number | null;
+  periodMonth: number | null;
+  periodQuarter: number | null;
+  visibility: "CLIENT_VISIBLE" | "INTERNAL";
+};
+
+function optionalInt(value: unknown, field: string, min: number, max: number) {
+  if (value === undefined || value === null || value === "") return null;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < min || number > max) {
+    throw new ApiError(400, "invalid_field", `Choose a valid ${field}.`);
+  }
+  return number;
+}
+
+/**
+ * Parses labels from a JSON body or form fields. `belongsTo` is "" (general),
+ * "person:<id>" or "company:<id>". Ownership of the person/company is checked
+ * separately against the document's workspace.
+ */
+export function parseDocumentLabels(get: (name: string) => unknown): DocumentLabels {
+  const category = optionalCategory(get("category"));
+  if (!category) {
+    throw new ApiError(400, "missing_field", "Choose a category.");
+  }
+  const belongsTo = String(get("belongsTo") ?? "");
+  let personId: string | null = null;
+  let companyId: string | null = null;
+  if (belongsTo.startsWith("person:")) {
+    personId = belongsTo.slice("person:".length);
+  } else if (belongsTo.startsWith("company:")) {
+    companyId = belongsTo.slice("company:".length);
+  } else if (belongsTo !== "") {
+    throw new ApiError(400, "invalid_field", "Choose who the document belongs to.");
+  }
+
+  const periodYear = optionalYear(get("periodYear"));
+  const periodMonth = optionalInt(get("periodMonth"), "month", 1, 12);
+  const periodQuarter = optionalInt(get("periodQuarter"), "quarter", 1, 4);
+  if ((periodMonth || periodQuarter) && !periodYear) {
+    throw new ApiError(400, "invalid_field", "Choose a year for the month or quarter.");
+  }
+  if (periodMonth && periodQuarter) {
+    throw new ApiError(400, "invalid_field", "Choose a month or a quarter, not both.");
+  }
+  const visibility = get("visibility") === "INTERNAL" ? "INTERNAL" : "CLIENT_VISIBLE";
+
+  return { personId, companyId, category, periodYear, periodMonth, periodQuarter, visibility };
+}
