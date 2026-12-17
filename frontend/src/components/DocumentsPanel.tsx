@@ -37,7 +37,7 @@ type DocumentRow = {
   suggestedCategory: string | null;
   suggestedYear: number | null;
   person: { id: string; firstName: string; lastName: string; preferredName: string | null } | null;
-  company: { id: string; name: string } | null;
+  company: { id: string; name: string; fiscalYearEndMonth?: number | null } | null;
   uploadedBy: { id: string; email?: string; platformRole?: string };
 };
 
@@ -101,8 +101,6 @@ export function DocumentsPanel({
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
   const [filter, setFilter] = useState("all");
-  const [hintCategory, setHintCategory] = useState("");
-  const [hintYear, setHintYear] = useState("");
   const [uploadLabels, setUploadLabels] = useState<LabelValues>({
     ...EMPTY_LABELS,
     belongsTo: companyId ? `company:${companyId}` : "",
@@ -129,6 +127,16 @@ export function DocumentsPanel({
   }, [load]);
 
   const visible = useMemo(() => {
+    if (mode === "client") {
+      const rows = documents ?? [];
+      const fromEzPath = rows.filter(uploadedByEzPath);
+      const yours = rows.filter((document) => !uploadedByEzPath(document));
+      const newestFirst = (a: DocumentRow, b: DocumentRow) => b.createdAt.localeCompare(a.createdAt);
+      return [
+        { key: "ezpath", title: "From EzPath", items: [...fromEzPath].sort(newestFirst) },
+        { key: "yours", title: "Your uploads", items: [...yours].sort(newestFirst) },
+      ].filter((group) => group.items.length > 0);
+    }
     const rows = (documents ?? []).filter((document) => {
       if (companyId) return document.company?.id === companyId;
       if (filter === "all") return true;
@@ -149,12 +157,7 @@ export function DocumentsPanel({
       .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
       .map(([key, items]) => ({
         key,
-        title:
-          key === "_review"
-            ? mode === "client"
-              ? "Waiting for EzPath"
-              : "To review"
-            : DOCUMENT_CATEGORY_LABELS[key] ?? key,
+        title: key === "_review" ? "To review" : DOCUMENT_CATEGORY_LABELS[key] ?? key,
         items: [...items].sort(
           (a, b) => periodSortKey(b) - periodSortKey(a) || b.createdAt.localeCompare(a.createdAt),
         ),
@@ -186,7 +189,7 @@ export function DocumentsPanel({
         ? uploadLabels.category
           ? labelsToFields(uploadLabels)
           : { visibility: uploadLabels.visibility }
-        : { suggestedCategory: hintCategory, suggestedYear: hintYear };
+        : {};
     const failures: string[] = [];
     for (const [index, file] of files.entries()) {
       setProgress(`Uploading ${index + 1} of ${files.length}: ${file.name}`);
@@ -248,47 +251,24 @@ export function DocumentsPanel({
     }
   }
 
-  const columns = mode === "admin" ? 5 : 4;
+  const columns = mode === "admin" ? 5 : 3;
 
   return (
     <div>
       <div className={styles.uploadBox}>
-        {mode === "client" ? (
-          <div className={styles.uploadHints}>
-            <label className={styles.field}>
-              <span>What is it? (optional)</span>
-              <select value={hintCategory} onChange={(e) => setHintCategory(e.target.value)}>
-                <option value="">Not sure</option>
-                {DOCUMENT_CATEGORY_GROUPS.map((group) => (
-                  <optgroup key={group.label} label={group.label}>
-                    {group.values.map((value) => (
-                      <option key={value} value={value}>
-                        {DOCUMENT_CATEGORY_LABELS[value]}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span>Year (optional)</span>
-              <select value={hintYear} onChange={(e) => setHintYear(e.target.value)}>
-                <option value="">Not sure</option>
-                {yearOptions().slice(1, 9).map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        ) : (
+        {mode === "admin" && (
           <DocumentLabelFields
             values={uploadLabels}
             onChange={setUploadLabels}
             options={options}
             categoryOptional
           />
+        )}
+        {mode === "client" && (
+          <p className={styles.muted}>
+            Send EzPath statements, slips, receipts or anything we asked for. We’ll take care of
+            organizing them.
+          </p>
         )}
         <input ref={fileInput} type="file" multiple accept={UPLOAD_ACCEPT} hidden onChange={handleFiles} />
         <div className={styles.uploadAction}>
@@ -311,7 +291,7 @@ export function DocumentsPanel({
       {notice && <p className={styles.success} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
 
-      {(!companyId || showExport) && (
+      {mode === "admin" && (!companyId || showExport) && (
         <div className={styles.libraryToolbar}>
           {!companyId && (
             <label className={styles.inlineField}>
@@ -380,7 +360,12 @@ export function DocumentsPanel({
                         ? DOCUMENT_CATEGORY_LABELS[document.suggestedCategory]
                         : null;
                     const period =
-                      formatPeriod(document.periodYear, document.periodMonth, document.periodQuarter) ||
+                      formatPeriod(
+                        document.periodYear,
+                        document.periodMonth,
+                        document.periodQuarter,
+                        document.company?.fiscalYearEndMonth,
+                      ) ||
                       (document.state === "TO_REVIEW" && document.suggestedYear
                         ? String(document.suggestedYear)
                         : "");
@@ -395,16 +380,16 @@ export function DocumentsPanel({
                             <div className={styles.subtle}>
                               {dateFormat.format(new Date(document.createdAt))} ·{" "}
                               {formatBytes(document.sizeBytes)}
-                              {!companyId && document.state === "FILED" && ` · ${belongsToLabel(document)}`}
+                              {mode === "admin" &&
+                                !companyId &&
+                                document.state === "FILED" &&
+                                ` · ${belongsToLabel(document)}`}
                             </div>
-                            {hintCategoryLabel && (
-                              <div className={styles.subtle}>
-                                {mode === "client" ? "You said: " : "Client says: "}
-                                {hintCategoryLabel}
-                              </div>
+                            {mode === "admin" && hintCategoryLabel && (
+                              <div className={styles.subtle}>Client says: {hintCategoryLabel}</div>
                             )}
                           </td>
-                          <td className={styles.subtle}>{period || "—"}</td>
+                          {mode === "admin" && <td className={styles.subtle}>{period || "—"}</td>}
                           <td>
                             <span className={`${styles.badge} ${badge.tone}`}>{badge.label}</span>
                             {mode === "admin" && document.visibility === "INTERNAL" && (

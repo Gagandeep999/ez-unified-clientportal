@@ -413,3 +413,10 @@ function listDocumentsForExport(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.listDocumentsForExport = listDocumentsForExport;
 
+function replaceWorkspaceContact(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('ReplaceWorkspaceContact', inputVars, inputOpts);
+}
+exports.replaceWorkspaceContact = replaceWorkspaceContact;
+

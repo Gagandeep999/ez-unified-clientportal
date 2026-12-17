@@ -95,6 +95,7 @@ export interface AdminGetWorkspaceDetailData {
       name: string;
       corporationNumber?: string | null;
       status: string;
+      fiscalYearEndMonth: number;
       industry?: string | null;
       contactEmail?: string | null;
       contactPhone?: string | null;
@@ -191,6 +192,7 @@ export interface AdminListWorkspaceDocumentsData {
     company?: {
       id: UUIDString;
       name: string;
+      fiscalYearEndMonth: number;
     } & Company_Key;
     uploadedBy: {
       id: string;
@@ -301,6 +303,7 @@ export interface ClientGetWorkspaceDetailData {
       name: string;
       corporationNumber?: string | null;
       status: string;
+      fiscalYearEndMonth: number;
       industry?: string | null;
       contactEmail?: string | null;
       contactPhone?: string | null;
@@ -346,6 +349,7 @@ export interface ClientListWorkspaceDocumentsData {
     company?: {
       id: UUIDString;
       name: string;
+      fiscalYearEndMonth: number;
     } & Company_Key;
     uploadedBy: {
       id: string;
@@ -414,7 +418,6 @@ export interface CreateClientUserProfileVariables {
 export interface CreateClientWorkspaceData {
   workspace_insert: Workspace_Key;
   workspaceMembership_insert: WorkspaceMembership_Key;
-  workspaceInvitation_insert: WorkspaceInvitation_Key;
   auditEvent_insert: AuditEvent_Key;
 }
 
@@ -429,9 +432,6 @@ export interface CreateClientWorkspaceVariables {
   userId: string;
   role: WorkspaceRole;
   adminId: string;
-  invitationId: UUIDString;
-  inviteEmail: string;
-  expiresAt: TimestampString;
 }
 
 export interface CreateCompanyData {
@@ -446,6 +446,7 @@ export interface CreateCompanyVariables {
   name: string;
   corporationNumber?: string | null;
   status: string;
+  fiscalYearEndMonth: number;
   industry?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
@@ -872,6 +873,7 @@ export interface ListDocumentsForExportData {
     company?: {
       id: UUIDString;
       name: string;
+      fiscalYearEndMonth: number;
     } & Company_Key;
   } & WorkspaceDocument_Key)[];
 }
@@ -936,6 +938,25 @@ export interface ReissueWorkspaceInvitationVariables {
   invitationId: UUIDString;
   invitationEntityId: string;
   expiresAt: TimestampString;
+}
+
+export interface ReplaceWorkspaceContactData {
+  workspaceInvitation_updateMany: number;
+  workspaceMembership_update?: WorkspaceMembership_Key | null;
+  workspaceMembership_upsert: WorkspaceMembership_Key;
+  workspace_update?: Workspace_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface ReplaceWorkspaceContactVariables {
+  workspaceId: UUIDString;
+  workspaceEntityId: string;
+  oldEmail: string;
+  oldUserId: string;
+  newEmail: string;
+  newUserId: string;
+  role: WorkspaceRole;
+  adminId: string;
 }
 
 export interface ReplaceWorkspaceInvitationData {
@@ -1016,6 +1037,7 @@ export interface UpdateCompanyVariables {
   name: string;
   corporationNumber?: string | null;
   status: string;
+  fiscalYearEndMonth: number;
   industry?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
@@ -1351,4 +1373,9 @@ export function insertFiledWorkspaceDocument(vars: InsertFiledWorkspaceDocumentV
 export function listDocumentsForExport(dc: DataConnect, vars: ListDocumentsForExportVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListDocumentsForExportData>>;
 /** Generated Node Admin SDK operation action function for the 'ListDocumentsForExport' Query. Allow users to pass in custom DataConnect instances. */
 export function listDocumentsForExport(vars: ListDocumentsForExportVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListDocumentsForExportData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ReplaceWorkspaceContact' Mutation. Allow users to execute without passing in DataConnect. */
+export function replaceWorkspaceContact(dc: DataConnect, vars: ReplaceWorkspaceContactVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceContactData>>;
+/** Generated Node Admin SDK operation action function for the 'ReplaceWorkspaceContact' Mutation. Allow users to pass in custom DataConnect instances. */
+export function replaceWorkspaceContact(vars: ReplaceWorkspaceContactVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceContactData>>;
 

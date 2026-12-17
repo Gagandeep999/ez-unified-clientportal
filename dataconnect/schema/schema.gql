@@ -145,6 +145,8 @@ type Company @table {
   name: String!
   corporationNumber: String
   status: String! @default(value: "ACTIVE")
+  # Month (1-12) the fiscal year ends in; quarters and fiscal years follow it.
+  fiscalYearEndMonth: Int! @default(value: 12)
   industry: String
   contactEmail: String
   contactPhone: String

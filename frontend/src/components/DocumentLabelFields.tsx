@@ -6,9 +6,10 @@ import {
   MONTH_OPTIONS,
   yearOptions,
 } from "./documentCategories";
+import { describeRange, fiscalQuarterRange, isCalendarYearEnd } from "@/lib/fiscal";
 import styles from "./portal.module.css";
 
-export type LabelOption = { id: string; label: string };
+export type LabelOption = { id: string; label: string; fiscalYearEndMonth?: number | null };
 export type LabelOptions = { people: LabelOption[]; companies: LabelOption[] };
 
 export type LabelValues = {
@@ -56,6 +57,12 @@ export function DocumentLabelFields({
   categoryOptional?: boolean;
 }) {
   const set = (patch: Partial<LabelValues>) => onChange({ ...values, ...patch });
+  // Years and quarters follow the selected company's fiscal year.
+  const company = values.belongsTo.startsWith("company:")
+    ? options.companies.find((option) => option.id === values.belongsTo.slice("company:".length))
+    : undefined;
+  const yearEndMonth = company?.fiscalYearEndMonth ?? 12;
+  const fiscal = !isCalendarYearEnd(yearEndMonth) && values.periodKind !== "month";
   // Show the personal categories first when filing under a person.
   const groups = values.belongsTo.startsWith("person:")
     ? [
@@ -112,15 +119,23 @@ export function DocumentLabelFields({
       </label>
 
       <label className={styles.field}>
-        <span>Year</span>
+        <span>{fiscal ? "Fiscal year" : "Year"}</span>
         <select value={values.periodYear} onChange={(e) => set({ periodYear: e.target.value })}>
           <option value="">No year</option>
           {yearOptions().map((year) => (
             <option key={year} value={year}>
-              {year}
+              {fiscal ? `FY${year}` : year}
             </option>
           ))}
         </select>
+        {fiscal && values.periodYear && (
+          <small className={styles.subtle}>
+            {describeRange({
+              start: fiscalQuarterRange(Number(values.periodYear), 1, yearEndMonth).start,
+              end: fiscalQuarterRange(Number(values.periodYear), 4, yearEndMonth).end,
+            })}
+          </small>
+        )}
       </label>
 
       <label className={styles.field}>
@@ -158,7 +173,7 @@ export function DocumentLabelFields({
               <option value="">Quarter…</option>
               {["1", "2", "3", "4"].map((quarter) => (
                 <option key={quarter} value={quarter}>
-                  Q{quarter}
+                  Q{quarter} ({describeRange(fiscalQuarterRange(Number(values.periodYear), Number(quarter), yearEndMonth))})
                 </option>
               ))}
             </select>

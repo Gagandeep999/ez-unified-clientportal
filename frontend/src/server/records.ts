@@ -50,6 +50,15 @@ export function parsePerson(body: Record<string, unknown>) {
 
 export const COMPANY_STATUSES = ["ACTIVE", "FORMER"] as const;
 
+function fiscalYearEndMonth(value: unknown) {
+  if (value === undefined || value === null || value === "") return 12;
+  const month = Number(value);
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    throw new ApiError(400, "invalid_field", "Choose the month the fiscal year ends.");
+  }
+  return month;
+}
+
 export function parseCompany(body: Record<string, unknown>) {
   const status = String(body.status ?? "ACTIVE");
   if (!(COMPANY_STATUSES as readonly string[]).includes(status)) {
@@ -59,6 +68,7 @@ export function parseCompany(body: Record<string, unknown>) {
     name: requiredString(body.name, "Company name", 200),
     corporationNumber: optionalString(body.corporationNumber, "Corporation number", 50),
     status,
+    fiscalYearEndMonth: fiscalYearEndMonth(body.fiscalYearEndMonth),
     industry: optionalString(body.industry, "Industry", 120),
     contactEmail: optionalEmail(body.contactEmail, "Email"),
     contactPhone: optionalString(body.contactPhone, "Phone", 40),

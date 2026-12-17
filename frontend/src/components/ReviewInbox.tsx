@@ -25,7 +25,7 @@ type InboxDocument = {
 type WorkspaceOptionsResponse = {
   workspace: {
     people_on_workspace: { id: string; firstName: string; lastName: string; preferredName: string | null }[];
-    companies_on_workspace: { id: string; name: string }[];
+    companies_on_workspace: { id: string; name: string; fiscalYearEndMonth: number }[];
   };
 };
 
@@ -70,6 +70,7 @@ export function ReviewInbox() {
             companies: result.workspace.companies_on_workspace.map((company) => ({
               id: company.id,
               label: company.name,
+              fiscalYearEndMonth: company.fiscalYearEndMonth,
             })),
           },
         }));

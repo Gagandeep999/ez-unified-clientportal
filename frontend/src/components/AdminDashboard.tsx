@@ -51,7 +51,8 @@ function accessState(workspace: WorkspaceRow): AccessState {
   }
   const latest = workspace.workspaceInvitations_on_workspace[0];
   if (!latest) {
-    return { kind: "none", email: workspace.contactEmail };
+    const contact = workspace.workspaceMemberships_on_workspace.find((m) => !m.acceptedAt);
+    return { kind: "none", email: contact?.user.email ?? workspace.contactEmail };
   }
   if (latest.status === "PENDING") {
     return new Date(latest.expiresAt).getTime() > Date.now()
@@ -76,7 +77,7 @@ function AccessBadge({ state }: { state: AccessState }) {
     case "invited":
       return (
         <span className={`${styles.badge} ${styles.badgeInfo}`}>
-          Invited · expires {dateFormat.format(new Date(state.expiresAt))}
+          Pending · expires {dateFormat.format(new Date(state.expiresAt))}
         </span>
       );
     case "expired":
@@ -113,6 +114,7 @@ export function AdminDashboard({ email }: { email: string }) {
   const [reviewing, setReviewing] = useState(false);
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [confirmInviteId, setConfirmInviteId] = useState<string | null>(null);
   const [confirmDeactivateId, setConfirmDeactivateId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{
     workspace: WorkspaceRow;
@@ -121,6 +123,7 @@ export function AdminDashboard({ email }: { email: string }) {
   } | null>(null);
   const [changeEmail, setChangeEmail] = useState<{
     workspace: WorkspaceRow;
+    sendInvite: boolean;
     oldEmail: string;
     newEmail: string;
     confirmEmail: string;
@@ -185,27 +188,16 @@ export function AdminDashboard({ email }: { email: string }) {
     const code = form.workspaceCode;
     setBusy(true);
     try {
-      const created = await portalApi<{
-        invitationId: string;
-        inviteEmail: string;
-        personCreated: boolean;
-      }>(
+      const created = await portalApi<{ inviteEmail: string; personCreated: boolean }>(
         "/api/admin/workspaces",
         { method: "POST", body: { ...form, workspaceCode: code } },
       );
-      try {
-        await sendInvitationEmail(created.inviteEmail, created.invitationId);
-        setNotice(
-          `${form.name} was created and an invitation was emailed to ${created.inviteEmail}.` +
-            (form.personalTaxes && !created.personCreated
-              ? " The personal tax filer couldn’t be added; add them on the client page."
-              : ""),
-        );
-      } catch {
-        setNotice(
-          `${form.name} was created, but the invitation email couldn’t be sent. Use “Resend invite”.`,
-        );
-      }
+      setNotice(
+        `${form.name} was created. Nothing has been sent yet — use “Invite” when their workspace is ready.` +
+          (form.personalTaxes && !created.personCreated
+            ? " The personal tax filer couldn’t be added; add them on the client page."
+            : ""),
+      );
       setForm(emptyForm);
       setCodeEdited(false);
       setReviewing(false);
@@ -222,7 +214,7 @@ export function AdminDashboard({ email }: { email: string }) {
     }
   }
 
-  async function handleResend(workspace: WorkspaceRow, inviteEmail: string) {
+  async function handleResend(workspace: WorkspaceRow, inviteEmail: string, firstInvite = false) {
     setNotice("");
     setLoadError("");
     setRowBusyId(workspace.id);
@@ -232,7 +224,12 @@ export function AdminDashboard({ email }: { email: string }) {
         { method: "POST", body: { email: inviteEmail } },
       );
       await sendInvitationEmail(result.inviteEmail, result.invitationId);
-      setNotice(`A new invitation was emailed to ${result.inviteEmail}.`);
+      setNotice(
+        firstInvite
+          ? `An invitation was emailed to ${result.inviteEmail}. It’s valid for 7 days.`
+          : `A new invitation was emailed to ${result.inviteEmail}.`,
+      );
+      setConfirmInviteId(null);
       await load();
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Couldn’t resend the invitation.");
@@ -331,19 +328,29 @@ export function AdminDashboard({ email }: { email: string }) {
     setLoadError("");
     setRowBusyId(changeEmail.workspace.id);
     try {
-      const result = await portalApi<{ invitationId: string; inviteEmail: string }>(
+      const result = await portalApi<{ invitationId?: string; inviteEmail: string; invited: boolean }>(
         `/api/admin/workspaces/${changeEmail.workspace.id}/invitations`,
-        { method: "PUT", body: { oldEmail: changeEmail.oldEmail, newEmail } },
+        {
+          method: "PUT",
+          body: { oldEmail: changeEmail.oldEmail, newEmail, sendInvite: changeEmail.sendInvite },
+        },
       );
-      try {
-        await sendInvitationEmail(result.inviteEmail, result.invitationId);
+      const invitationId = result.invited ? result.invitationId : undefined;
+      if (!invitationId) {
         setNotice(
-          `${changeEmail.workspace.name} now uses ${result.inviteEmail}. A new invitation was emailed; the old one no longer works.`,
+          `${changeEmail.workspace.name}’s contact email is now ${result.inviteEmail}. Nothing was sent.`,
         );
-      } catch {
-        setNotice(
-          `The email was changed to ${result.inviteEmail}, but the invitation email couldn’t be sent. Use “Resend invite”.`,
-        );
+      } else {
+        try {
+          await sendInvitationEmail(result.inviteEmail, invitationId);
+          setNotice(
+            `${changeEmail.workspace.name} now uses ${result.inviteEmail}. A new invitation was emailed; any earlier one no longer works.`,
+          );
+        } catch {
+          setNotice(
+            `The email was changed to ${result.inviteEmail}, but the invitation email couldn’t be sent. Use “Resend invite”.`,
+          );
+        }
       }
       setChangeEmail(null);
       await load();
@@ -402,10 +409,10 @@ export function AdminDashboard({ email }: { email: string }) {
 
       {showForm && reviewing && (
         <div className={styles.card}>
-          <h2>Check the details before sending</h2>
+          <h2>Check the details</h2>
           <p className={styles.muted}>
-            The one-time setup link goes only to this address. If it’s mistyped, the
-            client won’t receive it, or someone else could.
+            Creating the client doesn’t send anything. You’ll invite this address later from
+            the Clients list, so make sure it’s right.
           </p>
           <p className={styles.reviewEmail}>{form.contactEmail}</p>
           <dl className={styles.reviewList}>
@@ -433,7 +440,7 @@ export function AdminDashboard({ email }: { email: string }) {
           )}
           <div className={styles.actions}>
             <button className={styles.primaryButton} type="button" disabled={busy} onClick={handleCreate}>
-              {busy ? "Creating…" : `Send invite to ${form.contactEmail}`}
+              {busy ? "Creating…" : "Create client"}
             </button>
             <button
               className={styles.secondaryButton}
@@ -628,11 +635,23 @@ export function AdminDashboard({ email }: { email: string }) {
 
       {changeEmail && (
         <form className={styles.card} onSubmit={handleChangeEmail}>
-          <h2>Change invitation email — {changeEmail.workspace.name}</h2>
+          <h2>
+            {changeEmail.sendInvite ? "Change invitation email" : "Change contact email"} —{" "}
+            {changeEmail.workspace.name}
+          </h2>
           <p className={styles.muted}>
-            The invitation sent to <strong>{changeEmail.oldEmail}</strong> will stop working,
-            that address loses access to this client, and a new invitation is sent to the
-            address below.
+            {changeEmail.sendInvite ? (
+              <>
+                Any invitation sent to <strong>{changeEmail.oldEmail}</strong> stops working, that
+                address loses access to this client, and a new invitation is sent to the address
+                below.
+              </>
+            ) : (
+              <>
+                Replaces <strong>{changeEmail.oldEmail}</strong> as this client’s contact. Nothing is
+                sent; use “Invite” when you’re ready.
+              </>
+            )}
           </p>
           <div className={styles.formGrid}>
             <label className={styles.field}>
@@ -666,7 +685,7 @@ export function AdminDashboard({ email }: { email: string }) {
           )}
           <div className={styles.actions}>
             <button className={styles.primaryButton} type="submit" disabled={rowBusyId !== null}>
-              {rowBusyId ? "Sending…" : "Save and send new invite"}
+              {rowBusyId ? "Saving…" : changeEmail.sendInvite ? "Save and send invite" : "Save email"}
             </button>
             <button
               className={styles.secondaryButton}
@@ -795,8 +814,44 @@ export function AdminDashboard({ email }: { email: string }) {
                               Keep
                             </button>
                           </div>
+                        ) : state.kind === "none" && state.email && confirmInviteId === workspace.id ? (
+                          <div className={styles.confirmBox}>
+                            <span>
+                              Send the invitation to <strong>{state.email}</strong>?
+                            </span>
+                            <button
+                              className={styles.linkButton}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() => handleResend(workspace, state.email as string, true)}
+                            >
+                              {rowBusyId === workspace.id ? "Sending…" : "Send invite"}
+                            </button>
+                            <button
+                              className={styles.linkButton}
+                              type="button"
+                              disabled={rowBusyId !== null}
+                              onClick={() => setConfirmInviteId(null)}
+                            >
+                              Not yet
+                            </button>
+                          </div>
                         ) : (
                           <div className={styles.rowButtons}>
+                            {state.kind === "none" && state.email && (
+                              <button
+                                className={styles.linkButton}
+                                type="button"
+                                disabled={rowBusyId !== null}
+                                onClick={() => {
+                                  setNotice("");
+                                  setConfirmCancelId(null);
+                                  setConfirmInviteId(workspace.id);
+                                }}
+                              >
+                                <strong>Invite</strong>
+                              </button>
+                            )}
                             {(state.kind === "invited" || state.kind === "expired") && (
                               <button
                                 className={styles.linkButton}
@@ -818,6 +873,7 @@ export function AdminDashboard({ email }: { email: string }) {
                                   setDeleting(null);
                                   setChangeEmail({
                                     workspace,
+                                    sendInvite: state.kind !== "none",
                                     oldEmail: state.email as string,
                                     newEmail: "",
                                     confirmEmail: "",

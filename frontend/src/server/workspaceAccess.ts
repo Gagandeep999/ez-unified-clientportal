@@ -7,7 +7,8 @@ import { ApiError, isUuid } from "./http";
 
 /**
  * Verifies the caller and that they may access this workspace: an active
- * platform admin, or a user with an active profile and active membership.
+ * platform admin, or a user with an active profile and an active, accepted
+ * membership.
  * Unknown and forbidden workspaces get the same 404.
  */
 export async function requireWorkspaceAccess(request: Request, workspaceId: string) {
@@ -26,7 +27,8 @@ export async function requireWorkspaceAccess(request: Request, workspaceId: stri
       workspaceId,
       userId: caller.uid,
     });
-    if (!data.workspaceMembership?.isActive) {
+    // Clients get access only after accepting an invitation.
+    if (!data.workspaceMembership?.isActive || !data.workspaceMembership.acceptedAt) {
       throw new ApiError(404, "not_found", "Workspace not found.");
     }
   }

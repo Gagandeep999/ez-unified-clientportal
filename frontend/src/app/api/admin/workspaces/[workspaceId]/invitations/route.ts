@@ -5,6 +5,7 @@ import {
   getUserProfileByEmailForServer,
   getWorkspaceForServer,
   reissueWorkspaceInvitation,
+  replaceWorkspaceContact,
   replaceWorkspaceInvitation,
 } from "@dataconnect/admin-generated";
 import { requirePlatformAdmin } from "@/server/auth";
@@ -68,7 +69,7 @@ async function loadPendingInvitee(workspaceId: string, email: string, requireAct
   return { dataConnect, profile, role };
 }
 
-/** Resend: revokes the pending invitation and issues a fresh one. */
+/** Invite / resend: revokes any pending invitation and issues a fresh one. */
 export async function POST(request: Request, { params }: RouteContext) {
   try {
     const admin = await requirePlatformAdmin(request);
@@ -95,7 +96,10 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
 }
 
-/** Change email: replaces a not-yet-accepted invitee with a corrected address. */
+/**
+ * Change email: replaces a not-yet-accepted contact with a corrected address.
+ * With sendInvite=false (client not invited yet) no invitation is issued.
+ */
 export async function PUT(request: Request, { params }: RouteContext) {
   try {
     const admin = await requirePlatformAdmin(request);
@@ -111,6 +115,21 @@ export async function PUT(request: Request, { params }: RouteContext) {
     );
 
     const newUserId = await provisionClientAccount(newEmail, contactName);
+
+    if (body.sendInvite === false) {
+      await replaceWorkspaceContact(dataConnect, {
+        workspaceId,
+        workspaceEntityId: workspaceId,
+        oldEmail,
+        oldUserId: oldProfile.id,
+        newEmail,
+        newUserId,
+        role,
+        adminId: admin.uid,
+      });
+      return Response.json({ inviteEmail: newEmail, invited: false });
+    }
+
     const invitationId = randomUUID();
     await replaceWorkspaceInvitation(dataConnect, {
       workspaceId,
@@ -125,7 +144,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
       expiresAt: invitationExpiry(),
     });
 
-    return Response.json({ invitationId, inviteEmail: newEmail }, { status: 201 });
+    return Response.json({ invitationId, inviteEmail: newEmail, invited: true }, { status: 201 });
   } catch (error) {
     return jsonError(error);
   }

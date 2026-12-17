@@ -1,5 +1,7 @@
 import "server-only";
 
+import { quarterFolder } from "@/lib/fiscal";
+
 // Folder names follow EzPath's existing Sage client folders, e.g.
 // 14268644CanadaInc/Documents/BankStatements/2026/03-Mar/statement.pdf
 
@@ -35,10 +37,11 @@ function periodFolders(
   year: number | null | undefined,
   month: number | null | undefined,
   quarter: number | null | undefined,
+  yearEndMonth?: number | null,
 ) {
   if (!year) return ["NoYear"];
   if (month) return [String(year), `${String(month).padStart(2, "0")}-${MONTHS[month - 1]}`];
-  if (quarter) return [String(year), `Q${quarter}`];
+  if (quarter) return [String(year), quarterFolder(year, quarter, yearEndMonth)];
   return [String(year)];
 }
 
@@ -50,7 +53,7 @@ export type ExportDocument = {
   periodMonth?: number | null;
   periodQuarter?: number | null;
   person?: { firstName: string; lastName: string; preferredName?: string | null } | null;
-  company?: { name: string } | null;
+  company?: { name: string; fiscalYearEndMonth?: number | null } | null;
 };
 
 /** Path inside the ZIP for one document. */
@@ -59,7 +62,12 @@ export function exportPath(document: ExportDocument, workspaceCode: string) {
     return ["_ToReview", document.displayFilename];
   }
   const category = COMPANY_FOLDERS[document.category] ?? "Other";
-  const period = periodFolders(document.periodYear, document.periodMonth, document.periodQuarter);
+  const period = periodFolders(
+    document.periodYear,
+    document.periodMonth,
+    document.periodQuarter,
+    document.company?.fiscalYearEndMonth,
+  );
 
   if (document.company) {
     return [folderName(document.company.name), "Documents", category, ...period, document.displayFilename];

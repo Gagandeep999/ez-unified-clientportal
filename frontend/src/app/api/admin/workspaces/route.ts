@@ -18,7 +18,7 @@ import {
   requiredEmail,
   requiredString,
 } from "@/server/http";
-import { invitationExpiry, parseInvitableRole } from "@/server/invitations";
+import { parseInvitableRole } from "@/server/invitations";
 
 const WORKSPACE_CODE_PATTERN = /^[A-Z0-9]{3}$/;
 
@@ -34,9 +34,9 @@ export async function GET(request: Request) {
 }
 
 /**
- * Creates a client workspace, provisions (or reuses) the client's Firebase
- * account and CLIENT profile, and issues a pending invitation. The admin's
- * browser then asks Firebase to email the one-time sign-in link.
+ * Creates a client workspace and provisions (or reuses) the contact's
+ * Firebase account and CLIENT profile, without inviting them. Staff send the
+ * invitation later from the Clients page when the workspace is ready.
  */
 export async function POST(request: Request) {
   try {
@@ -77,7 +77,6 @@ export async function POST(request: Request) {
     const userId = await provisionClientAccount(inviteEmail, contactName);
 
     const workspaceId = randomUUID();
-    const invitationId = randomUUID();
     try {
       await createClientWorkspace(dataConnect, {
         workspaceId,
@@ -90,9 +89,6 @@ export async function POST(request: Request) {
         userId,
         role,
         adminId: admin.uid,
-        invitationId,
-        inviteEmail,
-        expiresAt: invitationExpiry(),
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -127,7 +123,7 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      { workspaceId, invitationId, inviteEmail, personCreated },
+      { workspaceId, inviteEmail, personCreated },
       { status: 201 },
     );
   } catch (error) {

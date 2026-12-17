@@ -198,7 +198,12 @@ routes, and feature UI are still to be implemented.
     progress on periodic work is tracked by filing records.
 
   Clients upload into their own workspace (state `TO_REVIEW`, visibility
-  `CLIENT_VISIBLE`) and may optionally suggest a category and year. Staff see
+  `CLIENT_VISIBLE`) with no classification questions; labelling is done only
+  by EzPath. Clients see a simple list of "From EzPath" and "Your uploads"
+  with statuses (Sent, Filed by EzPath, From EzPath). For companies whose
+  fiscal year does not end in December, years and quarters follow the
+  company's fiscal year-end month (a fiscal year is named by the year it
+  ends in); months are always calendar months. Staff see
   one cross-client "To review" inbox and file documents by setting labels in
   place, without downloading and re-uploading. ZIP export rebuilds EzPath's
   local folder layout, e.g.

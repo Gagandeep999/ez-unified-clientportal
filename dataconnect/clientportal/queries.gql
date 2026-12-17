@@ -19,6 +19,8 @@ query ListMyWorkspaces @auth(level: USER_EMAIL_VERIFIED) {
     where: {
       userId: { eq_expr: "auth.uid" }
       isActive: { eq: true }
+      # Only after the client accepted an invitation (not merely created).
+      acceptedAt: { isNull: false }
       user: { isActive: { eq: true } }
     }
   ) {

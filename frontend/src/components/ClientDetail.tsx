@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
+import { MONTH_LONG } from "@/lib/fiscal";
 import {
   AUTHORIZATION_AUTHORITIES,
   AUTHORIZATION_TYPES,
@@ -42,6 +43,7 @@ type Company = {
   name: string;
   corporationNumber: string | null;
   status: string;
+  fiscalYearEndMonth: number;
   industry: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -110,6 +112,13 @@ const companyFields: FieldDef[] = [
     label: "Status",
     type: "select",
     options: Object.entries(COMPANY_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+  },
+  {
+    name: "fiscalYearEndMonth",
+    label: "Fiscal year end",
+    type: "select",
+    options: MONTH_LONG.map((month, index) => ({ value: String(index + 1), label: month })),
+    hint: "Quarters and fiscal years for this company follow this month.",
   },
   { name: "industry", label: "Industry", maxLength: 120 },
   { name: "contactEmail", label: "Email", type: "email", maxLength: 254 },
@@ -327,7 +336,11 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const primaryLabel = contactName || workspace.name;
   const documentOptions = {
     people: people.map((person) => ({ id: person.id, label: personName(person) })),
-    companies: companies.map((company) => ({ id: company.id, label: company.name })),
+    companies: companies.map((company) => ({
+      id: company.id,
+      label: company.name,
+      fiscalYearEndMonth: company.fiscalYearEndMonth,
+    })),
   };
 
   return (
@@ -503,7 +516,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <RecordForm
             title="Add company"
             fields={companyFields}
-            initial={{ status: "ACTIVE" }}
+            initial={{ status: "ACTIVE", fiscalYearEndMonth: "12" }}
             submitLabel="Add company"
             onCancel={() => setEditing(null)}
             onSubmit={(values) =>
@@ -544,6 +557,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                       name: editing.company.name,
                       corporationNumber: text(editing.company.corporationNumber),
                       status: editing.company.status,
+                      fiscalYearEndMonth: String(editing.company.fiscalYearEndMonth ?? 12),
                       industry: text(editing.company.industry),
                       contactEmail: text(editing.company.contactEmail),
                       contactPhone: text(editing.company.contactPhone),
@@ -564,6 +578,8 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                       <dd className={styles.mono}>{company.corporationNumber ?? "—"}</dd>
                       <dt>Status</dt>
                       <dd>{COMPANY_STATUS_LABELS[company.status] ?? company.status}</dd>
+                      <dt>Fiscal year end</dt>
+                      <dd>{MONTH_LONG[(company.fiscalYearEndMonth ?? 12) - 1]}</dd>
                       <dt>Industry</dt>
                       <dd>{company.industry ?? "—"}</dd>
                       <dt>Email</dt>
