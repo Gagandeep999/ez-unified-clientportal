@@ -92,8 +92,14 @@ routes, and feature UI are still to be implemented.
   are never selected by client or manager operations. A workspace can contain
   several people (household: spouse, dependants), each with their own
   documents and, later, personal filing records.
-- **`Company`:** workspace, legal name, corporation number, status, industry,
-  contact email/phone, address, and timestamps. Companies cannot be transferred
+- **`Company` (shown as "Business"):** workspace, legal name, business type
+  (`CORPORATION`, `SOLE_PROPRIETORSHIP`, `PARTNERSHIP`, `RENTAL_PROPERTY`),
+  optional owner (a `Person` of the same workspace, e.g. a self-employed
+  driver or rental owner), corporation number (corporations), status, fiscal
+  year-end month, local folder name (EzPath's folder on its computer, used by
+  the folder view and ZIP), industry, contact email/phone, address, and
+  timestamps. Every business type has the same sections and document
+  folders; new situations are new business types, not new features. Companies cannot be transferred
   between workspaces.
 - **`CompanyRegistration`:** company, authority, registry type, jurisdiction,
   registration number, status, effective date, end/expiry date, source,
@@ -183,13 +189,15 @@ routes, and feature UI are still to be implemented.
     workspace, or the workspace in general.
   - **Folder (category) and folder rules:** a fixed, source-controlled list
     in `frontend/src/lib/documentFolders.ts`, named after EzPath's Sage client
-    folders. Each folder defines who it applies to (company, person, general),
-    which period it needs, and an optional detail. Company: Bank statements
-    (month + account), GST/QST filings (quarter or year + GST/QST), Source
-    deductions (quarter or year), Invoices and Sales receipts (quarter or
-    month), Financial documents and Corporate income tax (fiscal year), Annual
-    filings (year), Corporate records (type: incorporation, address change,
-    revival, e-file registration, power of attorney, other), Contracts.
+    folders. Each folder defines who it applies to (business, person,
+    general), which period it needs, and an optional detail. Business: Bank
+    and card statements (month + account), GST/QST filings (quarter or year +
+    GST/QST), Payroll and source deductions (quarter or year), Sales and
+    invoices, Expenses and receipts (quarter or month), Financial statements
+    and Income tax return (fiscal year), Annual registry filings (year),
+    Business records (type: incorporation, registration, address change,
+    revival, e-file registration, power of attorney, other), Contracts and
+    leases.
     Person: Tax slips, Receipts and deductions, Notices of assessment, Return
     and summary (year), ID and personal info. Any: Government notices (agency:
     CRA, Revenu Québec, other), Signed documents, Other. The labelling form

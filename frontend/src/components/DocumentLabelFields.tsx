@@ -15,6 +15,8 @@ export type LabelOption = {
   id: string;
   label: string;
   fiscalYearEndMonth?: number | null;
+  businessType?: string | null;
+  localFolderName?: string | null;
   firstName?: string;
   lastName?: string;
 };
@@ -140,7 +142,13 @@ export function DocumentLabelFields({
             detail: values.detail || null,
             periodYear: values.periodYear ? year : null,
             periodMonth: values.periodPart === "month" && values.periodMonth ? Number(values.periodMonth) : null,
-            company: company ? { name: company.label } : null,
+            company: company
+              ? {
+                  name: company.label,
+                  localFolderName: company.localFolderName,
+                  businessType: company.businessType,
+                }
+              : null,
             person: person
               ? { firstName: person.firstName ?? person.label, lastName: person.lastName ?? "" }
               : null,
@@ -156,7 +164,7 @@ export function DocumentLabelFields({
         <select value={values.belongsTo} onChange={(e) => changeBelongsTo(e.target.value)}>
           <option value="">General (whole client)</option>
           {options.companies.length > 0 && (
-            <optgroup label="Companies">
+            <optgroup label="Businesses">
               {options.companies.map((option) => (
                 <option key={option.id} value={`company:${option.id}`}>
                   {option.label}

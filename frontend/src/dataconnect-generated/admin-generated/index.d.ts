@@ -7,6 +7,12 @@ export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
 
+export enum BusinessType {
+  CORPORATION = "CORPORATION",
+  SOLE_PROPRIETORSHIP = "SOLE_PROPRIETORSHIP",
+  PARTNERSHIP = "PARTNERSHIP",
+  RENTAL_PROPERTY = "RENTAL_PROPERTY",
+}
 export enum DocumentCategory {
   BANK_STATEMENT = "BANK_STATEMENT",
   GST_QST_RETURN = "GST_QST_RETURN",
@@ -15,6 +21,7 @@ export enum DocumentCategory {
   FINANCIAL_STATEMENT = "FINANCIAL_STATEMENT",
   INVOICE_RECEIPT = "INVOICE_RECEIPT",
   SALES_RECEIPT = "SALES_RECEIPT",
+  EXPENSE_RECEIPT = "EXPENSE_RECEIPT",
   PAYROLL = "PAYROLL",
   LEGAL_REGISTRATION = "LEGAL_REGISTRATION",
   CONTRACT = "CONTRACT",
@@ -97,6 +104,11 @@ export interface AdminGetWorkspaceDetailData {
       corporationNumber?: string | null;
       status: string;
       fiscalYearEndMonth: number;
+      businessType: BusinessType;
+      localFolderName?: string | null;
+      owner?: {
+        id: UUIDString;
+      } & Person_Key;
       industry?: string | null;
       contactEmail?: string | null;
       contactPhone?: string | null;
@@ -195,6 +207,8 @@ export interface AdminListWorkspaceDocumentsData {
       id: UUIDString;
       name: string;
       fiscalYearEndMonth: number;
+      businessType: BusinessType;
+      localFolderName?: string | null;
     } & Company_Key;
     uploadedBy: {
       id: string;
@@ -306,6 +320,7 @@ export interface ClientGetWorkspaceDetailData {
       corporationNumber?: string | null;
       status: string;
       fiscalYearEndMonth: number;
+      businessType: BusinessType;
       industry?: string | null;
       contactEmail?: string | null;
       contactPhone?: string | null;
@@ -352,6 +367,8 @@ export interface ClientListWorkspaceDocumentsData {
       id: UUIDString;
       name: string;
       fiscalYearEndMonth: number;
+      businessType: BusinessType;
+      localFolderName?: string | null;
     } & Company_Key;
     uploadedBy: {
       id: string;
@@ -446,6 +463,9 @@ export interface CreateCompanyVariables {
   entityId: string;
   workspaceId: UUIDString;
   name: string;
+  businessType?: BusinessType;
+  ownerId?: UUIDString | null;
+  localFolderName?: string | null;
   corporationNumber?: string | null;
   status: string;
   fiscalYearEndMonth: number;
@@ -879,6 +899,8 @@ export interface ListDocumentsForExportData {
       id: UUIDString;
       name: string;
       fiscalYearEndMonth: number;
+      businessType: BusinessType;
+      localFolderName?: string | null;
     } & Company_Key;
   } & WorkspaceDocument_Key)[];
 }
@@ -1040,6 +1062,9 @@ export interface UpdateCompanyVariables {
   entityId: string;
   workspaceId: UUIDString;
   name: string;
+  businessType?: BusinessType;
+  ownerId?: UUIDString | null;
+  localFolderName?: string | null;
   corporationNumber?: string | null;
   status: string;
   fiscalYearEndMonth: number;

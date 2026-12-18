@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
+import { businessFolder } from "@/lib/documentFolders";
 import { MONTH_LONG } from "@/lib/fiscal";
 import {
   AUTHORIZATION_AUTHORITIES,
   AUTHORIZATION_TYPES,
+  BUSINESS_TYPE_LABELS,
   COMPANY_STATUS_LABELS,
   REGISTRATION_AUTHORITIES,
   REGISTRATION_TYPES,
@@ -44,6 +46,9 @@ type Company = {
   corporationNumber: string | null;
   status: string;
   fiscalYearEndMonth: number;
+  businessType: string;
+  localFolderName: string | null;
+  owner: { id: string } | null;
   industry: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -104,27 +109,56 @@ const personFields: FieldDef[] = [
   { name: "contactPhone", label: "Phone", type: "tel", maxLength: 40 },
 ];
 
-const companyFields: FieldDef[] = [
-  { name: "name", label: "Legal name", required: true, maxLength: 200 },
-  { name: "corporationNumber", label: "Corporation number", maxLength: 50 },
-  {
-    name: "status",
-    label: "Status",
-    type: "select",
-    options: Object.entries(COMPANY_STATUS_LABELS).map(([value, label]) => ({ value, label })),
-  },
-  {
-    name: "fiscalYearEndMonth",
-    label: "Fiscal year end",
-    type: "select",
-    options: MONTH_LONG.map((month, index) => ({ value: String(index + 1), label: month })),
-    hint: "Quarters and fiscal years for this company follow this month.",
-  },
-  { name: "industry", label: "Industry", maxLength: 120 },
-  { name: "contactEmail", label: "Email", type: "email", maxLength: 254 },
-  { name: "contactPhone", label: "Phone", type: "tel", maxLength: 40 },
-  { name: "address", label: "Address", type: "textarea", maxLength: 500, wide: true },
-];
+function businessFields(people: Person[]): FieldDef[] {
+  return [
+    { name: "name", label: "Name (legal name)", required: true, maxLength: 200, wide: true },
+    {
+      name: "businessType",
+      label: "Type",
+      type: "select",
+      options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+    },
+    {
+      name: "ownerId",
+      label: "Owner",
+      type: "select",
+      options: [
+        { value: "", label: "No owner on file" },
+        ...people.map((person) => ({ value: person.id, label: personName(person) })),
+      ],
+      hint: "For sole proprietorships and rentals: the filer whose personal return includes it.",
+    },
+    {
+      name: "corporationNumber",
+      label: "Corporation number",
+      maxLength: 50,
+      hint: "Corporations only.",
+    },
+    {
+      name: "status",
+      label: "Status",
+      type: "select",
+      options: Object.entries(COMPANY_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+    },
+    {
+      name: "fiscalYearEndMonth",
+      label: "Fiscal year end",
+      type: "select",
+      options: MONTH_LONG.map((month, index) => ({ value: String(index + 1), label: month })),
+      hint: "Quarters and fiscal years follow this month. Usually December except corporations.",
+    },
+    {
+      name: "localFolderName",
+      label: "Local folder name",
+      maxLength: 100,
+      hint: "Its folder on your computer, e.g. 14268644CanadaInc. Blank = the name without spaces.",
+    },
+    { name: "industry", label: "Industry", maxLength: 120 },
+    { name: "contactEmail", label: "Email", type: "email", maxLength: 254 },
+    { name: "contactPhone", label: "Phone", type: "tel", maxLength: 40 },
+    { name: "address", label: "Address", type: "textarea", maxLength: 500, wide: true },
+  ];
+}
 
 const registrationFields: FieldDef[] = [
   { name: "authority", label: "Authority", required: true, maxLength: 120, suggestions: REGISTRATION_AUTHORITIES },
@@ -345,6 +379,8 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       id: company.id,
       label: company.name,
       fiscalYearEndMonth: company.fiscalYearEndMonth,
+      businessType: company.businessType,
+      localFolderName: company.localFolderName,
     })),
   };
 
@@ -509,29 +545,35 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       <section className={styles.section} aria-labelledby="companies-heading">
         <div className={styles.sectionHeader}>
           <div>
-            <h2 id="companies-heading">Companies</h2>
-            <p className={styles.subtle}>Businesses EzPath keeps the books or filings for.</p>
+            <h2 id="companies-heading">Businesses</h2>
+            <p className={styles.subtle}>
+              Corporations, sole proprietorships (e.g. a self-employed driver), partnerships and
+              rental properties.
+            </p>
           </div>
           <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "company" })}>
-            Add company
+            Add business
           </button>
         </div>
 
         {editing?.kind === "company" && !editing.company && (
           <RecordForm
-            title="Add company"
-            fields={companyFields}
-            initial={{ status: "ACTIVE", fiscalYearEndMonth: "12" }}
-            submitLabel="Add company"
+            title="Add business"
+            fields={businessFields(people)}
+            initial={{ status: "ACTIVE", fiscalYearEndMonth: "12", businessType: "CORPORATION", ownerId: "" }}
+            submitLabel="Add business"
             onCancel={() => setEditing(null)}
             onSubmit={(values) =>
-              save(`/api/admin/workspaces/${workspace.id}/companies`, "POST", values, "Company added.")
+              save(`/api/admin/workspaces/${workspace.id}/companies`, "POST", values, "Business added.")
             }
           />
         )}
 
         {companies.length === 0 && (
-          <p className={styles.emptyText}>No companies yet. Personal-tax-only clients don’t need one.</p>
+          <p className={styles.emptyText}>
+            No businesses yet. Personal-tax-only clients without self-employment or rental income
+            don’t need one.
+          </p>
         )}
 
         {companies.map((company) => {
@@ -541,25 +583,33 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <article key={company.id} className={styles.card}>
             <div className={styles.cardHeader}>
               <h2>{company.name}</h2>
-              <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
-                {COMPANY_STATUS_LABELS[company.status] ?? company.status}
-              </span>
+              <div className={styles.rowButtons}>
+                <span className={`${styles.badge} ${styles.badgeInfo}`}>
+                  {BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}
+                </span>
+                <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
+                  {COMPANY_STATUS_LABELS[company.status] ?? company.status}
+                </span>
+              </div>
             </div>
 
             <div className={styles.accordion}>
               <CompanySection
                 sectionId={key("profile")}
                 title="Profile"
-                description="Basic company identity and contact info"
+                description="Identity, type, owner and contact info"
                 open={openSections.has(key("profile"))}
                 onToggle={() => toggleSection(key("profile"))}
               >
                 {isEditingCompany && editing.company ? (
                   <RecordForm
                     title={`Edit ${editing.company.name}`}
-                    fields={companyFields}
+                    fields={businessFields(people)}
                     initial={{
                       name: editing.company.name,
+                      businessType: editing.company.businessType ?? "CORPORATION",
+                      ownerId: editing.company.owner?.id ?? "",
+                      localFolderName: text(editing.company.localFolderName),
                       corporationNumber: text(editing.company.corporationNumber),
                       status: editing.company.status,
                       fiscalYearEndMonth: String(editing.company.fiscalYearEndMonth ?? 12),
@@ -568,10 +618,10 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                       contactPhone: text(editing.company.contactPhone),
                       address: text(editing.company.address),
                     }}
-                    submitLabel="Save company"
+                    submitLabel="Save business"
                     onCancel={() => setEditing(null)}
                     onSubmit={(values) =>
-                      save(`/api/admin/companies/${company.id}`, "PATCH", values, "Company saved.")
+                      save(`/api/admin/companies/${company.id}`, "PATCH", values, "Business saved.")
                     }
                   />
                 ) : (
@@ -579,8 +629,27 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                     <dl className={styles.detailList}>
                       <dt>Legal name</dt>
                       <dd>{company.name}</dd>
-                      <dt>Corporation number</dt>
-                      <dd className={styles.mono}>{company.corporationNumber ?? "—"}</dd>
+                      <dt>Type</dt>
+                      <dd>{BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}</dd>
+                      {company.owner && (
+                        <>
+                          <dt>Owner</dt>
+                          <dd>
+                            {(() => {
+                              const owner = people.find((person) => person.id === company.owner?.id);
+                              return owner ? personName(owner) : "—";
+                            })()}
+                          </dd>
+                        </>
+                      )}
+                      {company.businessType === "CORPORATION" && (
+                        <>
+                          <dt>Corporation number</dt>
+                          <dd className={styles.mono}>{company.corporationNumber ?? "—"}</dd>
+                        </>
+                      )}
+                      <dt>Local folder</dt>
+                      <dd className={styles.mono}>{businessFolder(company)}</dd>
                       <dt>Status</dt>
                       <dd>{COMPANY_STATUS_LABELS[company.status] ?? company.status}</dd>
                       <dt>Fiscal year end</dt>
@@ -607,7 +676,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                             startDelete({ key: `company-${company.id}`, path: `/api/admin/companies/${company.id}`, label: company.name })
                           }
                         >
-                          Delete company
+                          Delete business
                         </button>
                       </div>
                     </div>
@@ -739,7 +808,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
               <CompanySection
                 sectionId={key("authorizations")}
                 title="Authorizations"
-                description="Whether EzPath is authorized to represent the company at each agency"
+                description="Whether EzPath is authorized to represent the business at each agency"
                 open={openSections.has(key("authorizations"))}
                 onToggle={() => toggleSection(key("authorizations"))}
                 meta={<span className={styles.badge}>{company.companyAuthorizations_on_company.length}</span>}
@@ -857,7 +926,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 onToggle={() => toggleSection(key("notes"))}
                 meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
               >
-                <ComingSoon>Timestamped notes about this company will appear here.</ComingSoon>
+                <ComingSoon>Timestamped notes about this business will appear here.</ComingSoon>
               </CompanySection>
 
               <CompanySection
@@ -888,7 +957,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <div>
             <h2 id="documents-heading">Documents</h2>
             <p className={styles.subtle}>
-              Everything for this client, grouped by folder. Organize uploads into a company’s
+              Everything for this client, grouped by folder. Organize uploads into a business’s
               or person’s folder, or download a year as a ZIP in your folder layout.
             </p>
           </div>

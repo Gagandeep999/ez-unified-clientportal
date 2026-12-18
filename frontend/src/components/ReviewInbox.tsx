@@ -26,7 +26,13 @@ type InboxDocument = {
 type WorkspaceOptionsResponse = {
   workspace: {
     people_on_workspace: { id: string; firstName: string; lastName: string; preferredName: string | null }[];
-    companies_on_workspace: { id: string; name: string; fiscalYearEndMonth: number }[];
+    companies_on_workspace: {
+      id: string;
+      name: string;
+      fiscalYearEndMonth: number;
+      businessType: string;
+      localFolderName: string | null;
+    }[];
   };
 };
 
@@ -74,6 +80,8 @@ export function ReviewInbox() {
               id: company.id,
               label: company.name,
               fiscalYearEndMonth: company.fiscalYearEndMonth,
+              businessType: company.businessType,
+              localFolderName: company.localFolderName,
             })),
           },
         }));

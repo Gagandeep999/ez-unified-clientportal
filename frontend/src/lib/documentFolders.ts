@@ -34,13 +34,15 @@ export type FolderDef = {
   detail?: DetailRule;
   /** Export puts files in a year folder (and month folder for "month"). */
   yearFolder?: boolean;
+  /** Kept for documents organized earlier; not offered for new ones. */
+  legacy?: boolean;
 };
 
 export const FOLDERS: FolderDef[] = [
   // Company
   {
     category: "BANK_STATEMENT",
-    label: "Bank statements",
+    label: "Bank and card statements",
     folder: "BankStatements",
     scopes: ["company"],
     period: "month",
@@ -71,15 +73,22 @@ export const FOLDERS: FolderDef[] = [
   },
   {
     category: "PAYROLL",
-    label: "Source deductions",
+    label: "Payroll and source deductions",
     folder: "SourceDeductions",
     scopes: ["company"],
     period: "quarterOrYear",
   },
   {
     category: "INVOICE_RECEIPT",
-    label: "Invoices",
+    label: "Sales and invoices",
     folder: "Invoices",
+    scopes: ["company"],
+    period: "quarterOrMonth",
+  },
+  {
+    category: "EXPENSE_RECEIPT",
+    label: "Expenses and receipts",
+    folder: "Expenses",
     scopes: ["company"],
     period: "quarterOrMonth",
   },
@@ -89,24 +98,25 @@ export const FOLDERS: FolderDef[] = [
     folder: "SaleReceipts",
     scopes: ["company"],
     period: "quarterOrMonth",
+    legacy: true,
   },
   {
     category: "FINANCIAL_STATEMENT",
-    label: "Financial documents",
+    label: "Financial statements",
     folder: "FinancialDocuments",
     scopes: ["company"],
     period: "fiscalYear",
   },
   {
     category: "CORPORATE_TAX",
-    label: "Corporate income tax",
+    label: "Income tax return",
     folder: "CorporateIncomeTax",
     scopes: ["company"],
     period: "fiscalYear",
   },
   {
     category: "ANNUAL_RETURN",
-    label: "Annual filings",
+    label: "Annual registry filings",
     folder: "AnnualFilings",
     scopes: ["company"],
     period: "year",
@@ -114,7 +124,7 @@ export const FOLDERS: FolderDef[] = [
   },
   {
     category: "LEGAL_REGISTRATION",
-    label: "Corporate records",
+    label: "Business records",
     folder: "Misc",
     scopes: ["company"],
     period: "none",
@@ -124,6 +134,7 @@ export const FOLDERS: FolderDef[] = [
       required: true,
       options: [
         { value: "INCORPORATION", label: "Incorporation and amendments", folder: "Incorporation" },
+        { value: "REGISTRATION", label: "Business registration", folder: "Registration" },
         { value: "ADDRESS_CHANGE", label: "Address change", folder: "Address-Change" },
         { value: "REVIVAL", label: "Revival", folder: "RevivalDocuments" },
         { value: "EFILE_REGISTRATION", label: "E-file registration", folder: "EFile-Reg" },
@@ -134,7 +145,7 @@ export const FOLDERS: FolderDef[] = [
   },
   {
     category: "CONTRACT",
-    label: "Contracts",
+    label: "Contracts and leases",
     folder: "WorkContract",
     scopes: ["company"],
     period: "none",
@@ -214,7 +225,7 @@ export function scopeOf(belongsTo: string): Scope {
 }
 
 export function foldersFor(scope: Scope) {
-  return FOLDERS.filter((folder) => folder.scopes.includes(scope));
+  return FOLDERS.filter((folder) => folder.scopes.includes(scope) && !folder.legacy);
 }
 
 export function folderLabel(category: string | null | undefined) {
@@ -241,7 +252,8 @@ export function validateLabels(labels: Labels): string | null {
   const folder = FOLDER_BY_CATEGORY[labels.category];
   if (!folder) return "Choose a folder.";
   if (!folder.scopes.includes(labels.scope)) {
-    return `${folder.label} can’t be used for ${labels.scope === "general" ? "general documents" : `a ${labels.scope}`}.`;
+    const owner = { company: "a business", person: "a person", general: "general documents" }[labels.scope];
+    return `${folder.label} can’t be used for ${owner}.`;
   }
   const { periodYear: year, periodMonth: month, periodQuarter: quarter } = labels;
   if ((month || quarter) && !year) return "Choose a year.";
@@ -301,6 +313,20 @@ export function periodText(
   return fiscal && folder?.scopes.includes("company") ? `FY${year}` : String(year);
 }
 
+/** A safe local folder name as typed (letters, digits, spaces, - _ .). */
+export function localFolderName(value: string | null | undefined) {
+  const cleaned = (value ?? "")
+    .replace(/[^A-Za-z0-9 ._-]+/g, "")
+    .replace(/^[ .]+|[ .]+$/g, "")
+    .slice(0, 100);
+  return cleaned || null;
+}
+
+/** Root folder for a business: its local folder name, else the name without spaces. */
+export function businessFolder(company: { name: string; localFolderName?: string | null }) {
+  return localFolderName(company.localFolderName) ?? folderName(company.name);
+}
+
 /** Letters and digits only, like the existing folder names. */
 export function folderName(value: string) {
   const cleaned = value
@@ -318,7 +344,7 @@ export type PathDocument = {
   periodYear?: number | null;
   periodMonth?: number | null;
   person?: { firstName: string; lastName: string } | null;
-  company?: { name: string } | null;
+  company?: { name: string; localFolderName?: string | null; businessType?: string | null } | null;
 };
 
 /**
@@ -333,10 +359,17 @@ export function documentPath(document: PathDocument, workspaceCode: string): str
   const folder = FOLDER_BY_CATEGORY[document.category];
   const sub = folder?.detail?.options?.find((option) => option.value === document.detail)?.folder;
   // Corporate records go straight into their own folder (Address-Change, ...).
+  // Income tax returns: CorporateIncomeTax for corporations, IncomeTax otherwise.
+  const folderNameForType =
+    document.category === "CORPORATE_TAX" &&
+    document.company?.businessType &&
+    document.company.businessType !== "CORPORATION"
+      ? "IncomeTax"
+      : folder?.folder ?? "Misc";
   const base =
     document.category === "LEGAL_REGISTRATION"
       ? [sub ?? "Misc"]
-      : [folder?.folder ?? "Misc", ...(sub ? [sub] : [])];
+      : [folderNameForType, ...(sub ? [sub] : [])];
   const year = document.periodYear ? String(document.periodYear) : null;
   const month = document.periodMonth
     ? `${String(document.periodMonth).padStart(2, "0")}-${MONTH_SHORT[document.periodMonth - 1]}`
@@ -345,7 +378,7 @@ export function documentPath(document: PathDocument, workspaceCode: string): str
   if (document.company) {
     const period =
       folder?.yearFolder && year ? [year, ...(folder.period === "month" && month ? [month] : [])] : [];
-    return [folderName(document.company.name), "Documents", ...base, ...period, document.displayFilename];
+    return [businessFolder(document.company), "Documents", ...base, ...period, document.displayFilename];
   }
   if (document.person) {
     const person = folderName(`${document.person.firstName}${document.person.lastName}`);

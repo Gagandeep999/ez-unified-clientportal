@@ -42,3 +42,10 @@ export function personName(person: { firstName: string; lastName: string; prefer
   const first = person.preferredName?.trim() || person.firstName;
   return `${first} ${person.lastName}`;
 }
+
+export const BUSINESS_TYPE_LABELS: Record<string, string> = {
+  CORPORATION: "Corporation",
+  SOLE_PROPRIETORSHIP: "Sole proprietorship",
+  PARTNERSHIP: "Partnership",
+  RENTAL_PROPERTY: "Rental property",
+};

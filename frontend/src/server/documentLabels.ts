@@ -21,10 +21,10 @@ export async function assertLabelsInWorkspace(labels: DocumentLabels, workspaceI
     }
   }
   if (labels.companyId) {
-    if (!isUuid(labels.companyId)) throw new ApiError(400, "invalid_field", "Unknown company.");
+    if (!isUuid(labels.companyId)) throw new ApiError(400, "invalid_field", "Unknown business.");
     const { data } = await getCompanyForServer(dataConnect, { id: labels.companyId });
     if (!data.company || !sameId(data.company.workspace.id, workspaceId)) {
-      throw new ApiError(400, "invalid_field", "That company isn’t part of this client.");
+      throw new ApiError(400, "invalid_field", "That business isn’t part of this client.");
     }
   }
 }

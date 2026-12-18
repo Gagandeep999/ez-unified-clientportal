@@ -13,11 +13,11 @@ export async function POST(
   try {
     const admin = await requirePlatformAdmin(request);
     const { companyId } = await params;
-    if (!isUuid(companyId)) throw new ApiError(404, "not_found", "Company not found.");
+    if (!isUuid(companyId)) throw new ApiError(404, "not_found", "Business not found.");
     const registration = parseRegistration(await readJson(request));
     const dataConnect = adminDataConnect();
     const { data } = await getCompanyForServer(dataConnect, { id: companyId });
-    if (!data.company) throw new ApiError(404, "not_found", "Company not found.");
+    if (!data.company) throw new ApiError(404, "not_found", "Business not found.");
 
     const id = randomUUID();
     await createRegistration(dataConnect, {

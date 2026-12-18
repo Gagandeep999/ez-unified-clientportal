@@ -1,7 +1,9 @@
 import "server-only";
 
-import { PersonRelationship } from "@dataconnect/admin-generated";
-import { ApiError, optionalString, requiredString } from "./http";
+import { BusinessType, getPersonForServer, PersonRelationship } from "@dataconnect/admin-generated";
+import { localFolderName } from "@/lib/documentFolders";
+import { adminDataConnect } from "./firebaseAdmin";
+import { ApiError, isUuid, optionalString, requiredString } from "./http";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,13 +61,26 @@ function fiscalYearEndMonth(value: unknown) {
   return month;
 }
 
+const BUSINESS_TYPES = Object.values(BusinessType) as string[];
+
 export function parseCompany(body: Record<string, unknown>) {
   const status = String(body.status ?? "ACTIVE");
   if (!(COMPANY_STATUSES as readonly string[]).includes(status)) {
     throw new ApiError(400, "invalid_field", "Status must be Active or Former.");
   }
+  const businessType = String(body.businessType ?? "CORPORATION") as BusinessType;
+  if (!BUSINESS_TYPES.includes(businessType)) {
+    throw new ApiError(400, "invalid_field", "Choose a valid business type.");
+  }
+  const ownerValue = optionalString(body.ownerId, "Owner", 40);
+  if (ownerValue && !isUuid(ownerValue)) {
+    throw new ApiError(400, "invalid_field", "Choose a valid owner.");
+  }
   return {
-    name: requiredString(body.name, "Company name", 200),
+    name: requiredString(body.name, "Business name", 200),
+    businessType,
+    ownerId: ownerValue,
+    localFolderName: localFolderName(optionalString(body.localFolderName, "Local folder name", 100)),
     corporationNumber: optionalString(body.corporationNumber, "Corporation number", 50),
     status,
     fiscalYearEndMonth: fiscalYearEndMonth(body.fiscalYearEndMonth),
@@ -107,4 +122,13 @@ export function isForeignKeyViolation(error: unknown) {
 /** IDs from Data Connect have no dashes; normalize for comparisons. */
 export function sameId(a: string, b: string) {
   return a.replace(/-/g, "").toLowerCase() === b.replace(/-/g, "").toLowerCase();
+}
+
+/** The owner of a business must be one of the same client's filers. */
+export async function assertOwnerInWorkspace(ownerId: string | null, workspaceId: string) {
+  if (!ownerId) return;
+  const { data } = await getPersonForServer(adminDataConnect(), { id: ownerId });
+  if (!data.person || !sameId(data.person.workspace.id, workspaceId)) {
+    throw new ApiError(400, "invalid_field", "The owner must be one of this client’s personal tax filers.");
+  }
 }

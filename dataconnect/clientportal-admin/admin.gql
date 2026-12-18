@@ -452,6 +452,11 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       corporationNumber
       status
       fiscalYearEndMonth
+      businessType
+      localFolderName
+      owner {
+        id
+      }
       industry
       contactEmail
       contactPhone
@@ -515,6 +520,7 @@ query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       corporationNumber
       status
       fiscalYearEndMonth
+      businessType
       industry
       contactEmail
       contactPhone
@@ -698,6 +704,9 @@ mutation CreateCompany(
   $entityId: String!
   $workspaceId: UUID!
   $name: String!
+  $businessType: BusinessType! = CORPORATION
+  $ownerId: UUID
+  $localFolderName: String
   $corporationNumber: String
   $status: String!
   $fiscalYearEndMonth: Int!
@@ -712,6 +721,9 @@ mutation CreateCompany(
       id: $id
       workspaceId: $workspaceId
       name: $name
+      businessType: $businessType
+      ownerId: $ownerId
+      localFolderName: $localFolderName
       corporationNumber: $corporationNumber
       status: $status
       fiscalYearEndMonth: $fiscalYearEndMonth
@@ -737,6 +749,9 @@ mutation UpdateCompany(
   $entityId: String!
   $workspaceId: UUID!
   $name: String!
+  $businessType: BusinessType! = CORPORATION
+  $ownerId: UUID
+  $localFolderName: String
   $corporationNumber: String
   $status: String!
   $fiscalYearEndMonth: Int!
@@ -750,6 +765,9 @@ mutation UpdateCompany(
     id: $id
     data: {
       name: $name
+      businessType: $businessType
+      ownerId: $ownerId
+      localFolderName: $localFolderName
       corporationNumber: $corporationNumber
       status: $status
       fiscalYearEndMonth: $fiscalYearEndMonth
@@ -1053,6 +1071,8 @@ query AdminListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) {
       id
       name
       fiscalYearEndMonth
+      businessType
+      localFolderName
     }
     uploadedBy {
       id
@@ -1095,6 +1115,8 @@ query ClientListWorkspaceDocuments($workspaceId: UUID!) @auth(level: NO_ACCESS) 
       id
       name
       fiscalYearEndMonth
+      businessType
+      localFolderName
     }
     uploadedBy {
       id
@@ -1327,6 +1349,8 @@ query ListDocumentsForExport($workspaceId: UUID!) @auth(level: NO_ACCESS) {
       id
       name
       fiscalYearEndMonth
+      businessType
+      localFolderName
     }
   }
 }

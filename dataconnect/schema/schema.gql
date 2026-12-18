@@ -38,6 +38,13 @@ enum PersonRelationship {
   OTHER
 }
 
+enum BusinessType {
+  CORPORATION
+  SOLE_PROPRIETORSHIP
+  PARTNERSHIP
+  RENTAL_PROPERTY
+}
+
 enum DocumentVisibility {
   CLIENT_VISIBLE
   INTERNAL
@@ -57,6 +64,7 @@ enum DocumentCategory {
   FINANCIAL_STATEMENT
   INVOICE_RECEIPT
   SALES_RECEIPT
+  EXPENSE_RECEIPT
   PAYROLL
   LEGAL_REGISTRATION
   CONTRACT
@@ -140,10 +148,20 @@ type Person @table {
   updatedAt: Timestamp! @default(expr: "request.time")
 }
 
+# A business of the client: a corporation, sole proprietorship (e.g. a
+# self-employed driver), partnership or rental property. All types share the
+# same sections (profile, registrations, filings, documents).
 type Company @table {
   id: UUID! @default(expr: "uuidV4()")
   workspace: Workspace!
   name: String!
+  businessType: BusinessType! @default(value: CORPORATION)
+  # Optional owner among the client's personal tax filers (sole proprietor,
+  # rental owner), linking the business to their personal return.
+  owner: Person
+  # Folder name on EzPath's computer (e.g. "14268644CanadaInc"); used for the
+  # folder view and ZIP export. Defaults to the name without spaces.
+  localFolderName: String
   corporationNumber: String
   status: String! @default(value: "ACTIVE")
   # Month (1-12) the fiscal year ends in; quarters and fiscal years follow it.

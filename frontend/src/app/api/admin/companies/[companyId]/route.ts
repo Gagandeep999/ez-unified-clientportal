@@ -2,15 +2,15 @@ import { deleteCompany, getCompanyForServer, updateCompany } from "@dataconnect/
 import { requirePlatformAdmin } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
-import { isForeignKeyViolation, parseCompany } from "@/server/records";
+import { assertOwnerInWorkspace, isForeignKeyViolation, parseCompany } from "@/server/records";
 
 type RouteContext = { params: Promise<{ companyId: string }> };
 
 async function loadCompany(companyId: string) {
-  if (!isUuid(companyId)) throw new ApiError(404, "not_found", "Company not found.");
+  if (!isUuid(companyId)) throw new ApiError(404, "not_found", "Business not found.");
   const dataConnect = adminDataConnect();
   const { data } = await getCompanyForServer(dataConnect, { id: companyId });
-  if (!data.company) throw new ApiError(404, "not_found", "Company not found.");
+  if (!data.company) throw new ApiError(404, "not_found", "Business not found.");
   return { dataConnect, workspaceId: data.company.workspace.id };
 }
 
@@ -20,6 +20,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const { companyId } = await params;
     const company = parseCompany(await readJson(request));
     const { dataConnect, workspaceId } = await loadCompany(companyId);
+    await assertOwnerInWorkspace(company.ownerId, workspaceId);
     await updateCompany(dataConnect, {
       id: companyId,
       entityId: companyId,
@@ -50,7 +51,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
         throw new ApiError(
           409,
           "company_has_records",
-          "This company has filings, notes, documents or credentials. Set its status to Former instead.",
+          "This business has filings, notes, documents or credentials. Set its status to Former instead.",
         );
       }
       throw error;

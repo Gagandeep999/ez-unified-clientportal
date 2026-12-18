@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
 import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
-import { COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
+import { BUSINESS_TYPE_LABELS, COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
 import styles from "./portal.module.css";
 
 type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
@@ -23,6 +23,7 @@ type ClientWorkspace = {
     name: string;
     corporationNumber: string | null;
     status: string;
+    businessType: string;
     industry: string | null;
     companyRegistrations_on_company: {
       id: string;
@@ -95,7 +96,11 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
             </span>
           </div>
           <p className={styles.subtle}>
-            {[company.corporationNumber && `Corp. no. ${company.corporationNumber}`, company.industry]
+            {[
+              BUSINESS_TYPE_LABELS[company.businessType],
+              company.corporationNumber && `Corp. no. ${company.corporationNumber}`,
+              company.industry,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>
