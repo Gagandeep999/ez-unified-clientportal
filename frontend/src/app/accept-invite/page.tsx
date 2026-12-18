@@ -3,6 +3,7 @@
 import { FirebaseError } from "firebase/app";
 import { isSignInWithEmailLink, signInWithEmailLink, updatePassword } from "firebase/auth";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { type FormEvent, useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { portalApi, sendInvitationEmail } from "@/lib/api";
@@ -147,7 +148,7 @@ export default function AcceptInvitePage() {
       <section className={styles.signInLayout} aria-labelledby="invite-heading">
         <div className={styles.welcomePanel}>
           <Link className={styles.brand} href="/" aria-label="EzPath Client Portal home">
-            <span className={styles.brandMark}>E</span>
+            <BrandLogo />
             <span>EzPath <strong>Client Portal</strong></span>
           </Link>
           <div>

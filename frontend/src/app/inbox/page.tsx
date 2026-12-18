@@ -2,6 +2,7 @@
 
 import { signOut } from "firebase/auth";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ReviewInbox } from "@/components/ReviewInbox";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getFirebaseAuth } from "@/lib/firebase";
@@ -31,7 +32,7 @@ export default function InboxPage() {
     <main className={styles.page}>
       <header className={styles.topbar}>
         <Link className={styles.brand} href="/" aria-label="EzPath Client Portal home">
-          <span className={styles.brandMark}>E</span>
+          <BrandLogo />
           <span>EzPath <strong>Client Portal</strong></span>
         </Link>
         <div className={styles.topbarActions}>

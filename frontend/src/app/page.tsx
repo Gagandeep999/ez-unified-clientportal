@@ -11,6 +11,7 @@ import {
 } from "firebase/auth";
 import { getMyProfile, type GetMyProfileData } from "@dataconnect/generated";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { type FormEvent, useEffect, useState } from "react";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { ClientHome } from "@/components/ClientHome";
@@ -233,7 +234,7 @@ export default function Home() {
       <main className={styles.page}>
         <header className={styles.topbar}>
           <Link className={styles.brand} href="/" aria-label="EzPath Client Portal home">
-            <span className={styles.brandMark}>E</span>
+            <BrandLogo />
             <span>EzPath <strong>Client Portal</strong></span>
           </Link>
           <div className={styles.topbarActions}>
@@ -341,7 +342,7 @@ export default function Home() {
       <section className={styles.signInLayout} aria-labelledby="sign-in-heading">
         <div className={styles.welcomePanel}>
           <Link className={styles.brand} href="/" aria-label="EzPath Client Portal home">
-            <span className={styles.brandMark}>E</span>
+            <BrandLogo />
             <span>EzPath <strong>Client Portal</strong></span>
           </Link>
           <div>

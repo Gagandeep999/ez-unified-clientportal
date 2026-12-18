@@ -2,6 +2,7 @@
 
 import { signOut } from "firebase/auth";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useParams } from "next/navigation";
 import { ClientDetail } from "@/components/ClientDetail";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -33,7 +34,7 @@ export function ClientDetailScreen() {
     <main className={styles.page}>
       <header className={styles.topbar}>
         <Link className={styles.brand} href="/" aria-label="EzPath Client Portal home">
-          <span className={styles.brandMark}>E</span>
+          <BrandLogo />
           <span>EzPath <strong>Client Portal</strong></span>
         </Link>
         <div className={styles.topbarActions}>
