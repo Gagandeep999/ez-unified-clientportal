@@ -44,7 +44,7 @@ export const EMPTY_LABELS: LabelValues = {
   visibility: "CLIENT_VISIBLE",
 };
 
-function defaultPart(rule: PeriodRule | undefined): LabelValues["periodPart"] {
+export function defaultPart(rule: PeriodRule | undefined): LabelValues["periodPart"] {
   if (rule === "month") return "month";
   if (rule === "quarterOrYear" || rule === "quarterOrMonth") return "quarter";
   return "year";

@@ -723,3 +723,182 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+.viewToggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border-button);
+  border-radius: 8px;
+  gap: 2px;
+}
+
+.viewToggle button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.viewToggle .viewToggleSelected {
+  background: var(--code-bg);
+  color: var(--accent);
+}
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.folderTree {
+  max-height: 560px;
+  overflow: auto;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.folderTree ul {
+  margin: 0;
+  padding-left: 12px;
+  list-style: none;
+}
+
+.folderTree > ul {
+  padding-left: 0;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+
+.treeRow:hover {
+  background: var(--surface-hover);
+}
+
+.treeRowCurrent {
+  background: var(--code-bg);
+}
+
+.treeToggle {
+  display: inline-grid;
+  width: 20px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.treeName {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 4px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treeRowCurrent .treeName {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.treeCount {
+  padding-right: 6px;
+  color: var(--text-subtle);
+  font-size: 11px;
+}
+
+.folderPane {
+  min-width: 0;
+}
+
+.folderHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--divider-subtle);
+}
+
+.breadcrumb {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumb button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+.breadcrumb button:hover {
+  text-decoration: underline;
+}
+
+.folderList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folderList button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.folderList button:hover {
+  border-color: var(--focus-border);
+}
+
+@media (max-width: 760px) {
+  .explorer {
+    grid-template-columns: 1fr;
+  }
+
+  .folderTree {
+    max-height: 240px;
+  }
+}

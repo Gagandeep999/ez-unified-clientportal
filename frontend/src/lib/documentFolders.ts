@@ -343,48 +343,99 @@ export type PathDocument = {
   detail?: string | null;
   periodYear?: number | null;
   periodMonth?: number | null;
-  person?: { firstName: string; lastName: string } | null;
-  company?: { name: string; localFolderName?: string | null; businessType?: string | null } | null;
+  person?: { id?: string; firstName: string; lastName: string } | null;
+  company?: {
+    id?: string;
+    name: string;
+    localFolderName?: string | null;
+    businessType?: string | null;
+  } | null;
 };
 
+/** Labels implied by a folder (used to pre-fill uploads into that folder). */
+export type FolderContext = {
+  belongsTo?: string;
+  category?: string;
+  detail?: string;
+  periodYear?: number;
+  periodMonth?: number;
+};
+
+export type PathSegment = { name: string; context: FolderContext };
+
+export function personFolder(person: { firstName: string; lastName: string }) {
+  return folderName(`${person.firstName}${person.lastName}`);
+}
+
 /**
- * Folder path (without the export root) for a document, mirroring the Sage
- * folders: Company/Documents/<Folder>[/<sub>][/<Year>[/<MM-Mon>]]/file,
- * Person/<Year>/<Folder>/file, <CODE>-General/<Folder>/.../file.
+ * Folders (without the file name) for a document, each with the labels it
+ * stands for, mirroring the Sage folders:
+ * Business/Documents/<Folder>[/<sub>][/<Year>[/<MM-Mon>]],
+ * Person/[<Year>/]<Folder>[/<sub>], <CODE>-General/<Folder>[/<sub>][/<Year>].
  */
-export function documentPath(document: PathDocument, workspaceCode: string): string[] {
+export function documentFolders(document: PathDocument, workspaceCode: string): PathSegment[] {
   if (document.state !== "FILED" || !document.category) {
-    return ["_ToReview", document.displayFilename];
+    return [{ name: "_ToReview", context: {} }];
   }
   const folder = FOLDER_BY_CATEGORY[document.category];
-  const sub = folder?.detail?.options?.find((option) => option.value === document.detail)?.folder;
-  // Corporate records go straight into their own folder (Address-Change, ...).
+  const subOption = folder?.detail?.options?.find((option) => option.value === document.detail);
+  const sub = subOption?.folder;
   // Income tax returns: CorporateIncomeTax for corporations, IncomeTax otherwise.
-  const folderNameForType =
+  const mainFolder =
     document.category === "CORPORATE_TAX" &&
     document.company?.businessType &&
     document.company.businessType !== "CORPORATION"
       ? "IncomeTax"
       : folder?.folder ?? "Misc";
-  const base =
-    document.category === "LEGAL_REGISTRATION"
-      ? [sub ?? "Misc"]
-      : [folderNameForType, ...(sub ? [sub] : [])];
-  const year = document.periodYear ? String(document.periodYear) : null;
-  const month = document.periodMonth
-    ? `${String(document.periodMonth).padStart(2, "0")}-${MONTH_SHORT[document.periodMonth - 1]}`
-    : null;
+  const year = document.periodYear ?? null;
+  const month = document.periodMonth ?? null;
+  const category = document.category;
+  const detail = document.detail ?? undefined;
+
+  const segments: PathSegment[] = [];
+  const push = (name: string, context: FolderContext) => {
+    segments.push({ name, context: { ...(segments.at(-1)?.context ?? {}), ...context } });
+  };
+  // The folder for the category, plus its sub-folder when the detail has one.
+  // Corporate/business records go straight into their own folder.
+  const pushCategory = () => {
+    if (category === "LEGAL_REGISTRATION") {
+      push(sub ?? "Misc", { category, ...(detail ? { detail } : {}) });
+    } else {
+      push(mainFolder, { category });
+      if (sub) push(sub, { detail });
+    }
+  };
 
   if (document.company) {
-    const period =
-      folder?.yearFolder && year ? [year, ...(folder.period === "month" && month ? [month] : [])] : [];
-    return [businessFolder(document.company), "Documents", ...base, ...period, document.displayFilename];
+    push(businessFolder(document.company), {
+      belongsTo: document.company.id ? `company:${document.company.id}` : undefined,
+    });
+    push("Documents", {});
+    pushCategory();
+    if (folder?.yearFolder && year) {
+      push(String(year), { periodYear: year });
+      if (folder.period === "month" && month) {
+        push(`${String(month).padStart(2, "0")}-${MONTH_SHORT[month - 1]}`, { periodMonth: month });
+      }
+    }
+    return segments;
   }
   if (document.person) {
-    const person = folderName(`${document.person.firstName}${document.person.lastName}`);
-    return year
-      ? [person, year, ...base, document.displayFilename]
-      : [person, ...base, document.displayFilename];
+    push(personFolder(document.person), {
+      belongsTo: document.person.id ? `person:${document.person.id}` : undefined,
+    });
+    if (year) push(String(year), { periodYear: year });
+    pushCategory();
+    return segments;
   }
-  return [`${workspaceCode}-General`, ...base, ...(year ? [year] : []), document.displayFilename];
+  push(`${workspaceCode}-General`, { belongsTo: "" });
+  pushCategory();
+  if (year) push(String(year), { periodYear: year });
+  return segments;
+}
+
+/** Full path inside the ZIP / folder view, ending with the file name. */
+export function documentPath(document: PathDocument, workspaceCode: string): string[] {
+  return [...documentFolders(document, workspaceCode).map((segment) => segment.name), document.displayFilename];
 }

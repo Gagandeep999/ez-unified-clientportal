@@ -131,9 +131,14 @@ export async function openDocument(documentId: string, filename: string, inline:
 }
 
 /** Downloads a client's documents as a ZIP (staff only). */
-export async function downloadExport(workspaceId: string, year: string) {
+export async function downloadExport(workspaceId: string, year: string, folderPath?: string[]) {
+  const query = folderPath?.length
+    ? `?path=${encodeURIComponent(folderPath.join("/"))}`
+    : year
+      ? `?year=${encodeURIComponent(year)}`
+      : "";
   const response = await fetch(
-    `/api/admin/workspaces/${workspaceId}/export${year ? `?year=${encodeURIComponent(year)}` : ""}`,
+    `/api/admin/workspaces/${workspaceId}/export${query}`,
     { headers: await authHeader(), cache: "no-store" },
   );
   if (!response.ok) {

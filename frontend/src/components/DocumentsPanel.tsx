@@ -1,10 +1,21 @@
 "use client";
 
-import { type ChangeEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { downloadExport, openDocument, portalApi, uploadDocument } from "@/lib/api";
-import { detailLabel, folderLabel, FOLDERS, periodText } from "@/lib/documentFolders";
+import {
+  businessFolder,
+  detailLabel,
+  documentFolders,
+  FOLDER_BY_CATEGORY,
+  type FolderContext,
+  folderLabel,
+  FOLDERS,
+  periodText,
+  personFolder,
+} from "@/lib/documentFolders";
 import { formatBytes, INLINE_PREVIEW_TYPES, UPLOAD_ACCEPT, yearOptions } from "./documentCategories";
 import {
+  defaultPart,
   DocumentLabelFields,
   EMPTY_LABELS,
   type LabelOptions,
@@ -36,6 +47,30 @@ type DocumentRow = {
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
+
+type FolderNode = {
+  name: string;
+  path: string[];
+  context: FolderContext;
+  children: Map<string, FolderNode>;
+  files: DocumentRow[];
+  total: number;
+};
+
+function newNode(name: string, path: string[], context: FolderContext): FolderNode {
+  return { name, path, context, children: new Map(), files: [], total: 0 };
+}
+
+/** Years newest first; everything else A–Z, with _ToReview on top. */
+function sortedChildren(node: FolderNode) {
+  const children = [...node.children.values()];
+  const allYears = children.length > 0 && children.every((child) => /^\d{4}$/.test(child.name));
+  return children.sort((a, b) => {
+    if (a.name === "_ToReview") return -1;
+    if (b.name === "_ToReview") return 1;
+    return allYears ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name);
+  });
+}
 const CATEGORY_ORDER = FOLDERS.map((folder) => folder.category);
 
 function uploadedByEzPath(document: DocumentRow) {
@@ -104,6 +139,10 @@ export function DocumentsPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [exportYear, setExportYear] = useState(String(new Date().getFullYear()));
   const [exporting, setExporting] = useState(false);
+  const [view, setView] = useState<"folders" | "list">("folders");
+  const [cwd, setCwd] = useState<string[] | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const uploadBox = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -168,6 +207,140 @@ export function DocumentsPanel({
     ],
     [documents],
   );
+
+  // Folder tree mirroring the local Sage folders (staff only).
+  const tree = useMemo(() => {
+    const root = newNode("", [], {});
+    const code = workspaceCode ?? "CLIENT";
+    const ensure = (parent: FolderNode, name: string, context: FolderContext) => {
+      let child = parent.children.get(name);
+      if (!child) {
+        child = newNode(name, [...parent.path, name], context);
+        parent.children.set(name, child);
+      }
+      return child;
+    };
+    // Show every business and filer, even before they have documents.
+    for (const option of options.companies) {
+      ensure(root, businessFolder({ name: option.label, localFolderName: option.localFolderName }), {
+        belongsTo: `company:${option.id}`,
+      });
+    }
+    for (const option of options.people) {
+      ensure(root, personFolder({ firstName: option.firstName ?? option.label, lastName: option.lastName ?? "" }), {
+        belongsTo: `person:${option.id}`,
+      });
+    }
+    for (const document of documents ?? []) {
+      let node = root;
+      node.total += 1;
+      for (const segment of documentFolders(document, code)) {
+        node = ensure(node, segment.name, segment.context);
+        node.total += 1;
+      }
+      node.files.push(document);
+    }
+    return root;
+  }, [documents, options, workspaceCode]);
+
+  // In a business's own Documents section, the explorer starts at that business.
+  const rootPath = useMemo(() => {
+    if (!companyId) return [];
+    const company = options.companies.find((option) => option.id === companyId);
+    return company ? [businessFolder({ name: company.label, localFolderName: company.localFolderName })] : [];
+  }, [companyId, options]);
+
+  function nodeAt(path: string[]) {
+    let node: FolderNode | undefined = tree;
+    for (const part of path) node = node?.children.get(part);
+    return node;
+  }
+
+  const currentPath = cwd ?? rootPath;
+  const currentNode = nodeAt(currentPath) ?? nodeAt(rootPath) ?? tree;
+
+  function openFolder(path: string[]) {
+    setCwd(path);
+    setFilingId(null);
+    setExpanded((current) => {
+      const next = new Set(current);
+      for (let depth = 1; depth <= path.length; depth += 1) next.add(path.slice(0, depth).join("/"));
+      return next;
+    });
+  }
+
+  function toggleExpanded(path: string[]) {
+    const key = path.join("/");
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function uploadHere(node: FolderNode) {
+    const context = node.context;
+    const rule = context.category ? FOLDER_BY_CATEGORY[context.category]?.period : undefined;
+    setUploadLabels({
+      ...EMPTY_LABELS,
+      visibility: uploadLabels.visibility,
+      belongsTo: context.belongsTo ?? "",
+      category: context.category ?? "",
+      detail: context.detail ?? "",
+      periodYear: context.periodYear ? String(context.periodYear) : "",
+      periodPart: context.periodMonth ? "month" : defaultPart(rule),
+      periodMonth: context.periodMonth ? String(context.periodMonth) : "",
+    });
+    setNotice(
+      `The upload form is set for ${node.path.join(" / ")}. Fill in anything still missing, then choose files.`,
+    );
+    uploadBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function downloadFolder(path: string[]) {
+    setError("");
+    setExporting(true);
+    try {
+      await downloadExport(workspaceId, "", path);
+    } catch (exportError) {
+      setError(exportError instanceof Error ? exportError.message : "Couldn’t build the ZIP.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  function renderTree(node: FolderNode): ReactNode {
+    return sortedChildren(node).map((child) => {
+      const key = child.path.join("/");
+      const isOpen = expanded.has(key);
+      const isCurrent = key === currentPath.join("/");
+      return (
+        <li key={key}>
+          <div className={`${styles.treeRow} ${isCurrent ? styles.treeRowCurrent : ""}`}>
+            {child.children.size > 0 ? (
+              <button
+                type="button"
+                className={styles.treeToggle}
+                aria-label={isOpen ? `Collapse ${child.name}` : `Expand ${child.name}`}
+                aria-expanded={isOpen}
+                onClick={() => toggleExpanded(child.path)}
+              >
+                {isOpen ? "▾" : "▸"}
+              </button>
+            ) : (
+              <span className={styles.treeToggle} />
+            )}
+            <button type="button" className={styles.treeName} onClick={() => openFolder(child.path)}>
+              📁 {child.name}
+            </button>
+            <span className={styles.treeCount}>{child.total || ""}</span>
+          </div>
+          {isOpen && child.children.size > 0 && <ul>{renderTree(child)}</ul>}
+        </li>
+      );
+    });
+  }
 
   // Filter choices: people/companies that actually have documents (client),
   // or everything known (staff).
@@ -258,9 +431,132 @@ export function DocumentsPanel({
 
   const columns = mode === "admin" ? 5 : 3;
 
+  function renderDocument(document: DocumentRow) {
+    const badge = statusBadge(document, mode);
+    const hintCategoryLabel =
+      document.state === "TO_REVIEW" && document.suggestedCategory
+        ? folderLabel(document.suggestedCategory)
+        : null;
+    const period =
+      [
+        periodText(
+          document.category,
+          document.periodYear,
+          document.periodMonth,
+          document.periodQuarter,
+          document.company?.fiscalYearEndMonth,
+        ),
+        detailLabel(document.category, document.detail),
+      ]
+        .filter(Boolean)
+        .join(" · ") ||
+      (document.state === "TO_REVIEW" && document.suggestedYear
+        ? String(document.suggestedYear)
+        : "");
+    const canDelete =
+      mode === "admin" ||
+      (document.uploadedBy.id === currentUserId && document.state === "TO_REVIEW");
+    return (
+      <Fragment key={document.id}>
+        <tr>
+          <td>
+            <strong className={styles.fileName}>{document.displayFilename}</strong>
+            <div className={styles.subtle}>
+              {dateFormat.format(new Date(document.createdAt))} ·{" "}
+              {formatBytes(document.sizeBytes)}
+              {mode === "admin" &&
+                !companyId &&
+                document.state === "FILED" &&
+                ` · ${belongsToLabel(document)}`}
+            </div>
+            {mode === "admin" && hintCategoryLabel && (
+              <div className={styles.subtle}>Client says: {hintCategoryLabel}</div>
+            )}
+          </td>
+          {mode === "admin" && <td className={styles.subtle}>{period || "—"}</td>}
+          <td>
+            <span className={`${styles.badge} ${badge.tone}`}>{badge.label}</span>
+            {mode === "admin" && document.visibility === "INTERNAL" && (
+              <div>
+                <span className={`${styles.badge} ${styles.badgeMuted}`}>EzPath only</span>
+              </div>
+            )}
+          </td>
+          {mode === "admin" && (
+            <td className={styles.subtle}>
+              {uploadedByEzPath(document) ? "EzPath" : document.uploadedBy.email}
+            </td>
+          )}
+          <td className={styles.rowActions}>
+            {confirmDeleteId === document.id ? (
+              <div className={styles.confirmBox}>
+                <span>Remove this file?</span>
+                <button
+                  className={styles.dangerLink}
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => handleDelete(document)}
+                >
+                  {busyId === document.id ? "Removing…" : "Yes, remove"}
+                </button>
+                <button className={styles.linkButton} type="button" onClick={() => setConfirmDeleteId(null)}>
+                  Keep
+                </button>
+              </div>
+            ) : (
+              <div className={styles.rowButtons}>
+                {mode === "admin" && (
+                  <button
+                    className={styles.linkButton}
+                    type="button"
+                    onClick={() => setFilingId(filingId === document.id ? null : document.id)}
+                  >
+                    {document.state === "FILED" ? "Edit" : "Organize"}
+                  </button>
+                )}
+                {INLINE_PREVIEW_TYPES.has(document.contentType) && (
+                  <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
+                    View
+                  </button>
+                )}
+                <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, false)}>
+                  Download
+                </button>
+                {canDelete && (
+                  <button className={styles.dangerLink} type="button" onClick={() => setConfirmDeleteId(document.id)}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            )}
+          </td>
+        </tr>
+        {filingId === document.id && (
+          <tr>
+            <td colSpan={columns}>
+              <FileDocumentForm
+                document={document}
+                options={options}
+                defaultBelongsTo={companyId ? `company:${companyId}` : ""}
+                workspaceCode={workspaceCode}
+                accountSuggestions={accountSuggestions}
+                onCancel={() => setFilingId(null)}
+                onSaved={async (message) => {
+                  setFilingId(null);
+                  setNotice(message);
+                  await load();
+                }}
+              />
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    );
+  }
+
   return (
     <div>
-      <div className={styles.uploadBox}>
+      <div className={styles.uploadBox} ref={uploadBox}>
         {mode === "admin" && (
           <DocumentLabelFields
             values={uploadLabels}
@@ -300,9 +596,23 @@ export function DocumentsPanel({
       {notice && <p className={styles.success} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
 
-      {mode === "admin" && (!companyId || showExport) && (
+      {mode === "admin" && (
         <div className={styles.libraryToolbar}>
-          {!companyId && (
+          <div className={styles.viewToggle} role="radiogroup" aria-label="View">
+            {(["folders", "list"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={view === option}
+                className={view === option ? styles.viewToggleSelected : undefined}
+                onClick={() => setView(option)}
+              >
+                {option === "folders" ? "Folders" : "List"}
+              </button>
+            ))}
+          </div>
+          {!companyId && view === "list" && (
             <label className={styles.inlineField}>
               <span>Show</span>
               <select value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -341,7 +651,110 @@ export function DocumentsPanel({
         </div>
       )}
 
-      {documents === null ? (
+      {mode === "admin" && view === "folders" && documents !== null ? (
+        <div className={styles.explorer}>
+          <nav className={styles.folderTree} aria-label="Folders">
+            <ul>
+              {rootPath.length > 0 ? (
+                nodeAt(rootPath) ? (
+                  <li>
+                    <div
+                      className={`${styles.treeRow} ${currentPath.join("/") === rootPath.join("/") ? styles.treeRowCurrent : ""}`}
+                    >
+                      <span className={styles.treeToggle} />
+                      <button type="button" className={styles.treeName} onClick={() => openFolder(rootPath)}>
+                        📁 {rootPath[rootPath.length - 1]}
+                      </button>
+                    </div>
+                    <ul>{renderTree(nodeAt(rootPath)!)}</ul>
+                  </li>
+                ) : null
+              ) : (
+                <>
+                  <li>
+                    <div className={`${styles.treeRow} ${currentPath.length === 0 ? styles.treeRowCurrent : ""}`}>
+                      <span className={styles.treeToggle} />
+                      <button type="button" className={styles.treeName} onClick={() => openFolder([])}>
+                        All folders
+                      </button>
+                      <span className={styles.treeCount}>{tree.total || ""}</span>
+                    </div>
+                  </li>
+                  {renderTree(tree)}
+                </>
+              )}
+            </ul>
+          </nav>
+
+          <div className={styles.folderPane}>
+            <div className={styles.folderHeader}>
+              <nav className={styles.breadcrumb} aria-label="Current folder">
+                {rootPath.length === 0 && (
+                  <button type="button" onClick={() => openFolder([])}>
+                    All folders
+                  </button>
+                )}
+                {currentPath.map((part, index) =>
+                  index < rootPath.length - 1 ? null : (
+                    <span key={currentPath.slice(0, index + 1).join("/")}>
+                      {(rootPath.length === 0 || index >= rootPath.length) && <span aria-hidden="true"> / </span>}
+                      <button type="button" onClick={() => openFolder(currentPath.slice(0, index + 1))}>
+                        {part}
+                      </button>
+                    </span>
+                  ),
+                )}
+              </nav>
+              {currentPath.length > 0 && (
+                <div className={styles.rowButtons}>
+                  {currentNode.name !== "_ToReview" && (
+                    <button className={styles.linkButton} type="button" onClick={() => uploadHere(currentNode)}>
+                      Upload here
+                    </button>
+                  )}
+                  {currentNode.total > 0 && (
+                    <button
+                      className={styles.linkButton}
+                      type="button"
+                      disabled={exporting}
+                      onClick={() => downloadFolder(currentNode.path)}
+                    >
+                      {exporting ? "Preparing…" : "Download this folder (ZIP)"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {currentNode.children.size > 0 && (
+              <ul className={styles.folderList}>
+                {sortedChildren(currentNode).map((child) => (
+                  <li key={child.name}>
+                    <button type="button" onClick={() => openFolder(child.path)}>
+                      <span>📁 {child.name}</span>
+                      <span className={styles.subtle}>
+                        {child.total} file{child.total === 1 ? "" : "s"}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {currentNode.files.length > 0 ? (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <tbody>{[...currentNode.files].sort((a, b) => a.displayFilename.localeCompare(b.displayFilename)).map(renderDocument)}</tbody>
+                </table>
+              </div>
+            ) : currentNode.children.size === 0 ? (
+              <p className={styles.emptyText}>
+                This folder is empty. Use “Upload here” to add documents to it.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : documents === null ? (
         <p className={styles.emptyText} role="status">Loading documents…</p>
       ) : visible.length === 0 ? (
         <p className={styles.emptyText}>
@@ -362,128 +775,7 @@ export function DocumentsPanel({
                       {group.title} <span className={styles.subtle}>({group.items.length})</span>
                     </th>
                   </tr>
-                  {group.items.map((document) => {
-                    const badge = statusBadge(document, mode);
-                    const hintCategoryLabel =
-                      document.state === "TO_REVIEW" && document.suggestedCategory
-                        ? folderLabel(document.suggestedCategory)
-                        : null;
-                    const period =
-                      [
-                        periodText(
-                          document.category,
-                          document.periodYear,
-                          document.periodMonth,
-                          document.periodQuarter,
-                          document.company?.fiscalYearEndMonth,
-                        ),
-                        detailLabel(document.category, document.detail),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") ||
-                      (document.state === "TO_REVIEW" && document.suggestedYear
-                        ? String(document.suggestedYear)
-                        : "");
-                    const canDelete =
-                      mode === "admin" ||
-                      (document.uploadedBy.id === currentUserId && document.state === "TO_REVIEW");
-                    return (
-                      <Fragment key={document.id}>
-                        <tr>
-                          <td>
-                            <strong className={styles.fileName}>{document.displayFilename}</strong>
-                            <div className={styles.subtle}>
-                              {dateFormat.format(new Date(document.createdAt))} ·{" "}
-                              {formatBytes(document.sizeBytes)}
-                              {mode === "admin" &&
-                                !companyId &&
-                                document.state === "FILED" &&
-                                ` · ${belongsToLabel(document)}`}
-                            </div>
-                            {mode === "admin" && hintCategoryLabel && (
-                              <div className={styles.subtle}>Client says: {hintCategoryLabel}</div>
-                            )}
-                          </td>
-                          {mode === "admin" && <td className={styles.subtle}>{period || "—"}</td>}
-                          <td>
-                            <span className={`${styles.badge} ${badge.tone}`}>{badge.label}</span>
-                            {mode === "admin" && document.visibility === "INTERNAL" && (
-                              <div>
-                                <span className={`${styles.badge} ${styles.badgeMuted}`}>EzPath only</span>
-                              </div>
-                            )}
-                          </td>
-                          {mode === "admin" && (
-                            <td className={styles.subtle}>
-                              {uploadedByEzPath(document) ? "EzPath" : document.uploadedBy.email}
-                            </td>
-                          )}
-                          <td className={styles.rowActions}>
-                            {confirmDeleteId === document.id ? (
-                              <div className={styles.confirmBox}>
-                                <span>Remove this file?</span>
-                                <button
-                                  className={styles.dangerLink}
-                                  type="button"
-                                  disabled={busyId !== null}
-                                  onClick={() => handleDelete(document)}
-                                >
-                                  {busyId === document.id ? "Removing…" : "Yes, remove"}
-                                </button>
-                                <button className={styles.linkButton} type="button" onClick={() => setConfirmDeleteId(null)}>
-                                  Keep
-                                </button>
-                              </div>
-                            ) : (
-                              <div className={styles.rowButtons}>
-                                {mode === "admin" && (
-                                  <button
-                                    className={styles.linkButton}
-                                    type="button"
-                                    onClick={() => setFilingId(filingId === document.id ? null : document.id)}
-                                  >
-                                    {document.state === "FILED" ? "Edit" : "Organize"}
-                                  </button>
-                                )}
-                                {INLINE_PREVIEW_TYPES.has(document.contentType) && (
-                                  <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
-                                    View
-                                  </button>
-                                )}
-                                <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, false)}>
-                                  Download
-                                </button>
-                                {canDelete && (
-                                  <button className={styles.dangerLink} type="button" onClick={() => setConfirmDeleteId(document.id)}>
-                                    Remove
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                        {filingId === document.id && (
-                          <tr>
-                            <td colSpan={columns}>
-                              <FileDocumentForm
-                                document={document}
-                                options={options}
-                                defaultBelongsTo={companyId ? `company:${companyId}` : ""}
-                                workspaceCode={workspaceCode}
-                                accountSuggestions={accountSuggestions}
-                                onCancel={() => setFilingId(null)}
-                                onSaved={async (message) => {
-                                  setFilingId(null);
-                                  setNotice(message);
-                                  await load();
-                                }}
-                              />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
+                  {group.items.map(renderDocument)}
                 </Fragment>
               ))}
             </tbody>
