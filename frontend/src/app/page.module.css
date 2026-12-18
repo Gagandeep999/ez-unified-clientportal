@@ -17,8 +17,9 @@
   justify-content: space-between;
   padding: 42px clamp(32px, 8vw, 120px);
   color: #fff;
-  background: radial-gradient(ellipse at 90% 15%, rgb(33 121 132 / 32%), transparent 36%),
-    linear-gradient(145deg, #102d46, #174c61 66%, #1d6470);
+  background:
+    radial-gradient(ellipse at 90% 15%, rgb(30 136 245 / 35%), transparent 40%),
+    linear-gradient(145deg, #1f2a44, #273861 55%, #1565c0);
 }
 
 .brand {
@@ -59,7 +60,7 @@
 }
 
 .welcomePanel .eyebrow {
-  color: #a7dce0;
+  color: #9cc9ff;
 }
 
 .welcomePanel h1 {
@@ -73,13 +74,13 @@
 
 .welcomeCopy {
   max-width: 440px;
-  color: #d3e2e8;
+  color: #dce5f5;
   font-size: 17px;
   line-height: 1.7;
 }
 
 .footerText {
-  color: #bdd2dc;
+  color: #c0cde6;
   font-size: 13px;
 }
 
