@@ -39,6 +39,26 @@ export const DocumentVisibility = {
   INTERNAL: "INTERNAL",
 }
 
+export const FilingFrequency = {
+  MONTHLY: "MONTHLY",
+  QUARTERLY: "QUARTERLY",
+  ANNUAL: "ANNUAL",
+  ONE_TIME: "ONE_TIME",
+}
+
+export const FilingOutcome = {
+  FILED: "FILED",
+  NIL_RETURN: "NIL_RETURN",
+  NOT_REQUIRED: "NOT_REQUIRED",
+}
+
+export const FilingWorkStatus = {
+  NOT_STARTED: "NOT_STARTED",
+  WAITING_ON_CLIENT: "WAITING_ON_CLIENT",
+  IN_PROGRESS: "IN_PROGRESS",
+  READY_TO_FILE: "READY_TO_FILE",
+}
+
 export const PersonRelationship = {
   PRIMARY: "PRIMARY",
   SPOUSE: "SPOUSE",
@@ -369,5 +389,59 @@ export function replaceWorkspaceContact(dcOrVarsOrOptions, varsOrOptions, option
   const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
   return dcInstance.executeMutation('ReplaceWorkspaceContact', inputVars, inputOpts);
+}
+
+export function adminListOpenFilings(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListOpenFilings', undefined, inputOpts);
+}
+
+export function getFilingObligationForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetFilingObligationForServer', inputVars, inputOpts);
+}
+
+export function getFilingPeriodForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetFilingPeriodForServer', inputVars, inputOpts);
+}
+
+export function createFilingObligation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateFilingObligation', inputVars, inputOpts);
+}
+
+export function updateFilingObligation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateFilingObligation', inputVars, inputOpts);
+}
+
+export function setFilingWorkStatus(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetFilingWorkStatus', inputVars, inputOpts);
+}
+
+export function deleteFilingObligation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteFilingObligation', inputVars, inputOpts);
+}
+
+export function recordFilingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('RecordFilingPeriod', inputVars, inputOpts);
+}
+
+export function undoFilingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UndoFilingPeriod', inputVars, inputOpts);
 }
 

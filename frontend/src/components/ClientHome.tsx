@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
 import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { BUSINESS_TYPE_LABELS, COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
 import styles from "./portal.module.css";
 
@@ -17,6 +18,7 @@ type ClientWorkspace = {
     lastName: string;
     preferredName: string | null;
     relationship: string;
+    filingObligations_on_person: FilingRow[];
   }[];
   companies_on_workspace: {
     id: string;
@@ -31,6 +33,7 @@ type ClientWorkspace = {
       registrationType: string;
       registrationNumber: string | null;
     }[];
+    filingObligations_on_company: FilingRow[];
   }[];
 };
 
@@ -85,6 +88,18 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
               </li>
             ))}
           </ul>
+          {people
+            .filter((person) => person.filingObligations_on_person.length > 0)
+            .map((person) => (
+              <div key={person.id}>
+                <p className={styles.subtle}>Filings · {personName(person)}</p>
+                <FilingsPanel
+                  mode="client"
+                  filings={person.filingObligations_on_person}
+                  target={{ kind: "person", id: person.id }}
+                />
+              </div>
+            ))}
         </>
       )}
       {companies.map((company) => (
@@ -118,6 +133,13 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {company.filingObligations_on_company.length > 0 && (
+            <FilingsPanel
+              mode="client"
+              filings={company.filingObligations_on_company}
+              target={{ kind: "business", id: company.id }}
+            />
           )}
         </div>
       ))}

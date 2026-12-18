@@ -73,6 +73,16 @@ export interface Company_Key {
   __typename?: 'Company_Key';
 }
 
+export interface FilingObligation_Key {
+  id: UUIDString;
+  __typename?: 'FilingObligation_Key';
+}
+
+export interface FilingPeriod_Key {
+  id: UUIDString;
+  __typename?: 'FilingPeriod_Key';
+}
+
 export interface FilingRecord_Key {
   id: UUIDString;
   __typename?: 'FilingRecord_Key';

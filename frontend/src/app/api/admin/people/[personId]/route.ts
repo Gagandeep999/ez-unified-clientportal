@@ -50,7 +50,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
         throw new ApiError(
           409,
           "person_has_records",
-          "This person has documents or other records. Mark them inactive instead.",
+          "This person has documents, filings or other records. Mark them inactive instead.",
         );
       }
       throw error;

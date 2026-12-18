@@ -25,6 +25,29 @@ enum FilingStatus {
   DEFERRED
 }
 
+# How often a filing obligation recurs.
+enum FilingFrequency {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+  ONE_TIME
+}
+
+# Where the work on the current period of an obligation stands.
+enum FilingWorkStatus {
+  NOT_STARTED
+  WAITING_ON_CLIENT
+  IN_PROGRESS
+  READY_TO_FILE
+}
+
+# What happened to a closed period.
+enum FilingOutcome {
+  FILED
+  NIL_RETURN
+  NOT_REQUIRED
+}
+
 enum ImportDraftStatus {
   READY
   COMMITTED
@@ -253,6 +276,46 @@ type FilingRecord @table @unique(fields: ["company", "reportName", "period"]) {
   completedAt: Timestamp
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# A report EzPath files on a schedule for a business or a personal tax filer
+# (GST/QST, T2, CO-17, T4/RL-1, T1...). Exactly one of company/person is set.
+# The obligation carries the next open period; closing it adds a FilingPeriod
+# and moves nextPeriodEnd/nextDueDate forward by the frequency.
+type FilingObligation @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  # Code from the report catalog in the app (lib/filingCatalog.ts) or CUSTOM.
+  reportCode: String!
+  reportName: String!
+  authority: String
+  frequency: FilingFrequency!
+  nextPeriodEnd: Date!
+  nextDueDate: Date!
+  status: FilingWorkStatus! @default(value: NOT_STARTED)
+  isActive: Boolean! @default(value: true)
+  # Internal, not shown to the client.
+  notes: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# A closed period of an obligation: filed, nil return, or not required.
+type FilingPeriod @table @unique(fields: ["obligation", "periodEnd"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  obligation: FilingObligation!
+  workspace: Workspace!
+  periodEnd: Date!
+  dueDate: Date!
+  outcome: FilingOutcome! @default(value: FILED)
+  filedAt: Date!
+  confirmationNumber: String
+  # Internal, not shown to the client.
+  notes: String
+  filedBy: UserProfile
+  createdAt: Timestamp! @default(expr: "request.time")
 }
 
 type CompanyNote @table {

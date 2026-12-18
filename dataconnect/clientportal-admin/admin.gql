@@ -445,6 +445,27 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       contactEmail
       contactPhone
       isActive
+      filingObligations_on_person(orderBy: { nextDueDate: ASC }) {
+        id
+        reportCode
+        reportName
+        authority
+        frequency
+        nextPeriodEnd
+        nextDueDate
+        status
+        isActive
+        notes
+        filingPeriods_on_obligation(orderBy: { periodEnd: DESC }, limit: 12) {
+          id
+          periodEnd
+          dueDate
+          outcome
+          filedAt
+          confirmationNumber
+          notes
+        }
+      }
     }
     companies_on_workspace(orderBy: { name: ASC }) {
       id
@@ -481,6 +502,27 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
         status
         notes
       }
+      filingObligations_on_company(orderBy: { nextDueDate: ASC }) {
+        id
+        reportCode
+        reportName
+        authority
+        frequency
+        nextPeriodEnd
+        nextDueDate
+        status
+        isActive
+        notes
+        filingPeriods_on_obligation(orderBy: { periodEnd: DESC }, limit: 12) {
+          id
+          periodEnd
+          dueDate
+          outcome
+          filedAt
+          confirmationNumber
+          notes
+        }
+      }
     }
     workspaceMemberships_on_workspace {
       role
@@ -513,6 +555,26 @@ query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       lastName
       preferredName
       relationship
+      filingObligations_on_person(
+        where: { isActive: { eq: true } }
+        orderBy: { nextDueDate: ASC }
+      ) {
+        id
+        reportCode
+        reportName
+        authority
+        frequency
+        nextPeriodEnd
+        nextDueDate
+        status
+        filingPeriods_on_obligation(orderBy: { periodEnd: DESC }, limit: 8) {
+          id
+          periodEnd
+          dueDate
+          outcome
+          filedAt
+        }
+      }
     }
     companies_on_workspace(orderBy: { name: ASC }) {
       id
@@ -534,6 +596,26 @@ query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
         status
         registeredAt
         expiresAt
+      }
+      filingObligations_on_company(
+        where: { isActive: { eq: true } }
+        orderBy: { nextDueDate: ASC }
+      ) {
+        id
+        reportCode
+        reportName
+        authority
+        frequency
+        nextPeriodEnd
+        nextDueDate
+        status
+        filingPeriods_on_obligation(orderBy: { periodEnd: DESC }, limit: 8) {
+          id
+          periodEnd
+          dueDate
+          outcome
+          filedAt
+        }
       }
     }
   }
@@ -1400,6 +1482,296 @@ mutation ReplaceWorkspaceContact(
       action: "contact.replace"
       entityType: "Workspace"
       entityId: $workspaceEntityId
+    }
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Filings
+# ---------------------------------------------------------------------------
+
+# Every open obligation across clients, soonest due first (Deadlines page).
+query AdminListOpenFilings @auth(level: NO_ACCESS) {
+  filingObligations(
+    where: { isActive: { eq: true } }
+    orderBy: { nextDueDate: ASC }
+    limit: 2000
+  ) {
+    id
+    reportCode
+    reportName
+    authority
+    frequency
+    nextPeriodEnd
+    nextDueDate
+    status
+    notes
+    workspace {
+      id
+      name
+      workspaceCode
+    }
+    company {
+      id
+      name
+      fiscalYearEndMonth
+    }
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+  }
+}
+
+query GetFilingObligationForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  filingObligation(id: $id) {
+    id
+    reportCode
+    frequency
+    nextPeriodEnd
+    nextDueDate
+    isActive
+    workspace {
+      id
+    }
+    filingPeriods_on_obligation(orderBy: { periodEnd: DESC }, limit: 1) {
+      id
+      periodEnd
+    }
+  }
+}
+
+query GetFilingPeriodForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  filingPeriod(id: $id) {
+    id
+    periodEnd
+    dueDate
+    workspace {
+      id
+    }
+    obligation {
+      id
+      filingPeriods_on_obligation(orderBy: { periodEnd: DESC }, limit: 1) {
+        id
+      }
+    }
+  }
+}
+
+mutation CreateFilingObligation(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $reportCode: String!
+  $reportName: String!
+  $authority: String
+  $frequency: FilingFrequency!
+  $nextPeriodEnd: Date!
+  $nextDueDate: Date!
+  $status: FilingWorkStatus! = NOT_STARTED
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  filingObligation_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      companyId: $companyId
+      personId: $personId
+      reportCode: $reportCode
+      reportName: $reportName
+      authority: $authority
+      frequency: $frequency
+      nextPeriodEnd: $nextPeriodEnd
+      nextDueDate: $nextDueDate
+      status: $status
+      notes: $notes
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "filing.create"
+      entityType: "FilingObligation"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateFilingObligation(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $reportCode: String!
+  $reportName: String!
+  $authority: String
+  $frequency: FilingFrequency!
+  $nextPeriodEnd: Date!
+  $nextDueDate: Date!
+  $status: FilingWorkStatus! = NOT_STARTED
+  $isActive: Boolean! = true
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  filingObligation_update(
+    id: $id
+    data: {
+      reportCode: $reportCode
+      reportName: $reportName
+      authority: $authority
+      frequency: $frequency
+      nextPeriodEnd: $nextPeriodEnd
+      nextDueDate: $nextDueDate
+      status: $status
+      isActive: $isActive
+      notes: $notes
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "filing.update"
+      entityType: "FilingObligation"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation SetFilingWorkStatus(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $status: FilingWorkStatus!
+  $metadata: Any
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  filingObligation_update(
+    id: $id
+    data: { status: $status, updatedAt_expr: "request.time" }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "filing.status"
+      entityType: "FilingObligation"
+      entityId: $entityId
+      metadata: $metadata
+    }
+  )
+}
+
+# Removes an obligation with its history.
+mutation DeleteFilingObligation(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  filingPeriod_deleteMany(where: { obligationId: { eq: $id } })
+  filingObligation_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "filing.delete"
+      entityType: "FilingObligation"
+      entityId: $entityId
+    }
+  )
+}
+
+# Closes the open period and moves the obligation to the next one. The server
+# computes the next period and due date.
+mutation RecordFilingPeriod(
+  $periodId: UUID!
+  $entityId: String!
+  $obligationId: UUID!
+  $workspaceId: UUID!
+  $periodEnd: Date!
+  $dueDate: Date!
+  $outcome: FilingOutcome!
+  $filedAt: Date!
+  $confirmationNumber: String
+  $notes: String
+  $nextPeriodEnd: Date!
+  $nextDueDate: Date!
+  $stillActive: Boolean!
+  $metadata: Any
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  filingPeriod_insert(
+    data: {
+      id: $periodId
+      obligationId: $obligationId
+      workspaceId: $workspaceId
+      periodEnd: $periodEnd
+      dueDate: $dueDate
+      outcome: $outcome
+      filedAt: $filedAt
+      confirmationNumber: $confirmationNumber
+      notes: $notes
+      filedById: $adminId
+    }
+  )
+  filingObligation_update(
+    id: $obligationId
+    data: {
+      nextPeriodEnd: $nextPeriodEnd
+      nextDueDate: $nextDueDate
+      status: NOT_STARTED
+      isActive: $stillActive
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "filing.record"
+      entityType: "FilingPeriod"
+      entityId: $entityId
+      metadata: $metadata
+    }
+  )
+}
+
+# Reopens the most recent closed period: removes it and makes it the open
+# period again.
+mutation UndoFilingPeriod(
+  $periodId: UUID!
+  $entityId: String!
+  $obligationId: UUID!
+  $workspaceId: UUID!
+  $periodEnd: Date!
+  $dueDate: Date!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  filingPeriod_delete(id: $periodId)
+  filingObligation_update(
+    id: $obligationId
+    data: {
+      nextPeriodEnd: $periodEnd
+      nextDueDate: $dueDate
+      status: IN_PROGRESS
+      isActive: true
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "filing.undo"
+      entityType: "FilingPeriod"
+      entityId: $entityId
     }
   )
 }

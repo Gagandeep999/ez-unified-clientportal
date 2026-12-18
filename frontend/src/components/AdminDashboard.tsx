@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { PortalApiError, portalApi, sendInvitationEmail } from "@/lib/api";
+import { todayYmd } from "@/lib/filingCatalog";
 import styles from "./portal.module.css";
 import { suggestWorkspaceCode } from "./workspaceCode";
 
@@ -105,6 +106,7 @@ export function AdminDashboard({ email }: { email: string }) {
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [toReviewCount, setToReviewCount] = useState<number | null>(null);
+  const [overdueCount, setOverdueCount] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [codeEdited, setCodeEdited] = useState(false);
@@ -146,6 +148,12 @@ export function AdminDashboard({ email }: { email: string }) {
     void portalApi<{ documents: unknown[] }>("/api/admin/documents/to-review")
       .then((result) => setToReviewCount(result.documents.length))
       .catch(() => setToReviewCount(null));
+    void portalApi<{ filings: { nextDueDate: string }[] }>("/api/admin/filings")
+      .then((result) => {
+        const today = todayYmd();
+        setOverdueCount(result.filings.filter((filing) => filing.nextDueDate < today).length);
+      })
+      .catch(() => setOverdueCount(null));
   }, [load]);
 
   const takenCodes = useMemo(
@@ -380,6 +388,12 @@ export function AdminDashboard({ email }: { email: string }) {
             href="/inbox"
           >
             To review{toReviewCount !== null ? ` (${toReviewCount})` : ""}
+          </Link>
+          <Link
+            className={`${styles.secondaryButton} ${styles.buttonLink} ${overdueCount ? styles.attention : ""}`}
+            href="/deadlines"
+          >
+            Deadlines{overdueCount ? ` (${overdueCount} overdue)` : ""}
           </Link>
           {!showForm && (
             <button

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
 import { businessFolder } from "@/lib/documentFolders";
+import { dueState } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
 import {
   AUTHORIZATION_AUTHORITIES,
@@ -17,6 +18,7 @@ import {
 } from "./labels";
 import styles from "./portal.module.css";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
 type Registration = {
@@ -55,6 +57,7 @@ type Company = {
   address: string | null;
   companyRegistrations_on_company: Registration[];
   companyAuthorizations_on_company: Authorization[];
+  filingObligations_on_company: FilingRow[];
 };
 
 type Person = {
@@ -66,6 +69,7 @@ type Person = {
   contactEmail: string | null;
   contactPhone: string | null;
   isActive: boolean;
+  filingObligations_on_person: FilingRow[];
 };
 
 type WorkspaceDetail = {
@@ -225,6 +229,18 @@ function CompanySection({
   );
 }
 
+/** Active filings, flagged when any is overdue. */
+function FilingsMeta({ filings }: { filings: FilingRow[] }) {
+  const active = filings.filter((filing) => filing.isActive !== false);
+  const overdue = active.filter((filing) => dueState(filing.nextDueDate) === "overdue").length;
+  return (
+    <>
+      {overdue > 0 && <span className={`${styles.badge} ${styles.badgeDanger}`}>{overdue} overdue</span>}
+      <span className={styles.badge}>{active.length}</span>
+    </>
+  );
+}
+
 function ComingSoon({ children }: { children: ReactNode }) {
   return <p className={styles.emptyText}>{children}</p>;
 }
@@ -286,6 +302,11 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   async function save(path: string, method: "POST" | "PATCH", values: FormValues, message: string) {
     await portalApi(path, { method, body: blankToNull(values) });
     setEditing(null);
+    setNotice(message);
+    await load();
+  }
+
+  async function filingsChanged(message: string) {
     setNotice(message);
     await load();
   }
@@ -537,6 +558,29 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {people.length > 0 && (
+          <div className={styles.accordion}>
+            {people.map((person) => (
+              <CompanySection
+                key={person.id}
+                sectionId={`${person.id}:filings`}
+                title={`Filings · ${personName(person)}`}
+                description="Personal returns (T1, TP-1) and other filings, due dates and history"
+                open={openSections.has(`${person.id}:filings`)}
+                onToggle={() => toggleSection(`${person.id}:filings`)}
+                meta={<FilingsMeta filings={person.filingObligations_on_person} />}
+              >
+                <FilingsPanel
+                  mode="admin"
+                  filings={person.filingObligations_on_person}
+                  target={{ kind: "person", id: person.id }}
+                  onChanged={filingsChanged}
+                />
+              </CompanySection>
+            ))}
           </div>
         )}
       </section>
@@ -910,12 +954,14 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 description="Required reports, due dates and filing history"
                 open={openSections.has(key("filings"))}
                 onToggle={() => toggleSection(key("filings"))}
-                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+                meta={<FilingsMeta filings={company.filingObligations_on_company} />}
               >
-                <ComingSoon>
-                  Filing requirements (T2, CO-17, GST/QST, annual returns…), next due dates and
-                  per-period history will appear here.
-                </ComingSoon>
+                <FilingsPanel
+                  mode="admin"
+                  filings={company.filingObligations_on_company}
+                  target={{ kind: "business", id: company.id, yearEndMonth: company.fiscalYearEndMonth }}
+                  onChanged={filingsChanged}
+                />
               </CompanySection>
 
               <CompanySection

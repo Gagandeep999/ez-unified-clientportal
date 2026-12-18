@@ -42,6 +42,23 @@ export enum DocumentVisibility {
   CLIENT_VISIBLE = "CLIENT_VISIBLE",
   INTERNAL = "INTERNAL",
 }
+export enum FilingFrequency {
+  MONTHLY = "MONTHLY",
+  QUARTERLY = "QUARTERLY",
+  ANNUAL = "ANNUAL",
+  ONE_TIME = "ONE_TIME",
+}
+export enum FilingOutcome {
+  FILED = "FILED",
+  NIL_RETURN = "NIL_RETURN",
+  NOT_REQUIRED = "NOT_REQUIRED",
+}
+export enum FilingWorkStatus {
+  NOT_STARTED = "NOT_STARTED",
+  WAITING_ON_CLIENT = "WAITING_ON_CLIENT",
+  IN_PROGRESS = "IN_PROGRESS",
+  READY_TO_FILE = "READY_TO_FILE",
+}
 export enum PersonRelationship {
   PRIMARY = "PRIMARY",
   SPOUSE = "SPOUSE",
@@ -97,6 +114,27 @@ export interface AdminGetWorkspaceDetailData {
       contactEmail?: string | null;
       contactPhone?: string | null;
       isActive: boolean;
+      filingObligations_on_person: ({
+        id: UUIDString;
+        reportCode: string;
+        reportName: string;
+        authority?: string | null;
+        frequency: FilingFrequency;
+        nextPeriodEnd: DateString;
+        nextDueDate: DateString;
+        status: FilingWorkStatus;
+        isActive: boolean;
+        notes?: string | null;
+        filingPeriods_on_obligation: ({
+          id: UUIDString;
+          periodEnd: DateString;
+          dueDate: DateString;
+          outcome: FilingOutcome;
+          filedAt: DateString;
+          confirmationNumber?: string | null;
+          notes?: string | null;
+        } & FilingPeriod_Key)[];
+      } & FilingObligation_Key)[];
     } & Person_Key)[];
     companies_on_workspace: ({
       id: UUIDString;
@@ -133,6 +171,27 @@ export interface AdminGetWorkspaceDetailData {
         status?: string | null;
         notes?: string | null;
       } & CompanyAuthorization_Key)[];
+      filingObligations_on_company: ({
+        id: UUIDString;
+        reportCode: string;
+        reportName: string;
+        authority?: string | null;
+        frequency: FilingFrequency;
+        nextPeriodEnd: DateString;
+        nextDueDate: DateString;
+        status: FilingWorkStatus;
+        isActive: boolean;
+        notes?: string | null;
+        filingPeriods_on_obligation: ({
+          id: UUIDString;
+          periodEnd: DateString;
+          dueDate: DateString;
+          outcome: FilingOutcome;
+          filedAt: DateString;
+          confirmationNumber?: string | null;
+          notes?: string | null;
+        } & FilingPeriod_Key)[];
+      } & FilingObligation_Key)[];
     } & Company_Key)[];
     workspaceMemberships_on_workspace: ({
       role: WorkspaceRole;
@@ -178,6 +237,36 @@ export interface AdminListDocumentsToReviewData {
       platformRole: PlatformRole;
     } & UserProfile_Key;
   } & WorkspaceDocument_Key)[];
+}
+
+export interface AdminListOpenFilingsData {
+  filingObligations: ({
+    id: UUIDString;
+    reportCode: string;
+    reportName: string;
+    authority?: string | null;
+    frequency: FilingFrequency;
+    nextPeriodEnd: DateString;
+    nextDueDate: DateString;
+    status: FilingWorkStatus;
+    notes?: string | null;
+    workspace: {
+      id: UUIDString;
+      name: string;
+      workspaceCode: string;
+    } & Workspace_Key;
+    company?: {
+      id: UUIDString;
+      name: string;
+      fiscalYearEndMonth: number;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    } & Person_Key;
+  } & FilingObligation_Key)[];
 }
 
 export interface AdminListWorkspaceDocumentsData {
@@ -313,6 +402,23 @@ export interface ClientGetWorkspaceDetailData {
       lastName: string;
       preferredName?: string | null;
       relationship: PersonRelationship;
+      filingObligations_on_person: ({
+        id: UUIDString;
+        reportCode: string;
+        reportName: string;
+        authority?: string | null;
+        frequency: FilingFrequency;
+        nextPeriodEnd: DateString;
+        nextDueDate: DateString;
+        status: FilingWorkStatus;
+        filingPeriods_on_obligation: ({
+          id: UUIDString;
+          periodEnd: DateString;
+          dueDate: DateString;
+          outcome: FilingOutcome;
+          filedAt: DateString;
+        } & FilingPeriod_Key)[];
+      } & FilingObligation_Key)[];
     } & Person_Key)[];
     companies_on_workspace: ({
       id: UUIDString;
@@ -335,6 +441,23 @@ export interface ClientGetWorkspaceDetailData {
         registeredAt?: DateString | null;
         expiresAt?: DateString | null;
       } & CompanyRegistration_Key)[];
+      filingObligations_on_company: ({
+        id: UUIDString;
+        reportCode: string;
+        reportName: string;
+        authority?: string | null;
+        frequency: FilingFrequency;
+        nextPeriodEnd: DateString;
+        nextDueDate: DateString;
+        status: FilingWorkStatus;
+        filingPeriods_on_obligation: ({
+          id: UUIDString;
+          periodEnd: DateString;
+          dueDate: DateString;
+          outcome: FilingOutcome;
+          filedAt: DateString;
+        } & FilingPeriod_Key)[];
+      } & FilingObligation_Key)[];
     } & Company_Key)[];
   } & Workspace_Key;
 }
@@ -476,6 +599,28 @@ export interface CreateCompanyVariables {
   adminId: string;
 }
 
+export interface CreateFilingObligationData {
+  filingObligation_insert: FilingObligation_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateFilingObligationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  reportCode: string;
+  reportName: string;
+  authority?: string | null;
+  frequency: FilingFrequency;
+  nextPeriodEnd: DateString;
+  nextDueDate: DateString;
+  status?: FilingWorkStatus;
+  notes?: string | null;
+  adminId: string;
+}
+
 export interface CreatePersonData {
   person_insert: Person_Key;
   auditEvent_insert: AuditEvent_Key;
@@ -553,6 +698,19 @@ export interface DeleteCompanyVariables {
   adminId: string;
 }
 
+export interface DeleteFilingObligationData {
+  filingPeriod_deleteMany: number;
+  filingObligation_delete?: FilingObligation_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteFilingObligationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
 export interface DeletePersonData {
   person_delete?: Person_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -621,6 +779,16 @@ export interface FileWorkspaceDocumentVariables {
   reviewerId: string;
 }
 
+export interface FilingObligation_Key {
+  id: UUIDString;
+  __typename?: 'FilingObligation_Key';
+}
+
+export interface FilingPeriod_Key {
+  id: UUIDString;
+  __typename?: 'FilingPeriod_Key';
+}
+
 export interface FilingRecord_Key {
   id: UUIDString;
   __typename?: 'FilingRecord_Key';
@@ -681,6 +849,49 @@ export interface GetDocumentForServerData {
 }
 
 export interface GetDocumentForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetFilingObligationForServerData {
+  filingObligation?: {
+    id: UUIDString;
+    reportCode: string;
+    frequency: FilingFrequency;
+    nextPeriodEnd: DateString;
+    nextDueDate: DateString;
+    isActive: boolean;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+    filingPeriods_on_obligation: ({
+      id: UUIDString;
+      periodEnd: DateString;
+    } & FilingPeriod_Key)[];
+  } & FilingObligation_Key;
+}
+
+export interface GetFilingObligationForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetFilingPeriodForServerData {
+  filingPeriod?: {
+    id: UUIDString;
+    periodEnd: DateString;
+    dueDate: DateString;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+    obligation: {
+      id: UUIDString;
+      filingPeriods_on_obligation: ({
+        id: UUIDString;
+      } & FilingPeriod_Key)[];
+    } & FilingObligation_Key;
+  } & FilingPeriod_Key;
+}
+
+export interface GetFilingPeriodForServerVariables {
   id: UUIDString;
 }
 
@@ -950,6 +1161,30 @@ export interface RecordAuditEventVariables {
   entityId: string;
 }
 
+export interface RecordFilingPeriodData {
+  filingPeriod_insert: FilingPeriod_Key;
+  filingObligation_update?: FilingObligation_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface RecordFilingPeriodVariables {
+  periodId: UUIDString;
+  entityId: string;
+  obligationId: UUIDString;
+  workspaceId: UUIDString;
+  periodEnd: DateString;
+  dueDate: DateString;
+  outcome: FilingOutcome;
+  filedAt: DateString;
+  confirmationNumber?: string | null;
+  notes?: string | null;
+  nextPeriodEnd: DateString;
+  nextDueDate: DateString;
+  stillActive: boolean;
+  metadata?: unknown | null;
+  adminId: string;
+}
+
 export interface ReissueWorkspaceInvitationData {
   workspaceInvitation_updateMany: number;
   workspaceInvitation_insert: WorkspaceInvitation_Key;
@@ -1025,6 +1260,20 @@ export interface SetClientAccountActiveVariables {
   action: string;
 }
 
+export interface SetFilingWorkStatusData {
+  filingObligation_update?: FilingObligation_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface SetFilingWorkStatusVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  status: FilingWorkStatus;
+  metadata?: unknown | null;
+  adminId: string;
+}
+
 export interface TransactionNote_Key {
   id: UUIDString;
   __typename?: 'TransactionNote_Key';
@@ -1033,6 +1282,22 @@ export interface TransactionNote_Key {
 export interface Transaction_Key {
   id: UUIDString;
   __typename?: 'Transaction_Key';
+}
+
+export interface UndoFilingPeriodData {
+  filingPeriod_delete?: FilingPeriod_Key | null;
+  filingObligation_update?: FilingObligation_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UndoFilingPeriodVariables {
+  periodId: UUIDString;
+  entityId: string;
+  obligationId: UUIDString;
+  workspaceId: UUIDString;
+  periodEnd: DateString;
+  dueDate: DateString;
+  adminId: string;
 }
 
 export interface UpdateAuthorizationData {
@@ -1072,6 +1337,27 @@ export interface UpdateCompanyVariables {
   contactEmail?: string | null;
   contactPhone?: string | null;
   address?: string | null;
+  adminId: string;
+}
+
+export interface UpdateFilingObligationData {
+  filingObligation_update?: FilingObligation_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateFilingObligationVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  reportCode: string;
+  reportName: string;
+  authority?: string | null;
+  frequency: FilingFrequency;
+  nextPeriodEnd: DateString;
+  nextDueDate: DateString;
+  status?: FilingWorkStatus;
+  isActive?: boolean;
+  notes?: string | null;
   adminId: string;
 }
 
@@ -1408,4 +1694,49 @@ export function listDocumentsForExport(vars: ListDocumentsForExportVariables, op
 export function replaceWorkspaceContact(dc: DataConnect, vars: ReplaceWorkspaceContactVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceContactData>>;
 /** Generated Node Admin SDK operation action function for the 'ReplaceWorkspaceContact' Mutation. Allow users to pass in custom DataConnect instances. */
 export function replaceWorkspaceContact(vars: ReplaceWorkspaceContactVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReplaceWorkspaceContactData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListOpenFilings' Query. Allow users to execute without passing in DataConnect. */
+export function adminListOpenFilings(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListOpenFilingsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListOpenFilings' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListOpenFilings(options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListOpenFilingsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetFilingObligationForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getFilingObligationForServer(dc: DataConnect, vars: GetFilingObligationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetFilingObligationForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetFilingObligationForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getFilingObligationForServer(vars: GetFilingObligationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetFilingObligationForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetFilingPeriodForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getFilingPeriodForServer(dc: DataConnect, vars: GetFilingPeriodForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetFilingPeriodForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetFilingPeriodForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getFilingPeriodForServer(vars: GetFilingPeriodForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetFilingPeriodForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateFilingObligation' Mutation. Allow users to execute without passing in DataConnect. */
+export function createFilingObligation(dc: DataConnect, vars: CreateFilingObligationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateFilingObligationData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateFilingObligation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createFilingObligation(vars: CreateFilingObligationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateFilingObligationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateFilingObligation' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateFilingObligation(dc: DataConnect, vars: UpdateFilingObligationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateFilingObligationData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateFilingObligation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateFilingObligation(vars: UpdateFilingObligationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateFilingObligationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetFilingWorkStatus' Mutation. Allow users to execute without passing in DataConnect. */
+export function setFilingWorkStatus(dc: DataConnect, vars: SetFilingWorkStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetFilingWorkStatusData>>;
+/** Generated Node Admin SDK operation action function for the 'SetFilingWorkStatus' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setFilingWorkStatus(vars: SetFilingWorkStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetFilingWorkStatusData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteFilingObligation' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteFilingObligation(dc: DataConnect, vars: DeleteFilingObligationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteFilingObligationData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteFilingObligation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteFilingObligation(vars: DeleteFilingObligationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteFilingObligationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RecordFilingPeriod' Mutation. Allow users to execute without passing in DataConnect. */
+export function recordFilingPeriod(dc: DataConnect, vars: RecordFilingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordFilingPeriodData>>;
+/** Generated Node Admin SDK operation action function for the 'RecordFilingPeriod' Mutation. Allow users to pass in custom DataConnect instances. */
+export function recordFilingPeriod(vars: RecordFilingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordFilingPeriodData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UndoFilingPeriod' Mutation. Allow users to execute without passing in DataConnect. */
+export function undoFilingPeriod(dc: DataConnect, vars: UndoFilingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UndoFilingPeriodData>>;
+/** Generated Node Admin SDK operation action function for the 'UndoFilingPeriod' Mutation. Allow users to pass in custom DataConnect instances. */
+export function undoFilingPeriod(vars: UndoFilingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UndoFilingPeriodData>>;
 
