@@ -4,6 +4,10 @@ import { type ChangeEvent, Fragment, type ReactNode, useCallback, useEffect, use
 import { downloadExport, openDocument, portalApi, uploadDocument } from "@/lib/api";
 import {
   businessFolder,
+  CLIENT_FROM_EZPATH_FOLDER,
+  CLIENT_SENT_FOLDER,
+  CLIENT_SHARED_FOLDER,
+  clientDocumentFolders,
   detailLabel,
   documentFolders,
   FOLDER_BY_CATEGORY,
@@ -61,13 +65,19 @@ function newNode(name: string, path: string[], context: FolderContext): FolderNo
   return { name, path, context, children: new Map(), files: [], total: 0 };
 }
 
-/** Years newest first; everything else A–Z, with _ToReview on top. */
+const FIRST_FOLDERS = ["_ToReview", CLIENT_SENT_FOLDER, CLIENT_FROM_EZPATH_FOLDER];
+const LAST_FOLDERS = [CLIENT_SHARED_FOLDER];
+
+/** Years newest first; everything else A–Z, with inbox-style folders on top. */
 function sortedChildren(node: FolderNode) {
   const children = [...node.children.values()];
-  const allYears = children.length > 0 && children.every((child) => /^\d{4}$/.test(child.name));
+  const allYears =
+    children.length > 0 && children.every((child) => /^(FY)?\d{4}$/.test(child.name));
+  const rank = (name: string) =>
+    FIRST_FOLDERS.includes(name) ? -1 : LAST_FOLDERS.includes(name) ? 1 : 0;
   return children.sort((a, b) => {
-    if (a.name === "_ToReview") return -1;
-    if (b.name === "_ToReview") return 1;
+    const byRank = rank(a.name) - rank(b.name);
+    if (byRank !== 0) return byRank;
     return allYears ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name);
   });
 }
@@ -208,10 +218,31 @@ export function DocumentsPanel({
     [documents],
   );
 
-  // Folder tree mirroring the local Sage folders (staff only).
+  // Folder tree: staff see the local Sage folders; clients see friendly names.
   const tree = useMemo(() => {
     const root = newNode("", [], {});
     const code = workspaceCode ?? "CLIENT";
+    if (mode === "client") {
+      for (const document of documents ?? []) {
+        let node = root;
+        node.total += 1;
+        const segments = clientDocumentFolders({
+          ...document,
+          uploadedByStaff: uploadedByEzPath(document),
+        });
+        for (const name of segments) {
+          let child = node.children.get(name);
+          if (!child) {
+            child = newNode(name, [...node.path, name], {});
+            node.children.set(name, child);
+          }
+          node = child;
+          node.total += 1;
+        }
+        node.files.push(document);
+      }
+      return root;
+    }
     const ensure = (parent: FolderNode, name: string, context: FolderContext) => {
       let child = parent.children.get(name);
       if (!child) {
@@ -241,7 +272,7 @@ export function DocumentsPanel({
       node.files.push(document);
     }
     return root;
-  }, [documents, options, workspaceCode]);
+  }, [documents, options, workspaceCode, mode]);
 
   // In a business's own Documents section, the explorer starts at that business.
   const rootPath = useMemo(() => {
@@ -430,6 +461,10 @@ export function DocumentsPanel({
   }
 
   const columns = mode === "admin" ? 5 : 3;
+  const rootLabel = mode === "admin" ? "All folders" : "My documents";
+  const recentDocuments = [...(documents ?? [])]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 5);
 
   function renderDocument(document: DocumentRow) {
     const badge = statusBadge(document, mode);
@@ -468,6 +503,7 @@ export function DocumentsPanel({
                 !companyId &&
                 document.state === "FILED" &&
                 ` · ${belongsToLabel(document)}`}
+              {mode === "client" && period && ` · ${period}`}
             </div>
             {mode === "admin" && hintCategoryLabel && (
               <div className={styles.subtle}>Client says: {hintCategoryLabel}</div>
@@ -596,7 +632,7 @@ export function DocumentsPanel({
       {notice && <p className={styles.success} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
 
-      {mode === "admin" && (
+      {(mode === "admin" || (documents?.length ?? 0) > 0) && (
         <div className={styles.libraryToolbar}>
           <div className={styles.viewToggle} role="radiogroup" aria-label="View">
             {(["folders", "list"] as const).map((option) => (
@@ -612,7 +648,7 @@ export function DocumentsPanel({
               </button>
             ))}
           </div>
-          {!companyId && view === "list" && (
+          {mode === "admin" && !companyId && view === "list" && (
             <label className={styles.inlineField}>
               <span>Show</span>
               <select value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -651,7 +687,7 @@ export function DocumentsPanel({
         </div>
       )}
 
-      {mode === "admin" && view === "folders" && documents !== null ? (
+      {view === "folders" && documents !== null && (mode === "admin" || documents.length > 0) ? (
         <div className={styles.explorer}>
           <nav className={styles.folderTree} aria-label="Folders">
             <ul>
@@ -675,7 +711,7 @@ export function DocumentsPanel({
                     <div className={`${styles.treeRow} ${currentPath.length === 0 ? styles.treeRowCurrent : ""}`}>
                       <span className={styles.treeToggle} />
                       <button type="button" className={styles.treeName} onClick={() => openFolder([])}>
-                        All folders
+                        {rootLabel}
                       </button>
                       <span className={styles.treeCount}>{tree.total || ""}</span>
                     </div>
@@ -691,7 +727,7 @@ export function DocumentsPanel({
               <nav className={styles.breadcrumb} aria-label="Current folder">
                 {rootPath.length === 0 && (
                   <button type="button" onClick={() => openFolder([])}>
-                    All folders
+                    {rootLabel}
                   </button>
                 )}
                 {currentPath.map((part, index) =>
@@ -705,7 +741,7 @@ export function DocumentsPanel({
                   ),
                 )}
               </nav>
-              {currentPath.length > 0 && (
+              {mode === "admin" && currentPath.length > 0 && (
                 <div className={styles.rowButtons}>
                   {currentNode.name !== "_ToReview" && (
                     <button className={styles.linkButton} type="button" onClick={() => uploadHere(currentNode)}>
@@ -725,6 +761,18 @@ export function DocumentsPanel({
                 </div>
               )}
             </div>
+
+            {mode === "client" && currentPath.length === 0 && recentDocuments.length > 0 && (
+              <div className={styles.recentBlock}>
+                <h3 className={styles.recentTitle}>Recent</h3>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <tbody>{recentDocuments.map(renderDocument)}</tbody>
+                  </table>
+                </div>
+                <h3 className={styles.recentTitle}>Folders</h3>
+              </div>
+            )}
 
             {currentNode.children.size > 0 && (
               <ul className={styles.folderList}>
@@ -749,7 +797,9 @@ export function DocumentsPanel({
               </div>
             ) : currentNode.children.size === 0 ? (
               <p className={styles.emptyText}>
-                This folder is empty. Use “Upload here” to add documents to it.
+                {mode === "admin"
+                  ? "This folder is empty. Use “Upload here” to add documents to it."
+                  : "This folder is empty."}
               </p>
             ) : null}
           </div>

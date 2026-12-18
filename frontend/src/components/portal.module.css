@@ -902,3 +902,16 @@
     max-height: 240px;
   }
 }
+
+.recentBlock {
+  margin-top: 12px;
+}
+
+.recentTitle {
+  margin: 14px 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

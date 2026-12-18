@@ -439,3 +439,41 @@ export function documentFolders(document: PathDocument, workspaceCode: string): 
 export function documentPath(document: PathDocument, workspaceCode: string): string[] {
   return [...documentFolders(document, workspaceCode).map((segment) => segment.name), document.displayFilename];
 }
+
+// ---------------------------------------------------------------------------
+// Client view: friendly names instead of EzPath's local folder names.
+// Person or business › year › folder, plus "Sent to EzPath" for uploads not
+// yet organized and "Shared documents" for general files.
+// ---------------------------------------------------------------------------
+
+export const CLIENT_SENT_FOLDER = "Sent to EzPath";
+export const CLIENT_FROM_EZPATH_FOLDER = "From EzPath";
+export const CLIENT_SHARED_FOLDER = "Shared documents";
+
+export type ClientPathDocument = {
+  state: string;
+  category?: string | null;
+  periodYear?: number | null;
+  person?: { firstName: string; lastName: string; preferredName?: string | null } | null;
+  company?: { name: string; fiscalYearEndMonth?: number | null } | null;
+  uploadedByStaff?: boolean;
+};
+
+export function clientDocumentFolders(document: ClientPathDocument): string[] {
+  if (document.state !== "FILED" || !document.category) {
+    return [document.uploadedByStaff ? CLIENT_FROM_EZPATH_FOLDER : CLIENT_SENT_FOLDER];
+  }
+  const owner = document.company
+    ? document.company.name
+    : document.person
+      ? `${document.person.preferredName?.trim() || document.person.firstName} ${document.person.lastName}`.trim()
+      : CLIENT_SHARED_FOLDER;
+  const fiscal =
+    document.company && !isCalendarYearEnd(document.company.fiscalYearEndMonth);
+  const year = document.periodYear
+    ? fiscal
+      ? `FY${document.periodYear}`
+      : String(document.periodYear)
+    : null;
+  return [owner, ...(year ? [year] : []), folderLabel(document.category)];
+}
