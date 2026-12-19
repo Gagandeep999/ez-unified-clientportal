@@ -123,6 +123,7 @@ export function DocumentsPanel({
   currentUserId,
   options = { people: [], companies: [] },
   companyId,
+  personId,
   showExport = false,
   workspaceCode,
 }: {
@@ -131,10 +132,13 @@ export function DocumentsPanel({
   currentUserId: string;
   options?: LabelOptions;
   companyId?: string;
+  personId?: string;
   showExport?: boolean;
   workspaceCode?: string;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  // A business's or person's own Documents tab shows and uploads only theirs.
+  const scope = companyId ? `company:${companyId}` : personId ? `person:${personId}` : "";
   const [documents, setDocuments] = useState<DocumentRow[] | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -142,7 +146,7 @@ export function DocumentsPanel({
   const [filter, setFilter] = useState("all");
   const [uploadLabels, setUploadLabels] = useState<LabelValues>({
     ...EMPTY_LABELS,
-    belongsTo: companyId ? `company:${companyId}` : "",
+    belongsTo: scope,
   });
   const [filingId, setFilingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -182,6 +186,7 @@ export function DocumentsPanel({
     }
     const rows = (documents ?? []).filter((document) => {
       if (companyId) return document.company?.id === companyId;
+      if (personId) return document.person?.id === personId;
       if (filter === "all") return true;
       if (filter === "review") return document.state === "TO_REVIEW";
       if (filter === "general") return !document.company && !document.person;
@@ -205,7 +210,7 @@ export function DocumentsPanel({
           (a, b) => periodSortKey(b) - periodSortKey(a) || b.createdAt.localeCompare(a.createdAt),
         ),
       }));
-  }, [documents, filter, companyId, mode]);
+  }, [documents, filter, companyId, personId, mode]);
 
   const accountSuggestions = useMemo(
     () => [
@@ -276,10 +281,14 @@ export function DocumentsPanel({
 
   // In a business's own Documents section, the explorer starts at that business.
   const rootPath = useMemo(() => {
+    if (personId) {
+      const person = options.people.find((option) => option.id === personId);
+      return person ? [personFolder({ firstName: person.firstName ?? person.label, lastName: person.lastName ?? "" })] : [];
+    }
     if (!companyId) return [];
     const company = options.companies.find((option) => option.id === companyId);
     return company ? [businessFolder({ name: company.label, localFolderName: company.localFolderName })] : [];
-  }, [companyId, options]);
+  }, [companyId, personId, options]);
 
   function nodeAt(path: string[]) {
     let node: FolderNode | undefined = tree;
@@ -500,7 +509,7 @@ export function DocumentsPanel({
               {dateFormat.format(new Date(document.createdAt))} ·{" "}
               {formatBytes(document.sizeBytes)}
               {mode === "admin" &&
-                !companyId &&
+                !scope &&
                 document.state === "FILED" &&
                 ` · ${belongsToLabel(document)}`}
               {mode === "client" && period && ` · ${period}`}
@@ -573,7 +582,7 @@ export function DocumentsPanel({
               <FileDocumentForm
                 document={document}
                 options={options}
-                defaultBelongsTo={companyId ? `company:${companyId}` : ""}
+                defaultBelongsTo={scope}
                 workspaceCode={workspaceCode}
                 accountSuggestions={accountSuggestions}
                 onCancel={() => setFilingId(null)}
@@ -648,7 +657,7 @@ export function DocumentsPanel({
               </button>
             ))}
           </div>
-          {mode === "admin" && !companyId && view === "list" && (
+          {mode === "admin" && !scope && view === "list" && (
             <label className={styles.inlineField}>
               <span>Show</span>
               <select value={filter} onChange={(e) => setFilter(e.target.value)}>

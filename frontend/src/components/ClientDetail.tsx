@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
 import { businessFolder } from "@/lib/documentFolders";
-import { dueState } from "@/lib/filingCatalog";
+import { dueState, formatDate, periodLabel, todayYmd } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
 import {
   AUTHORIZATION_AUTHORITIES,
@@ -18,9 +18,9 @@ import {
 } from "./labels";
 import styles from "./portal.module.css";
 import { DocumentsPanel } from "./DocumentsPanel";
-import { type FilingRow, FilingsPanel } from "./FilingsPanel";
+import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
-import { type NoteRow, NotesPanel } from "./NotesPanel";
+import { FollowUpBadge, type NoteRow, NotesPanel } from "./NotesPanel";
 import { PersonPii } from "./PersonPii";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
@@ -96,15 +96,6 @@ type WorkspaceDetail = {
     user: { id: string; email: string; displayName: string; isActive: boolean };
   }[];
 };
-
-type Editing =
-  | { kind: "profile" }
-  | { kind: "person"; person?: Person; prefill?: FormValues }
-  | { kind: "company"; company?: Company }
-  | { kind: "registration"; companyId: string; registration?: Registration }
-  | { kind: "authorization"; companyId: string; authorization?: Authorization };
-
-type Deleting = { path: string; label: string; key: string };
 
 const personFields: FieldDef[] = [
   { name: "firstName", label: "First name", required: true, maxLength: 100 },
@@ -190,63 +181,48 @@ const authorizationFields: FieldDef[] = [
   { name: "notes", label: "Internal notes", type: "textarea", maxLength: 1000, wide: true },
 ];
 
-function CompanySection({
-  sectionId,
-  title,
-  description,
-  open,
-  onToggle,
-  meta,
-  children,
-}: {
-  sectionId: string;
-  title: string;
-  description: string;
-  open: boolean;
-  onToggle: () => void;
-  meta?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className={styles.accordionItem}>
-      <button
-        type="button"
-        className={styles.accordionHeader}
-        aria-expanded={open}
-        aria-controls={sectionId}
-        onClick={onToggle}
-      >
-        <span className={styles.accordionTitle}>
-          <strong>{title}</strong>
-          <span>{description}</span>
-        </span>
-        <span className={styles.accordionMeta}>
-          {meta}
-          <span className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} aria-hidden="true">
-            ⌄
-          </span>
-        </span>
-      </button>
-      {open && (
-        <div id={sectionId} className={styles.accordionBody}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
 
-/** Active filings, flagged when any is overdue. */
-function FilingsMeta({ filings }: { filings: FilingRow[] }) {
-  const active = filings.filter((filing) => filing.isActive !== false);
-  const overdue = active.filter((filing) => dueState(filing.nextDueDate) === "overdue").length;
-  return (
-    <>
-      {overdue > 0 && <span className={`${styles.badge} ${styles.badgeDanger}`}>{overdue} overdue</span>}
-      <span className={styles.badge}>{active.length}</span>
-    </>
-  );
-}
+// What the main panel shows. Each person and business has the same kind of
+// page: a header and tabs.
+type View =
+  | { kind: "overview" }
+  | { kind: "person"; id: string }
+  | { kind: "company"; id: string }
+  | { kind: "access" }
+  | { kind: "add-person" }
+  | { kind: "add-company" };
+
+type Editing =
+  | { kind: "profile" }
+  | { kind: "person" }
+  | { kind: "company" }
+  | { kind: "registration"; registration?: Registration }
+  | { kind: "authorization"; authorization?: Authorization };
+
+type Deleting = { path: string; label: string; key: string; after?: View };
+
+const OVERVIEW_TABS = ["summary", "notes", "credentials", "documents"] as const;
+const PERSON_TABS = ["profile", "filings", "credentials", "notes", "documents"] as const;
+const COMPANY_TABS = [
+  "profile",
+  "registrations",
+  "filings",
+  "credentials",
+  "authorizations",
+  "notes",
+  "documents",
+] as const;
+
+const TAB_LABELS: Record<string, string> = {
+  summary: "Summary",
+  profile: "Profile",
+  registrations: "Registrations",
+  filings: "Filings",
+  credentials: "Credentials",
+  authorizations: "Authorizations",
+  notes: "Notes",
+  documents: "Documents",
+};
 
 function text(value: string | null | undefined) {
   return value ?? "";
@@ -260,31 +236,80 @@ function blankToNull(values: FormValues) {
   return result;
 }
 
+function activeFilings(filings: FilingRow[]) {
+  return filings.filter((filing) => filing.isActive !== false);
+}
+
+function overdueCount(filings: FilingRow[]) {
+  return activeFilings(filings).filter((filing) => dueState(filing.nextDueDate) === "overdue").length;
+}
+
+/** "#company=<id>&tab=filings" ↔ view and tab, so refresh and links keep the place. */
+function readHash(): { view: View; tab: string } {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const tab = params.get("tab") ?? "";
+  if (params.get("person")) return { view: { kind: "person", id: params.get("person")! }, tab };
+  if (params.get("company")) return { view: { kind: "company", id: params.get("company")! }, tab };
+  if (params.has("access")) return { view: { kind: "access" }, tab };
+  return { view: { kind: "overview" }, tab };
+}
+
+function writeHash(view: View, tab: string) {
+  const params = new URLSearchParams();
+  if (view.kind === "person") params.set("person", view.id);
+  if (view.kind === "company") params.set("company", view.id);
+  if (view.kind === "access") params.set("access", "");
+  if (tab && view.kind !== "access") params.set("tab", tab);
+  const hash = params.toString();
+  window.history.replaceState(null, "", hash ? `#${hash}` : window.location.pathname + window.location.search);
+}
+
+function Tabs({
+  tabs,
+  current,
+  onChange,
+  counts = {},
+  alerts = {},
+}: {
+  tabs: readonly string[];
+  current: string;
+  onChange: (tab: string) => void;
+  counts?: Record<string, number>;
+  alerts?: Record<string, number>;
+}) {
+  return (
+    <div className={styles.tabBar} role="tablist">
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={current === tab}
+          className={`${styles.tab} ${current === tab ? styles.tabActive : ""}`}
+          onClick={() => onChange(tab)}
+        >
+          {TAB_LABELS[tab]}
+          {alerts[tab] ? (
+            <span className={`${styles.badge} ${styles.badgeDanger}`}>{alerts[tab]}</span>
+          ) : counts[tab] ? (
+            <span className={styles.tabCount}>{counts[tab]}</span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const [workspace, setWorkspace] = useState<WorkspaceDetail | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [view, setView] = useState<View>({ kind: "overview" });
+  const [tab, setTab] = useState("summary");
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set());
-
-  function toggleSection(key: string) {
-    setOpenSections((current) => {
-      const next = new Set(current);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  }
-
-  function openSection(key: string) {
-    setOpenSections((current) => (current.has(key) ? current : new Set(current).add(key)));
-  }
 
   const load = useCallback(async () => {
     try {
@@ -299,19 +324,44 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   }, [workspaceId]);
 
   useEffect(() => {
-    void Promise.resolve().then(load);
+    void Promise.resolve().then(() => {
+      const fromHash = readHash();
+      setView(fromHash.view);
+      if (fromHash.tab) setTab(fromHash.tab);
+      return load();
+    });
   }, [load]);
 
-  async function save(path: string, method: "POST" | "PATCH", values: FormValues, message: string) {
-    await portalApi(path, { method, body: blankToNull(values) });
+  function go(next: View, nextTab?: string) {
+    const tabs =
+      next.kind === "person" ? PERSON_TABS : next.kind === "company" ? COMPANY_TABS : OVERVIEW_TABS;
+    const chosen = nextTab && (tabs as readonly string[]).includes(nextTab) ? nextTab : tabs[0];
+    setView(next);
+    setTab(chosen);
     setEditing(null);
-    setNotice(message);
-    await load();
+    setDeleting(null);
+    setNotice("");
+    writeHash(next, chosen);
+  }
+
+  function changeTab(next: string) {
+    setTab(next);
+    setEditing(null);
+    setDeleting(null);
+    writeHash(view, next);
   }
 
   async function recordChanged(message: string) {
     setNotice(message);
     await load();
+  }
+
+  async function save(path: string, method: "POST" | "PATCH", values: FormValues, message: string) {
+    const result = await portalApi<{ id?: string }>(path, { method, body: blankToNull(values) });
+    setEditing(null);
+    setNotice(message);
+    await load();
+    return result;
   }
 
   async function confirmDelete() {
@@ -320,8 +370,10 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     setDeleteError("");
     try {
       await portalApi(deleting.path, { method: "DELETE" });
-      setNotice(`${deleting.label} was deleted.`);
+      const message = `${deleting.label} was deleted.`;
+      if (deleting.after) go(deleting.after);
       setDeleting(null);
+      setNotice(message);
       await load();
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "Couldn’t delete.");
@@ -334,9 +386,6 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     setNotice("");
     setDeleting(null);
     setEditing(next);
-    if (next.kind === "company" && next.company) openSection(`${next.company.id}:profile`);
-    if (next.kind === "registration") openSection(`${next.companyId}:registrations`);
-    if (next.kind === "authorization") openSection(`${next.companyId}:authorizations`);
   }
 
   function startDelete(next: Deleting) {
@@ -383,22 +432,6 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     ...people.map((person) => ({ value: `person:${person.id}`, label: personName(person) })),
     ...companies.map((company) => ({ value: `company:${company.id}`, label: company.name })),
   ];
-
-  // Suggest the client's contact as the primary filer when there are no people.
-  const contact = workspace.workspaceMemberships_on_workspace.find((m) => m.isActive)?.user;
-  const contactName =
-    contact && contact.displayName && contact.displayName !== contact.email
-      ? contact.displayName.trim()
-      : "";
-  const [suggestedFirst, ...suggestedRest] = contactName.split(/\s+/);
-  const primaryPrefill: FormValues = {
-    firstName: suggestedFirst ?? "",
-    lastName: suggestedRest.join(" "),
-    relationship: "PRIMARY",
-    contactEmail: text(workspace.contactEmail),
-    contactPhone: text(workspace.contactPhone),
-  };
-  const primaryLabel = contactName || workspace.name;
   const documentOptions = {
     people: people.map((person) => ({
       id: person.id,
@@ -414,703 +447,694 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       localFolderName: company.localFolderName,
     })),
   };
+  const activeMembership = workspace.workspaceMemberships_on_workspace.find((m) => m.isActive);
 
-  return (
-    <>
-      <Link className={styles.backLink} href="/">← All clients</Link>
+  // Suggest the client's contact as the primary filer when there are no people.
+  const contact = activeMembership?.user;
+  const contactName =
+    contact && contact.displayName && contact.displayName !== contact.email
+      ? contact.displayName.trim()
+      : "";
+  const [suggestedFirst, ...suggestedRest] = contactName.split(/\s+/);
+  const primaryPrefill: FormValues = {
+    firstName: suggestedFirst ?? "",
+    lastName: suggestedRest.join(" "),
+    relationship: "PRIMARY",
+    contactEmail: text(workspace.contactEmail),
+    contactPhone: text(workspace.contactPhone),
+  };
 
-      <div className={styles.pageHeader}>
-        <div>
-          <p className={styles.eyebrow}>CLIENT</p>
-          <h1 id="welcome-heading" className={styles.title}>
-            {workspace.name} <span className={styles.code}>{workspace.workspaceCode}</span>
-          </h1>
-          <p className={styles.muted}>
-            {[workspace.contactEmail, workspace.contactPhone].filter(Boolean).join(" · ") || "No contact details"}
-          </p>
-          {workspace.address && <p className={styles.subtle}>{workspace.address}</p>}
-        </div>
-        <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "profile" })}>
-          Edit client
-        </button>
-      </div>
+  const countFor = (rows: { company: { id: string } | null; person: { id: string } | null }[], key: "company" | "person", id: string) =>
+    rows.filter((row) => row[key]?.id === id).length;
 
-      {notice && <p className={styles.success} role="status">{notice}</p>}
-      {loadError && <p className={styles.error} role="alert">{loadError}</p>}
+  // ---------------------------------------------------------------------
+  // Panels
 
-      {editing?.kind === "profile" && (
-        <RecordForm
-          title="Edit client"
-          description="The client code can’t change. To change the contact email, use Change email on the Clients page."
-          fields={[
-            { name: "name", label: "Client name", required: true, maxLength: 200 },
-            { name: "contactPhone", label: "Phone", type: "tel", maxLength: 40 },
-            { name: "address", label: "Address", type: "textarea", maxLength: 500, wide: true },
-          ]}
-          initial={{
-            name: workspace.name,
-            contactPhone: text(workspace.contactPhone),
-            address: text(workspace.address),
-          }}
-          submitLabel="Save client"
-          onCancel={() => setEditing(null)}
-          onSubmit={(values) =>
-            save(`/api/admin/workspaces/${workspace.id}`, "PATCH", values, "Client details saved.")
-          }
+  function renderOverview() {
+    const allFilings = [
+      ...people.flatMap((person) =>
+        activeFilings(person.filingObligations_on_person).map((filing) => ({
+          filing,
+          who: personName(person),
+          view: { kind: "person", id: person.id } as View,
+        })),
+      ),
+      ...companies.flatMap((company) =>
+        activeFilings(company.filingObligations_on_company).map((filing) => ({
+          filing,
+          who: company.name,
+          view: { kind: "company", id: company.id } as View,
+        })),
+      ),
+    ].sort((a, b) => a.filing.nextDueDate.localeCompare(b.filing.nextDueDate));
+    const overdue = allFilings.filter(({ filing }) => dueState(filing.nextDueDate) === "overdue");
+    const waiting = allFilings.filter(({ filing }) => filing.status === "WAITING_ON_CLIENT");
+    const today = todayYmd();
+    const followUps = notes
+      .filter((note) => note.followUpOn && !note.isDone)
+      .sort((a, b) => (a.followUpOn ?? "").localeCompare(b.followUpOn ?? ""));
+    const dueFollowUps = followUps.filter((note) => (note.followUpOn ?? "") <= today);
+    const pinned = notes.filter((note) => note.isPinned);
+
+    return (
+      <>
+        <Tabs
+          tabs={OVERVIEW_TABS}
+          current={tab}
+          onChange={changeTab}
+          counts={{ notes: notes.length, credentials: credentials.length }}
         />
-      )}
-
-      {/* People */}
-      <section className={styles.section} aria-labelledby="people-heading">
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 id="people-heading">Personal tax filers</h2>
-            <p className={styles.subtle}>
-              Each person EzPath files a personal return for. Add a spouse or dependants here.
-            </p>
-          </div>
-          <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "person" })}>
-            Add filer
-          </button>
-        </div>
-
-        {editing?.kind === "person" && (
-          <RecordForm
-            title={editing.person ? `Edit ${personName(editing.person)}` : "Add personal tax filer"}
-            fields={
-              editing.person
-                ? [...personFields, { name: "isActive", label: "Active (uncheck if EzPath no longer does their taxes)", type: "checkbox", wide: true }]
-                : personFields
-            }
-            initial={
-              editing.person
-                ? {
-                    firstName: editing.person.firstName,
-                    lastName: editing.person.lastName,
-                    preferredName: text(editing.person.preferredName),
-                    relationship: editing.person.relationship,
-                    contactEmail: text(editing.person.contactEmail),
-                    contactPhone: text(editing.person.contactPhone),
-                    isActive: editing.person.isActive,
-                  }
-                : (editing.prefill ?? { relationship: people.length === 0 ? "PRIMARY" : "SPOUSE" })
-            }
-            submitLabel={editing.person ? "Save filer" : "Add filer"}
-            onCancel={() => setEditing(null)}
-            onSubmit={(values) =>
-              editing.person
-                ? save(`/api/admin/people/${editing.person.id}`, "PATCH", values, "Person saved.")
-                : save(`/api/admin/workspaces/${workspace.id}/people`, "POST", values, "Person added.")
-            }
-          />
-        )}
-
-        {people.length === 0 ? (
-          editing?.kind !== "person" && (
-            <div className={styles.emptyCallout}>
-              <p className={styles.muted}>
-                No personal tax filers yet. If EzPath does {primaryLabel}’s personal taxes, add
-                them as the primary filer.
-              </p>
-              <button
-                className={styles.primaryButton}
-                type="button"
-                onClick={() => startEdit({ kind: "person", prefill: primaryPrefill })}
-              >
-                Add {primaryLabel} as the primary filer
-              </button>
-            </div>
-          )
-        ) : (
-          <div className={styles.card}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Relationship</th>
-                  <th>Contact</th>
-                  <th>SIN / date of birth</th>
-                  <th aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody>
-                {people.map((person) => (
-                  <tr key={person.id}>
-                    <td>
-                      <strong>{personName(person)}</strong>
-                      {person.preferredName && (
-                        <div className={styles.subtle}>{person.firstName} {person.lastName}</div>
-                      )}
-                      {!person.isActive && <span className={`${styles.badge} ${styles.badgeMuted}`}>Inactive</span>}
-                    </td>
-                    <td>{RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}</td>
-                    <td>
-                      {person.contactEmail ?? "—"}
-                      {person.contactPhone && <div className={styles.subtle}>{person.contactPhone}</div>}
-                    </td>
-                    <td>
-                      <PersonPii
-                        personId={person.id}
-                        sinLast3={person.sinLast3}
-                        hasDateOfBirth={person.hasDateOfBirth}
-                        onChanged={recordChanged}
-                      />
-                    </td>
-                    <td className={styles.rowActions}>
-                      <div className={styles.rowButtons}>
-                        <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "person", person })}>
-                          Edit
-                        </button>
-                        <button
-                          className={styles.dangerLink}
-                          type="button"
-                          onClick={() =>
-                            startDelete({ key: `person-${person.id}`, path: `/api/admin/people/${person.id}`, label: personName(person) })
-                          }
-                        >
-                          Delete
-                        </button>
-                      </div>
-                      {renderDeleteConfirm(`person-${person.id}`)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {people.length > 0 && (
-          <div className={styles.accordion}>
-            {people.map((person) => (
-              <CompanySection
-                key={person.id}
-                sectionId={`${person.id}:filings`}
-                title={`Filings · ${personName(person)}`}
-                description="Personal returns (T1, TP-1) and other filings, due dates and history"
-                open={openSections.has(`${person.id}:filings`)}
-                onToggle={() => toggleSection(`${person.id}:filings`)}
-                meta={<FilingsMeta filings={person.filingObligations_on_person} />}
-              >
-                <FilingsPanel
-                  mode="admin"
-                  filings={person.filingObligations_on_person}
-                  target={{ kind: "person", id: person.id }}
-                  onChanged={recordChanged}
-                />
-              </CompanySection>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Companies */}
-      <section className={styles.section} aria-labelledby="companies-heading">
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 id="companies-heading">Businesses</h2>
-            <p className={styles.subtle}>
-              Corporations, sole proprietorships (e.g. a self-employed driver), partnerships and
-              rental properties.
-            </p>
-          </div>
-          <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "company" })}>
-            Add business
-          </button>
-        </div>
-
-        {editing?.kind === "company" && !editing.company && (
-          <RecordForm
-            title="Add business"
-            fields={businessFields(people)}
-            initial={{ status: "ACTIVE", fiscalYearEndMonth: "12", businessType: "CORPORATION", ownerId: "" }}
-            submitLabel="Add business"
-            onCancel={() => setEditing(null)}
-            onSubmit={(values) =>
-              save(`/api/admin/workspaces/${workspace.id}/companies`, "POST", values, "Business added.")
-            }
-          />
-        )}
-
-        {companies.length === 0 && (
-          <p className={styles.emptyText}>
-            No businesses yet. Personal-tax-only clients without self-employment or rental income
-            don’t need one.
-          </p>
-        )}
-
-        {companies.map((company) => {
-          const key = (section: string) => `${company.id}:${section}`;
-          const isEditingCompany = editing?.kind === "company" && editing.company?.id === company.id;
-          return (
-          <article key={company.id} className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2>{company.name}</h2>
-              <div className={styles.rowButtons}>
-                <span className={`${styles.badge} ${styles.badgeInfo}`}>
-                  {BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}
-                </span>
-                <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
-                  {COMPANY_STATUS_LABELS[company.status] ?? company.status}
-                </span>
+        {tab === "summary" && (
+          <>
+            <div className={styles.alertRow}>
+              <div className={`${styles.alertTile} ${overdue.length ? styles.alertTileDanger : ""}`}>
+                <strong>{overdue.length}</strong>
+                <span>Overdue filings</span>
+              </div>
+              <div className={`${styles.alertTile} ${waiting.length ? styles.alertTileWarn : ""}`}>
+                <strong>{waiting.length}</strong>
+                <span>Waiting on client</span>
+              </div>
+              <div className={`${styles.alertTile} ${dueFollowUps.length ? styles.alertTileWarn : ""}`}>
+                <strong>{dueFollowUps.length}</strong>
+                <span>Follow-ups due</span>
               </div>
             </div>
 
-            <div className={styles.accordion}>
-              <CompanySection
-                sectionId={key("profile")}
-                title="Profile"
-                description="Identity, type, owner and contact info"
-                open={openSections.has(key("profile"))}
-                onToggle={() => toggleSection(key("profile"))}
-              >
-                {isEditingCompany && editing.company ? (
-                  <RecordForm
-                    title={`Edit ${editing.company.name}`}
-                    fields={businessFields(people)}
-                    initial={{
-                      name: editing.company.name,
-                      businessType: editing.company.businessType ?? "CORPORATION",
-                      ownerId: editing.company.owner?.id ?? "",
-                      localFolderName: text(editing.company.localFolderName),
-                      corporationNumber: text(editing.company.corporationNumber),
-                      status: editing.company.status,
-                      fiscalYearEndMonth: String(editing.company.fiscalYearEndMonth ?? 12),
-                      industry: text(editing.company.industry),
-                      contactEmail: text(editing.company.contactEmail),
-                      contactPhone: text(editing.company.contactPhone),
-                      address: text(editing.company.address),
-                    }}
-                    submitLabel="Save business"
-                    onCancel={() => setEditing(null)}
-                    onSubmit={(values) =>
-                      save(`/api/admin/companies/${company.id}`, "PATCH", values, "Business saved.")
-                    }
-                  />
-                ) : (
-                  <>
-                    <dl className={styles.detailList}>
-                      <dt>Legal name</dt>
-                      <dd>{company.name}</dd>
-                      <dt>Type</dt>
-                      <dd>{BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}</dd>
-                      {company.owner && (
-                        <>
-                          <dt>Owner</dt>
-                          <dd>
-                            {(() => {
-                              const owner = people.find((person) => person.id === company.owner?.id);
-                              return owner ? personName(owner) : "—";
-                            })()}
-                          </dd>
-                        </>
-                      )}
-                      {company.businessType === "CORPORATION" && (
-                        <>
-                          <dt>Corporation number</dt>
-                          <dd className={styles.mono}>{company.corporationNumber ?? "—"}</dd>
-                        </>
-                      )}
-                      <dt>Local folder</dt>
-                      <dd className={styles.mono}>{businessFolder(company)}</dd>
-                      <dt>Status</dt>
-                      <dd>{COMPANY_STATUS_LABELS[company.status] ?? company.status}</dd>
-                      <dt>Fiscal year end</dt>
-                      <dd>{MONTH_LONG[(company.fiscalYearEndMonth ?? 12) - 1]}</dd>
-                      <dt>Industry</dt>
-                      <dd>{company.industry ?? "—"}</dd>
-                      <dt>Email</dt>
-                      <dd>{company.contactEmail ?? "—"}</dd>
-                      <dt>Phone</dt>
-                      <dd>{company.contactPhone ?? "—"}</dd>
-                      <dt>Address</dt>
-                      <dd>{company.address ?? "—"}</dd>
-                    </dl>
-                    <div className={styles.sectionActions}>
-                      <span />
-                      <div className={styles.rowButtons}>
-                        <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "company", company })}>
-                          Edit profile
-                        </button>
-                        <button
-                          className={styles.dangerLink}
-                          type="button"
-                          onClick={() =>
-                            startDelete({ key: `company-${company.id}`, path: `/api/admin/companies/${company.id}`, label: company.name })
-                          }
-                        >
-                          Delete business
-                        </button>
+            <h3 className={styles.panelHeading}>Coming up</h3>
+            {allFilings.length === 0 ? (
+              <p className={styles.emptyText}>
+                No filings yet. Open a person or business on the left and add them under Filings.
+              </p>
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>For</th>
+                      <th>Report</th>
+                      <th>Period</th>
+                      <th>Due</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allFilings.slice(0, 8).map(({ filing, who, view: target }) => (
+                      <tr key={filing.id}>
+                        <td>
+                          <button className={styles.linkButton} type="button" onClick={() => go(target, "filings")}>
+                            {who}
+                          </button>
+                        </td>
+                        <td>{filing.reportName}</td>
+                        <td>{periodLabel(filing.frequency, filing.nextPeriodEnd)}</td>
+                        <td>
+                          {formatDate(filing.nextDueDate)} <DueBadge dueDate={filing.nextDueDate} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {(pinned.length > 0 || followUps.length > 0) && (
+              <>
+                <h3 className={styles.panelHeading}>Pinned notes and follow-ups</h3>
+                <ul className={styles.noteList}>
+                  {[...pinned, ...followUps.filter((note) => !note.isPinned)].map((note) => (
+                    <li key={note.id} className={styles.noteItem}>
+                      <div className={styles.noteMeta}>
+                        {note.isPinned && <span className={`${styles.badge} ${styles.badgeInfo}`}>Pinned</span>}
+                        <span>{noteAbout.find((option) => option.value === (note.company ? `company:${note.company.id}` : note.person ? `person:${note.person.id}` : ""))?.label}</span>
+                        {note.followUpOn && <FollowUpBadge followUpOn={note.followUpOn} isDone={note.isDone} />}
                       </div>
-                    </div>
-                    {renderDeleteConfirm(`company-${company.id}`)}
-                  </>
-                )}
-              </CompanySection>
+                      <p className={styles.noteBody}>{note.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
 
-              <CompanySection
-                sectionId={key("registrations")}
-                title="Registrations"
-                description="Federal, provincial, territorial and other registry numbers"
-                open={openSections.has(key("registrations"))}
-                onToggle={() => toggleSection(key("registrations"))}
-                meta={<span className={styles.badge}>{company.companyRegistrations_on_company.length}</span>}
-              >
-                <div className={styles.sectionActions}>
-                  <button
-                    className={styles.linkButton}
-                    type="button"
-                    onClick={() => startEdit({ kind: "registration", companyId: company.id })}
-                  >
-                    Add registration
-                  </button>
-                </div>
-                {editing?.kind === "registration" && editing.companyId === company.id && (
-                  <RecordForm
-                    title={editing.registration ? "Edit registration" : "Add registration"}
-                    description="Account numbers and identifiers. Numbers and dates are visible to the client; notes are not."
-                    fields={registrationFields}
-                    initial={
-                      editing.registration
-                        ? {
-                            authority: editing.registration.authority,
-                            registrationType: editing.registration.registrationType,
-                            registrationNumber: text(editing.registration.registrationNumber),
-                            jurisdiction: text(editing.registration.jurisdiction),
-                            status: text(editing.registration.status),
-                            registeredAt: text(editing.registration.registeredAt),
-                            expiresAt: text(editing.registration.expiresAt),
-                            notes: text(editing.registration.notes),
-                          }
-                        : {}
-                    }
-                    submitLabel="Save registration"
-                    onCancel={() => setEditing(null)}
-                    onSubmit={(values) =>
-                      editing.registration
-                        ? save(`/api/admin/registrations/${editing.registration.id}`, "PATCH", values, "Registration saved.")
-                        : save(`/api/admin/companies/${company.id}/registrations`, "POST", values, "Registration added.")
-                    }
-                  />
-                )}
-                {company.companyRegistrations_on_company.length === 0 ? (
-                  <p className={styles.emptyText}>No registrations yet.</p>
-                ) : (
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th>Authority</th>
-                        <th>Type</th>
-                        <th>Number</th>
-                        <th>Dates</th>
-                        <th aria-label="Actions" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {company.companyRegistrations_on_company.map((registration) => (
-                        <tr key={registration.id}>
-                          <td>
-                            {registration.authority}
-                            {registration.jurisdiction && <div className={styles.subtle}>{registration.jurisdiction}</div>}
-                          </td>
-                          <td>
-                            {registration.registrationType}
-                            {registration.status && <div className={styles.subtle}>{registration.status}</div>}
-                          </td>
-                          <td className={styles.mono}>{registration.registrationNumber ?? "—"}</td>
-                          <td className={styles.subtle}>
-                            {registration.registeredAt ?? "—"}
-                            {registration.expiresAt && ` → ${registration.expiresAt}`}
-                          </td>
-                          <td className={styles.rowActions}>
-                            <div className={styles.rowButtons}>
-                              <button
-                                className={styles.linkButton}
-                                type="button"
-                                onClick={() => startEdit({ kind: "registration", companyId: company.id, registration })}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                className={styles.dangerLink}
-                                type="button"
-                                onClick={() =>
-                                  startDelete({
-                                    key: `registration-${registration.id}`,
-                                    path: `/api/admin/registrations/${registration.id}`,
-                                    label: `${registration.authority} ${registration.registrationType}`,
-                                  })
-                                }
-                              >
-                                Delete
-                              </button>
-                            </div>
-                            {renderDeleteConfirm(`registration-${registration.id}`)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </CompanySection>
-
-              <CompanySection
-                sectionId={key("credentials")}
-                title="Credentials"
-                description="Agency access codes and passwords (encrypted, admin only)"
-                open={openSections.has(key("credentials"))}
-                onToggle={() => toggleSection(key("credentials"))}
-                meta={
-                  <span className={styles.badge}>
-                    {credentials.filter((row) => row.company?.id === company.id).length}
+            <h3 className={styles.panelHeading}>People and businesses</h3>
+            <div className={styles.entityGrid}>
+              {people.map((person) => (
+                <button
+                  key={person.id}
+                  type="button"
+                  className={styles.entityCard}
+                  onClick={() => go({ kind: "person", id: person.id })}
+                >
+                  <strong>{personName(person)}</strong>
+                  <span className={styles.subtle}>
+                    Personal · {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
+                    {!person.isActive && " · Inactive"}
                   </span>
-                }
-              >
-                <CredentialsPanel
-                  workspaceId={workspace.id}
-                  credentials={credentials}
-                  scope={{ companyId: company.id }}
-                  about={noteAbout}
-                  onChanged={recordChanged}
-                />
-              </CompanySection>
-
-              <CompanySection
-                sectionId={key("authorizations")}
-                title="Authorizations"
-                description="Whether EzPath is authorized to represent the business at each agency"
-                open={openSections.has(key("authorizations"))}
-                onToggle={() => toggleSection(key("authorizations"))}
-                meta={<span className={styles.badge}>{company.companyAuthorizations_on_company.length}</span>}
-              >
-                <div className={styles.sectionActions}>
-                  <button
-                    className={styles.linkButton}
-                    type="button"
-                    onClick={() => startEdit({ kind: "authorization", companyId: company.id })}
-                  >
-                    Add authorization
-                  </button>
-                </div>
-                {editing?.kind === "authorization" && editing.companyId === company.id && (
-                  <RecordForm
-                    title={editing.authorization ? "Edit authorization" : "Add authorization"}
-                    description="Whether EzPath is authorized to act for this company. Not shown to the client."
-                    fields={authorizationFields}
-                    initial={
-                      editing.authorization
-                        ? {
-                            authorityName: editing.authorization.authorityName,
-                            registryType: editing.authorization.registryType,
-                            isAuthorized: editing.authorization.isAuthorized,
-                            status: text(editing.authorization.status),
-                            notes: text(editing.authorization.notes),
-                          }
-                        : { isAuthorized: false }
-                    }
-                    submitLabel="Save authorization"
-                    onCancel={() => setEditing(null)}
-                    onSubmit={(values) =>
-                      editing.authorization
-                        ? save(`/api/admin/authorizations/${editing.authorization.id}`, "PATCH", values, "Authorization saved.")
-                        : save(`/api/admin/companies/${company.id}/authorizations`, "POST", values, "Authorization added.")
-                    }
-                  />
-                )}
-                {company.companyAuthorizations_on_company.length === 0 ? (
-                  <p className={styles.emptyText}>No authorizations recorded.</p>
-                ) : (
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th>Authority</th>
-                        <th>Type</th>
-                        <th>Authorized</th>
-                        <th aria-label="Actions" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {company.companyAuthorizations_on_company.map((authorization) => (
-                        <tr key={authorization.id}>
-                          <td>{authorization.authorityName}</td>
-                          <td>
-                            {authorization.registryType}
-                            {authorization.status && <div className={styles.subtle}>{authorization.status}</div>}
-                          </td>
-                          <td>
-                            <span className={`${styles.badge} ${authorization.isAuthorized ? styles.badgeGood : styles.badgeWarn}`}>
-                              {authorization.isAuthorized ? "Yes" : "No"}
-                            </span>
-                          </td>
-                          <td className={styles.rowActions}>
-                            <div className={styles.rowButtons}>
-                              <button
-                                className={styles.linkButton}
-                                type="button"
-                                onClick={() => startEdit({ kind: "authorization", companyId: company.id, authorization })}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                className={styles.dangerLink}
-                                type="button"
-                                onClick={() =>
-                                  startDelete({
-                                    key: `authorization-${authorization.id}`,
-                                    path: `/api/admin/authorizations/${authorization.id}`,
-                                    label: `${authorization.authorityName} authorization`,
-                                  })
-                                }
-                              >
-                                Delete
-                              </button>
-                            </div>
-                            {renderDeleteConfirm(`authorization-${authorization.id}`)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </CompanySection>
-
-              <CompanySection
-                sectionId={key("filings")}
-                title="Filings"
-                description="Required reports, due dates and filing history"
-                open={openSections.has(key("filings"))}
-                onToggle={() => toggleSection(key("filings"))}
-                meta={<FilingsMeta filings={company.filingObligations_on_company} />}
-              >
-                <FilingsPanel
-                  mode="admin"
-                  filings={company.filingObligations_on_company}
-                  target={{ kind: "business", id: company.id, yearEndMonth: company.fiscalYearEndMonth }}
-                  onChanged={recordChanged}
-                />
-              </CompanySection>
-
-              <CompanySection
-                sectionId={key("notes")}
-                title="Notes"
-                description="Conversation notes, follow-ups and work items"
-                open={openSections.has(key("notes"))}
-                onToggle={() => toggleSection(key("notes"))}
-                meta={
-                  <span className={styles.badge}>
-                    {notes.filter((note) => note.company?.id === company.id).length}
+                  <NextFiling filings={person.filingObligations_on_person} />
+                </button>
+              ))}
+              {companies.map((company) => (
+                <button
+                  key={company.id}
+                  type="button"
+                  className={styles.entityCard}
+                  onClick={() => go({ kind: "company", id: company.id })}
+                >
+                  <strong>{company.name}</strong>
+                  <span className={styles.subtle}>
+                    {BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType} ·{" "}
+                    {COMPANY_STATUS_LABELS[company.status] ?? company.status}
                   </span>
-                }
-              >
-                <NotesPanel
-                  workspaceId={workspace.id}
-                  notes={notes}
-                  scope={{ companyId: company.id }}
-                  about={noteAbout}
-                  onChanged={recordChanged}
-                />
-              </CompanySection>
-
-              <CompanySection
-                sectionId={key("documents")}
-                title="Documents"
-                description="Statements, returns, receipts and signed documents"
-                open={openSections.has(key("documents"))}
-                onToggle={() => toggleSection(key("documents"))}
-              >
-                <DocumentsPanel
-                  workspaceId={workspace.id}
-                  mode="admin"
-                  currentUserId=""
-                  options={documentOptions}
-                  companyId={company.id}
-                  workspaceCode={workspace.workspaceCode}
-                />
-              </CompanySection>
+                  <NextFiling filings={company.filingObligations_on_company} />
+                </button>
+              ))}
+              {people.length === 0 && companies.length === 0 && (
+                <p className={styles.emptyText}>
+                  Nobody yet. Add a personal tax filer or a business from the list on the left.
+                </p>
+              )}
             </div>
-          </article>
-          );
-        })}
-      </section>
-
-      {/* Credentials */}
-      <section className={styles.section} aria-labelledby="credentials-heading">
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 id="credentials-heading">Credentials</h2>
-            <p className={styles.subtle}>
-              Agency logins and access codes for this client, encrypted. Revealing one asks for
-              your password and is logged.
-            </p>
-          </div>
-        </div>
-        <div className={styles.card}>
+          </>
+        )}
+        {tab === "notes" && (
+          <NotesPanel workspaceId={workspace!.id} notes={notes} scope={null} about={noteAbout} onChanged={recordChanged} />
+        )}
+        {tab === "credentials" && (
           <CredentialsPanel
-            workspaceId={workspace.id}
+            workspaceId={workspace!.id}
             credentials={credentials}
             scope={null}
             about={noteAbout}
             onChanged={recordChanged}
           />
-        </div>
-      </section>
-
-      {/* Notes */}
-      <section className={styles.section} aria-labelledby="notes-heading">
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 id="notes-heading">Notes</h2>
-            <p className={styles.subtle}>
-              Every note for this client: calls, decisions and follow-ups. Staff only.
-            </p>
-          </div>
-        </div>
-        <div className={styles.card}>
-          <NotesPanel
-            workspaceId={workspace.id}
-            notes={notes}
-            scope={null}
-            about={noteAbout}
-            onChanged={recordChanged}
-          />
-        </div>
-      </section>
-
-      {/* Documents */}
-      <section className={styles.section} aria-labelledby="documents-heading">
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 id="documents-heading">Documents</h2>
-            <p className={styles.subtle}>
-              Everything for this client, grouped by folder. Organize uploads into a business’s
-              or person’s folder, or download a year as a ZIP in your folder layout.
-            </p>
-          </div>
-        </div>
-        <div className={styles.card}>
+        )}
+        {tab === "documents" && (
           <DocumentsPanel
-            workspaceId={workspace.id}
+            workspaceId={workspace!.id}
             mode="admin"
             currentUserId=""
             options={documentOptions}
             showExport
-            workspaceCode={workspace.workspaceCode}
+            workspaceCode={workspace!.workspaceCode}
           />
-        </div>
-      </section>
+        )}
+      </>
+    );
+  }
 
-      {/* Portal access */}
-      <section className={styles.section} aria-labelledby="access-heading">
-        <div className={styles.sectionHeader}>
+  function renderPerson(person: Person) {
+    const filingAlerts = overdueCount(person.filingObligations_on_person);
+    return (
+      <>
+        <div className={styles.panelHeader}>
           <div>
-            <h2 id="access-heading">Portal access</h2>
+            <h2>{personName(person)}</h2>
+            <p className={styles.subtle}>
+              Personal tax filer · {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
+            </p>
+          </div>
+          {!person.isActive && <span className={`${styles.badge} ${styles.badgeMuted}`}>Inactive</span>}
+        </div>
+        <Tabs
+          tabs={PERSON_TABS}
+          current={tab}
+          onChange={changeTab}
+          alerts={{ filings: filingAlerts }}
+          counts={{
+            filings: activeFilings(person.filingObligations_on_person).length,
+            credentials: countFor(credentials, "person", person.id),
+            notes: countFor(notes, "person", person.id),
+          }}
+        />
+        {tab === "profile" &&
+          (editing?.kind === "person" ? (
+            <RecordForm
+              title={`Edit ${personName(person)}`}
+              fields={[...personFields, { name: "isActive", label: "Active (uncheck if EzPath no longer does their taxes)", type: "checkbox", wide: true }]}
+              initial={{
+                firstName: person.firstName,
+                lastName: person.lastName,
+                preferredName: text(person.preferredName),
+                relationship: person.relationship,
+                contactEmail: text(person.contactEmail),
+                contactPhone: text(person.contactPhone),
+                isActive: person.isActive,
+              }}
+              submitLabel="Save filer"
+              onCancel={() => setEditing(null)}
+              onSubmit={async (values) => {
+                await save(`/api/admin/people/${person.id}`, "PATCH", values, "Person saved.");
+              }}
+            />
+          ) : (
+            <>
+              <dl className={styles.detailList}>
+                <dt>Name</dt>
+                <dd>{person.firstName} {person.lastName}</dd>
+                <dt>Preferred name</dt>
+                <dd>{person.preferredName ?? "—"}</dd>
+                <dt>Relationship</dt>
+                <dd>{RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}</dd>
+                <dt>Email</dt>
+                <dd>{person.contactEmail ?? "—"}</dd>
+                <dt>Phone</dt>
+                <dd>{person.contactPhone ?? "—"}</dd>
+                <dt>SIN / date of birth</dt>
+                <dd>
+                  <PersonPii
+                    personId={person.id}
+                    sinLast3={person.sinLast3}
+                    hasDateOfBirth={person.hasDateOfBirth}
+                    onChanged={recordChanged}
+                  />
+                </dd>
+              </dl>
+              <div className={styles.sectionActions}>
+                <span />
+                <div className={styles.rowButtons}>
+                  <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "person" })}>
+                    Edit profile
+                  </button>
+                  <button
+                    className={styles.dangerLink}
+                    type="button"
+                    onClick={() =>
+                      startDelete({
+                        key: `person-${person.id}`,
+                        path: `/api/admin/people/${person.id}`,
+                        label: personName(person),
+                        after: { kind: "overview" },
+                      })
+                    }
+                  >
+                    Delete filer
+                  </button>
+                </div>
+              </div>
+              {renderDeleteConfirm(`person-${person.id}`)}
+            </>
+          ))}
+        {tab === "filings" && (
+          <FilingsPanel
+            mode="admin"
+            filings={person.filingObligations_on_person}
+            target={{ kind: "person", id: person.id }}
+            onChanged={recordChanged}
+          />
+        )}
+        {tab === "credentials" && (
+          <CredentialsPanel
+            workspaceId={workspace!.id}
+            credentials={credentials}
+            scope={{ personId: person.id }}
+            about={noteAbout}
+            onChanged={recordChanged}
+          />
+        )}
+        {tab === "notes" && (
+          <NotesPanel
+            workspaceId={workspace!.id}
+            notes={notes}
+            scope={{ personId: person.id }}
+            about={noteAbout}
+            onChanged={recordChanged}
+          />
+        )}
+        {tab === "documents" && (
+          <DocumentsPanel
+            key={person.id}
+            workspaceId={workspace!.id}
+            mode="admin"
+            currentUserId=""
+            options={documentOptions}
+            personId={person.id}
+            workspaceCode={workspace!.workspaceCode}
+          />
+        )}
+      </>
+    );
+  }
+
+  function renderCompany(company: Company) {
+    const owner = company.owner ? people.find((person) => person.id === company.owner?.id) : undefined;
+    return (
+      <>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>{company.name}</h2>
+            <p className={styles.subtle}>
+              {BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}
+              {owner && ` · Owner: ${personName(owner)}`}
+            </p>
+          </div>
+          <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
+            {COMPANY_STATUS_LABELS[company.status] ?? company.status}
+          </span>
+        </div>
+        <Tabs
+          tabs={COMPANY_TABS}
+          current={tab}
+          onChange={changeTab}
+          alerts={{ filings: overdueCount(company.filingObligations_on_company) }}
+          counts={{
+            registrations: company.companyRegistrations_on_company.length,
+            filings: activeFilings(company.filingObligations_on_company).length,
+            credentials: countFor(credentials, "company", company.id),
+            authorizations: company.companyAuthorizations_on_company.length,
+            notes: countFor(notes, "company", company.id),
+          }}
+        />
+        {tab === "profile" &&
+          (editing?.kind === "company" ? (
+            <RecordForm
+              title={`Edit ${company.name}`}
+              fields={businessFields(people)}
+              initial={{
+                name: company.name,
+                businessType: company.businessType ?? "CORPORATION",
+                ownerId: company.owner?.id ?? "",
+                localFolderName: text(company.localFolderName),
+                corporationNumber: text(company.corporationNumber),
+                status: company.status,
+                fiscalYearEndMonth: String(company.fiscalYearEndMonth ?? 12),
+                industry: text(company.industry),
+                contactEmail: text(company.contactEmail),
+                contactPhone: text(company.contactPhone),
+                address: text(company.address),
+              }}
+              submitLabel="Save business"
+              onCancel={() => setEditing(null)}
+              onSubmit={async (values) => {
+                await save(`/api/admin/companies/${company.id}`, "PATCH", values, "Business saved.");
+              }}
+            />
+          ) : (
+            <>
+              <dl className={styles.detailList}>
+                <dt>Legal name</dt>
+                <dd>{company.name}</dd>
+                <dt>Type</dt>
+                <dd>{BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}</dd>
+                {owner && (
+                  <>
+                    <dt>Owner</dt>
+                    <dd>{personName(owner)}</dd>
+                  </>
+                )}
+                {company.businessType === "CORPORATION" && (
+                  <>
+                    <dt>Corporation number</dt>
+                    <dd className={styles.mono}>{company.corporationNumber ?? "—"}</dd>
+                  </>
+                )}
+                <dt>Local folder</dt>
+                <dd className={styles.mono}>{businessFolder(company)}</dd>
+                <dt>Status</dt>
+                <dd>{COMPANY_STATUS_LABELS[company.status] ?? company.status}</dd>
+                <dt>Fiscal year end</dt>
+                <dd>{MONTH_LONG[(company.fiscalYearEndMonth ?? 12) - 1]}</dd>
+                <dt>Industry</dt>
+                <dd>{company.industry ?? "—"}</dd>
+                <dt>Email</dt>
+                <dd>{company.contactEmail ?? "—"}</dd>
+                <dt>Phone</dt>
+                <dd>{company.contactPhone ?? "—"}</dd>
+                <dt>Address</dt>
+                <dd>{company.address ?? "—"}</dd>
+              </dl>
+              <div className={styles.sectionActions}>
+                <span />
+                <div className={styles.rowButtons}>
+                  <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "company" })}>
+                    Edit profile
+                  </button>
+                  <button
+                    className={styles.dangerLink}
+                    type="button"
+                    onClick={() =>
+                      startDelete({
+                        key: `company-${company.id}`,
+                        path: `/api/admin/companies/${company.id}`,
+                        label: company.name,
+                        after: { kind: "overview" },
+                      })
+                    }
+                  >
+                    Delete business
+                  </button>
+                </div>
+              </div>
+              {renderDeleteConfirm(`company-${company.id}`)}
+            </>
+          ))}
+
+        {tab === "registrations" && (
+          <>
+            <div className={styles.sectionActions}>
+              <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "registration" })}>
+                Add registration
+              </button>
+            </div>
+            {editing?.kind === "registration" && (
+              <RecordForm
+                title={editing.registration ? "Edit registration" : "Add registration"}
+                description="Account numbers and identifiers. Numbers and dates are visible to the client; notes are not."
+                fields={registrationFields}
+                initial={
+                  editing.registration
+                    ? {
+                        authority: editing.registration.authority,
+                        registrationType: editing.registration.registrationType,
+                        registrationNumber: text(editing.registration.registrationNumber),
+                        jurisdiction: text(editing.registration.jurisdiction),
+                        status: text(editing.registration.status),
+                        registeredAt: text(editing.registration.registeredAt),
+                        expiresAt: text(editing.registration.expiresAt),
+                        notes: text(editing.registration.notes),
+                      }
+                    : {}
+                }
+                submitLabel="Save registration"
+                onCancel={() => setEditing(null)}
+                onSubmit={async (values) => {
+                  await (editing.registration
+                    ? save(`/api/admin/registrations/${editing.registration.id}`, "PATCH", values, "Registration saved.")
+                    : save(`/api/admin/companies/${company.id}/registrations`, "POST", values, "Registration added."));
+                }}
+              />
+            )}
+            {company.companyRegistrations_on_company.length === 0 ? (
+              <p className={styles.emptyText}>No registrations yet.</p>
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Authority</th>
+                      <th>Type</th>
+                      <th>Number</th>
+                      <th>Dates</th>
+                      <th aria-label="Actions" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {company.companyRegistrations_on_company.map((registration) => (
+                      <tr key={registration.id}>
+                        <td>
+                          {registration.authority}
+                          {registration.jurisdiction && <div className={styles.subtle}>{registration.jurisdiction}</div>}
+                        </td>
+                        <td>
+                          {registration.registrationType}
+                          {registration.status && <div className={styles.subtle}>{registration.status}</div>}
+                        </td>
+                        <td className={styles.mono}>{registration.registrationNumber ?? "—"}</td>
+                        <td className={styles.subtle}>
+                          {registration.registeredAt ?? "—"}
+                          {registration.expiresAt && ` → ${registration.expiresAt}`}
+                        </td>
+                        <td className={styles.rowActions}>
+                          <div className={styles.rowButtons}>
+                            <button
+                              className={styles.linkButton}
+                              type="button"
+                              onClick={() => startEdit({ kind: "registration", registration })}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className={styles.dangerLink}
+                              type="button"
+                              onClick={() =>
+                                startDelete({
+                                  key: `registration-${registration.id}`,
+                                  path: `/api/admin/registrations/${registration.id}`,
+                                  label: `${registration.authority} ${registration.registrationType}`,
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          </div>
+                          {renderDeleteConfirm(`registration-${registration.id}`)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "filings" && (
+          <FilingsPanel
+            mode="admin"
+            filings={company.filingObligations_on_company}
+            target={{ kind: "business", id: company.id, yearEndMonth: company.fiscalYearEndMonth }}
+            onChanged={recordChanged}
+          />
+        )}
+
+        {tab === "credentials" && (
+          <CredentialsPanel
+            workspaceId={workspace!.id}
+            credentials={credentials}
+            scope={{ companyId: company.id }}
+            about={noteAbout}
+            onChanged={recordChanged}
+          />
+        )}
+
+        {tab === "authorizations" && (
+          <>
+            <div className={styles.sectionActions}>
+              <button className={styles.linkButton} type="button" onClick={() => startEdit({ kind: "authorization" })}>
+                Add authorization
+              </button>
+            </div>
+            {editing?.kind === "authorization" && (
+              <RecordForm
+                title={editing.authorization ? "Edit authorization" : "Add authorization"}
+                description="Whether EzPath is authorized to act for this business. Not shown to the client."
+                fields={authorizationFields}
+                initial={
+                  editing.authorization
+                    ? {
+                        authorityName: editing.authorization.authorityName,
+                        registryType: editing.authorization.registryType,
+                        isAuthorized: editing.authorization.isAuthorized,
+                        status: text(editing.authorization.status),
+                        notes: text(editing.authorization.notes),
+                      }
+                    : { isAuthorized: false }
+                }
+                submitLabel="Save authorization"
+                onCancel={() => setEditing(null)}
+                onSubmit={async (values) => {
+                  await (editing.authorization
+                    ? save(`/api/admin/authorizations/${editing.authorization.id}`, "PATCH", values, "Authorization saved.")
+                    : save(`/api/admin/companies/${company.id}/authorizations`, "POST", values, "Authorization added."));
+                }}
+              />
+            )}
+            {company.companyAuthorizations_on_company.length === 0 ? (
+              <p className={styles.emptyText}>No authorizations recorded.</p>
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Authority</th>
+                      <th>Type</th>
+                      <th>Authorized</th>
+                      <th aria-label="Actions" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {company.companyAuthorizations_on_company.map((authorization) => (
+                      <tr key={authorization.id}>
+                        <td>{authorization.authorityName}</td>
+                        <td>
+                          {authorization.registryType}
+                          {authorization.status && <div className={styles.subtle}>{authorization.status}</div>}
+                        </td>
+                        <td>
+                          <span className={`${styles.badge} ${authorization.isAuthorized ? styles.badgeGood : styles.badgeWarn}`}>
+                            {authorization.isAuthorized ? "Yes" : "No"}
+                          </span>
+                        </td>
+                        <td className={styles.rowActions}>
+                          <div className={styles.rowButtons}>
+                            <button
+                              className={styles.linkButton}
+                              type="button"
+                              onClick={() => startEdit({ kind: "authorization", authorization })}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className={styles.dangerLink}
+                              type="button"
+                              onClick={() =>
+                                startDelete({
+                                  key: `authorization-${authorization.id}`,
+                                  path: `/api/admin/authorizations/${authorization.id}`,
+                                  label: `${authorization.authorityName} authorization`,
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          </div>
+                          {renderDeleteConfirm(`authorization-${authorization.id}`)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "notes" && (
+          <NotesPanel
+            workspaceId={workspace!.id}
+            notes={notes}
+            scope={{ companyId: company.id }}
+            about={noteAbout}
+            onChanged={recordChanged}
+          />
+        )}
+
+        {tab === "documents" && (
+          <DocumentsPanel
+            key={company.id}
+            workspaceId={workspace!.id}
+            mode="admin"
+            currentUserId=""
+            options={documentOptions}
+            companyId={company.id}
+            workspaceCode={workspace!.workspaceCode}
+          />
+        )}
+      </>
+    );
+  }
+
+  function renderAccess() {
+    return (
+      <>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Portal access</h2>
             <p className={styles.subtle}>Invitations and deactivation are managed on the Clients page.</p>
           </div>
         </div>
-        <div className={styles.card}>
-          {workspace.workspaceMemberships_on_workspace.length === 0 ? (
-            <p className={styles.muted}>Nobody has access yet.</p>
-          ) : (
+        {workspace!.workspaceMemberships_on_workspace.length === 0 ? (
+          <p className={styles.muted}>Nobody has access yet.</p>
+        ) : (
+          <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -1120,7 +1144,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {workspace.workspaceMemberships_on_workspace.map((member) => (
+                {workspace!.workspaceMemberships_on_workspace.map((member) => (
                   <tr key={member.user.id}>
                     <td>{member.user.email}</td>
                     <td>{member.role === "WORKSPACE_ADMIN" ? "Client administrator" : "Client"}</td>
@@ -1139,9 +1163,193 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 ))}
               </tbody>
             </table>
-          )}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  let panel: ReactNode;
+  if (view.kind === "person") {
+    const person = people.find((row) => row.id === view.id);
+    panel = person ? renderPerson(person) : <p className={styles.emptyText}>This person no longer exists.</p>;
+  } else if (view.kind === "company") {
+    const company = companies.find((row) => row.id === view.id);
+    panel = company ? renderCompany(company) : <p className={styles.emptyText}>This business no longer exists.</p>;
+  } else if (view.kind === "access") {
+    panel = renderAccess();
+  } else if (view.kind === "add-person") {
+    panel = (
+      <RecordForm
+        title="Add personal tax filer"
+        description="Each person EzPath files a personal return for: the client, a spouse or a dependant."
+        fields={personFields}
+        initial={people.length === 0 ? primaryPrefill : { relationship: "SPOUSE" }}
+        submitLabel="Add filer"
+        onCancel={() => go({ kind: "overview" })}
+        onSubmit={async (values) => {
+          const result = await save(`/api/admin/workspaces/${workspace!.id}/people`, "POST", values, "Person added.");
+          if (result.id) go({ kind: "person", id: result.id.replace(/-/g, "") });
+        }}
+      />
+    );
+  } else if (view.kind === "add-company") {
+    panel = (
+      <RecordForm
+        title="Add business"
+        description="A corporation, sole proprietorship (e.g. a self-employed driver), partnership or rental property."
+        fields={businessFields(people)}
+        initial={{ status: "ACTIVE", fiscalYearEndMonth: "12", businessType: "CORPORATION", ownerId: "" }}
+        submitLabel="Add business"
+        onCancel={() => go({ kind: "overview" })}
+        onSubmit={async (values) => {
+          const result = await save(`/api/admin/workspaces/${workspace!.id}/companies`, "POST", values, "Business added.");
+          if (result.id) go({ kind: "company", id: result.id.replace(/-/g, "") });
+        }}
+      />
+    );
+  } else {
+    panel = renderOverview();
+  }
+
+  const isSelected = (kind: View["kind"], id?: string) =>
+    view.kind === kind && (!id || ("id" in view && view.id === id));
+  const accessLabel = !activeMembership
+    ? "Not invited"
+    : !activeMembership.user.isActive
+      ? "Deactivated"
+      : activeMembership.acceptedAt
+        ? "Active"
+        : "Invited";
+
+  return (
+    <>
+      <Link className={styles.backLink} href="/">← All clients</Link>
+
+      <div className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>CLIENT</p>
+          <h1 id="welcome-heading" className={styles.title}>
+            {workspace.name} <span className={styles.code}>{workspace.workspaceCode}</span>
+          </h1>
+          <p className={styles.muted}>
+            {[workspace.contactEmail, workspace.contactPhone].filter(Boolean).join(" · ") || "No contact details"}
+            {" · "}Portal: {accessLabel}
+          </p>
+          {workspace.address && <p className={styles.subtle}>{workspace.address}</p>}
         </div>
-      </section>
+        <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "profile" })}>
+          Edit client
+        </button>
+      </div>
+
+      {editing?.kind === "profile" && (
+        <RecordForm
+          title="Edit client"
+          description="The client code can’t change. To change the contact email, use Change email on the Clients page."
+          fields={[
+            { name: "name", label: "Client name", required: true, maxLength: 200 },
+            { name: "contactPhone", label: "Phone", type: "tel", maxLength: 40 },
+            { name: "address", label: "Address", type: "textarea", maxLength: 500, wide: true },
+          ]}
+          initial={{
+            name: workspace.name,
+            contactPhone: text(workspace.contactPhone),
+            address: text(workspace.address),
+          }}
+          submitLabel="Save client"
+          onCancel={() => setEditing(null)}
+          onSubmit={async (values) => {
+            await save(`/api/admin/workspaces/${workspace.id}`, "PATCH", values, "Client details saved.");
+          }}
+        />
+      )}
+
+      <div className={styles.clientLayout}>
+        <nav className={styles.sideNav} aria-label="Client sections">
+          <button
+            type="button"
+            className={`${styles.sideNavItem} ${isSelected("overview") ? styles.sideNavItemActive : ""}`}
+            onClick={() => go({ kind: "overview" })}
+          >
+            Overview
+          </button>
+
+          <p className={styles.sideNavGroup}>Personal tax filers</p>
+          {people.map((person) => (
+            <button
+              key={person.id}
+              type="button"
+              className={`${styles.sideNavItem} ${isSelected("person", person.id) ? styles.sideNavItemActive : ""} ${person.isActive ? "" : styles.sideNavItemMuted}`}
+              onClick={() => go({ kind: "person", id: person.id })}
+            >
+              <span>{personName(person)}</span>
+              {overdueCount(person.filingObligations_on_person) > 0 && (
+                <span className={`${styles.badge} ${styles.badgeDanger}`}>
+                  {overdueCount(person.filingObligations_on_person)}
+                </span>
+              )}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`${styles.sideNavAdd} ${isSelected("add-person") ? styles.sideNavItemActive : ""}`}
+            onClick={() => go({ kind: "add-person" })}
+          >
+            + Add filer
+          </button>
+
+          <p className={styles.sideNavGroup}>Businesses</p>
+          {companies.map((company) => (
+            <button
+              key={company.id}
+              type="button"
+              className={`${styles.sideNavItem} ${isSelected("company", company.id) ? styles.sideNavItemActive : ""} ${company.status === "ACTIVE" ? "" : styles.sideNavItemMuted}`}
+              onClick={() => go({ kind: "company", id: company.id })}
+            >
+              <span>{company.name}</span>
+              {overdueCount(company.filingObligations_on_company) > 0 && (
+                <span className={`${styles.badge} ${styles.badgeDanger}`}>
+                  {overdueCount(company.filingObligations_on_company)}
+                </span>
+              )}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`${styles.sideNavAdd} ${isSelected("add-company") ? styles.sideNavItemActive : ""}`}
+            onClick={() => go({ kind: "add-company" })}
+          >
+            + Add business
+          </button>
+
+          <p className={styles.sideNavGroup}>Account</p>
+          <button
+            type="button"
+            className={`${styles.sideNavItem} ${isSelected("access") ? styles.sideNavItemActive : ""}`}
+            onClick={() => go({ kind: "access" })}
+          >
+            Portal access
+          </button>
+        </nav>
+
+        <div className={styles.clientPanel}>
+          {notice && <p className={styles.success} role="status">{notice}</p>}
+          {loadError && <p className={styles.error} role="alert">{loadError}</p>}
+          {panel}
+        </div>
+      </div>
     </>
+  );
+}
+
+/** The soonest open filing, for overview cards. */
+function NextFiling({ filings }: { filings: FilingRow[] }) {
+  const next = [...activeFilings(filings)].sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))[0];
+  if (!next) return <span className={styles.subtle}>No filings yet</span>;
+  return (
+    <span className={styles.entityCardNext}>
+      Next: {next.reportName} · {formatDate(next.nextDueDate)} <DueBadge dueDate={next.nextDueDate} />
+    </span>
   );
 }

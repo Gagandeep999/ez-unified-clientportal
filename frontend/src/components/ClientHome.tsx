@@ -2,7 +2,9 @@
 
 import { listMyWorkspaces, type ListMyWorkspacesData } from "@dataconnect/generated";
 import { useEffect, useState } from "react";
-import { portalApi } from "@/lib/api";
+import { openDocument, portalApi } from "@/lib/api";
+import { formatDate, periodLabel } from "@/lib/filingCatalog";
+import { MONTH_LONG } from "@/lib/fiscal";
 import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { type FilingRow, FilingsPanel } from "./FilingsPanel";
@@ -12,6 +14,9 @@ import styles from "./portal.module.css";
 type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
 
 type ClientWorkspace = {
+  id: string;
+  name: string;
+  workspaceCode: string;
   people_on_workspace: {
     id: string;
     firstName: string;
@@ -25,21 +30,45 @@ type ClientWorkspace = {
     name: string;
     corporationNumber: string | null;
     status: string;
+    fiscalYearEndMonth: number;
     businessType: string;
     industry: string | null;
+    contactEmail: string | null;
+    contactPhone: string | null;
+    address: string | null;
     companyRegistrations_on_company: {
       id: string;
       authority: string;
       registrationType: string;
+      jurisdiction: string | null;
       registrationNumber: string | null;
     }[];
     filingObligations_on_company: FilingRow[];
   }[];
 };
 
-function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
+type RecentDocument = {
+  id: string;
+  displayFilename: string;
+  createdAt: string;
+  uploadedBy: { platformRole?: string };
+};
+
+type Tab = "home" | "documents" | "filings" | "info";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "home", label: "Home" },
+  { key: "documents", label: "Documents" },
+  { key: "filings", label: "Filings" },
+  { key: "info", label: "My info" },
+];
+
+const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
+
+function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string }) {
   const [detail, setDetail] = useState<ClientWorkspace | null>(null);
+  const [recent, setRecent] = useState<RecentDocument[]>([]);
   const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState<Tab>("home");
 
   useEffect(() => {
     let active = true;
@@ -50,49 +79,167 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
       .catch(() => {
         if (active) setFailed(true);
       });
+    portalApi<{ documents: RecentDocument[] }>(`/api/workspaces/${workspaceId}/documents`)
+      .then((result) => {
+        if (!active) return;
+        setRecent(
+          result.documents
+            .filter((document) => document.uploadedBy.platformRole === "PLATFORM_ADMIN")
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, 5),
+        );
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
   }, [workspaceId]);
 
   if (failed) {
-    return <p className={styles.error}>We couldn’t load the details for this workspace.</p>;
+    return <p className={styles.error}>We couldn’t load your workspace. Refresh the page to try again.</p>;
   }
   if (!detail) {
-    return <p className={styles.subtle}>Loading details…</p>;
+    return <p className={styles.muted} role="status">Loading your workspace…</p>;
   }
 
   const { people_on_workspace: people, companies_on_workspace: companies } = detail;
-  if (people.length === 0 && companies.length === 0) {
-    return (
-      <p className={styles.muted}>
-        Your documents, filings and transactions will appear here as EzPath sets them up.
-      </p>
-    );
-  }
+  const filings = [
+    ...people.flatMap((person) =>
+      person.filingObligations_on_person.map((filing) => ({ filing, who: personName(person) })),
+    ),
+    ...companies.flatMap((company) =>
+      company.filingObligations_on_company.map((filing) => ({ filing, who: company.name })),
+    ),
+  ].sort((a, b) => a.filing.nextDueDate.localeCompare(b.filing.nextDueDate));
+  const needed = filings.filter(({ filing }) => filing.status === "WAITING_ON_CLIENT");
 
   return (
     <>
-      {people.length > 0 && (
+      <div className={styles.tabBar} role="tablist">
+        {TABS.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === option.key}
+            className={`${styles.tab} ${tab === option.key ? styles.tabActive : ""}`}
+            onClick={() => setTab(option.key)}
+          >
+            {option.label}
+            {option.key === "home" && needed.length > 0 && (
+              <span className={`${styles.badge} ${styles.badgeWarn}`}>{needed.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {tab === "home" && (
         <>
-          <div className={styles.subsectionHeader}>
-            <h3>Personal taxes</h3>
+          <div className={`${styles.card} ${needed.length ? styles.attentionCard : ""}`}>
+            <h2>We need from you</h2>
+            {needed.length === 0 ? (
+              <p className={styles.muted}>Nothing right now. We’ll let you know here when we need something.</p>
+            ) : (
+              <ul className={styles.plainList}>
+                {needed.map(({ filing, who }) => (
+                  <li key={filing.id}>
+                    <strong>{who}</strong> · {filing.reportName} for{" "}
+                    {periodLabel(filing.frequency, filing.nextPeriodEnd)}: please send your documents.
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className={styles.actions}>
+              <button className={styles.primaryButton} type="button" onClick={() => setTab("documents")}>
+                Upload documents
+              </button>
+            </div>
           </div>
-          <ul className={styles.plainList}>
-            {people.map((person) => (
-              <li key={person.id}>
-                <strong>{personName(person)}</strong>{" "}
-                <span className={styles.subtle}>
-                  {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
-                </span>
-              </li>
-            ))}
-          </ul>
+
+          <div className={styles.card}>
+            <h2>Coming up</h2>
+            {filings.length === 0 ? (
+              <p className={styles.muted}>Your filings and their due dates will appear here.</p>
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Filing</th>
+                      <th>For</th>
+                      <th>Period</th>
+                      <th>Due</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filings.slice(0, 6).map(({ filing, who }) => (
+                      <tr key={filing.id}>
+                        <td>{filing.reportName}</td>
+                        <td>{who}</td>
+                        <td>{periodLabel(filing.frequency, filing.nextPeriodEnd)}</td>
+                        <td>{formatDate(filing.nextDueDate)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {filings.length > 6 && (
+              <button className={styles.linkButton} type="button" onClick={() => setTab("filings")}>
+                See all filings
+              </button>
+            )}
+          </div>
+
+          <div className={styles.card}>
+            <h2>Recent from EzPath</h2>
+            {recent.length === 0 ? (
+              <p className={styles.muted}>Documents we share with you will appear here.</p>
+            ) : (
+              <ul className={styles.plainList}>
+                {recent.map((document) => (
+                  <li key={document.id} className={styles.recentRow}>
+                    <span>
+                      <strong>{document.displayFilename}</strong>{" "}
+                      <span className={styles.subtle}>{dateFormat.format(new Date(document.createdAt))}</span>
+                    </span>
+                    <button
+                      className={styles.linkButton}
+                      type="button"
+                      onClick={() => void openDocument(document.id, document.displayFilename, true)}
+                    >
+                      View
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className={styles.linkButton} type="button" onClick={() => setTab("documents")}>
+              All documents
+            </button>
+          </div>
+        </>
+      )}
+
+      {tab === "documents" && (
+        <div className={styles.card}>
+          <DocumentsPanel workspaceId={workspaceId} mode="client" currentUserId={uid} />
+        </div>
+      )}
+
+      {tab === "filings" && (
+        <>
+          {filings.length === 0 && (
+            <div className={styles.card}>
+              <p className={styles.muted}>Your filings will appear here once EzPath sets them up.</p>
+            </div>
+          )}
           {people
             .filter((person) => person.filingObligations_on_person.length > 0)
             .map((person) => (
-              <div key={person.id}>
-                <p className={styles.subtle}>Filings · {personName(person)}</p>
+              <div className={styles.card} key={person.id}>
+                <h2>{personName(person)}</h2>
+                <p className={styles.subtle}>Personal taxes</p>
                 <FilingsPanel
                   mode="client"
                   filings={person.filingObligations_on_person}
@@ -100,49 +247,122 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
                 />
               </div>
             ))}
+          {companies
+            .filter((company) => company.filingObligations_on_company.length > 0)
+            .map((company) => (
+              <div className={styles.card} key={company.id}>
+                <h2>{company.name}</h2>
+                <p className={styles.subtle}>{BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}</p>
+                <FilingsPanel
+                  mode="client"
+                  filings={company.filingObligations_on_company}
+                  target={{ kind: "business", id: company.id }}
+                />
+              </div>
+            ))}
         </>
       )}
-      {companies.map((company) => (
-        <div key={company.id}>
-          <div className={styles.subsectionHeader}>
-            <h3>{company.name}</h3>
-            <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
-              {COMPANY_STATUS_LABELS[company.status] ?? company.status}
-            </span>
+
+      {tab === "info" && (
+        <>
+          <div className={styles.card}>
+            <h2>Personal taxes</h2>
+            {people.length === 0 ? (
+              <p className={styles.muted}>EzPath doesn’t file personal returns for you yet.</p>
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Relationship</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {people.map((person) => (
+                      <tr key={person.id}>
+                        <td>{personName(person)}</td>
+                        <td>{RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-          <p className={styles.subtle}>
-            {[
-              BUSINESS_TYPE_LABELS[company.businessType],
-              company.corporationNumber && `Corp. no. ${company.corporationNumber}`,
-              company.industry,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {company.companyRegistrations_on_company.length > 0 && (
-            <ul className={styles.plainList}>
-              {company.companyRegistrations_on_company.map((registration) => (
-                <li key={registration.id}>
-                  {registration.authority} · {registration.registrationType}
-                  {registration.registrationNumber && (
-                    <>
-                      {": "}
-                      <span className={styles.mono}>{registration.registrationNumber}</span>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {company.filingObligations_on_company.length > 0 && (
-            <FilingsPanel
-              mode="client"
-              filings={company.filingObligations_on_company}
-              target={{ kind: "business", id: company.id }}
-            />
-          )}
-        </div>
-      ))}
+          {companies.map((company) => (
+            <div className={styles.card} key={company.id}>
+              <div className={styles.cardHeader}>
+                <h2>{company.name}</h2>
+                <span className={`${styles.badge} ${company.status === "ACTIVE" ? styles.badgeGood : styles.badgeMuted}`}>
+                  {COMPANY_STATUS_LABELS[company.status] ?? company.status}
+                </span>
+              </div>
+              <dl className={styles.detailList}>
+                <dt>Type</dt>
+                <dd>{BUSINESS_TYPE_LABELS[company.businessType] ?? company.businessType}</dd>
+                {company.corporationNumber && (
+                  <>
+                    <dt>Corporation number</dt>
+                    <dd className={styles.mono}>{company.corporationNumber}</dd>
+                  </>
+                )}
+                <dt>Fiscal year end</dt>
+                <dd>{MONTH_LONG[(company.fiscalYearEndMonth ?? 12) - 1]}</dd>
+                {company.industry && (
+                  <>
+                    <dt>Industry</dt>
+                    <dd>{company.industry}</dd>
+                  </>
+                )}
+                {(company.contactEmail || company.contactPhone) && (
+                  <>
+                    <dt>Contact</dt>
+                    <dd>{[company.contactEmail, company.contactPhone].filter(Boolean).join(" · ")}</dd>
+                  </>
+                )}
+                {company.address && (
+                  <>
+                    <dt>Address</dt>
+                    <dd>{company.address}</dd>
+                  </>
+                )}
+              </dl>
+              {company.companyRegistrations_on_company.length > 0 && (
+                <>
+                  <h3 className={styles.panelHeading}>Registrations</h3>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Authority</th>
+                          <th>Type</th>
+                          <th>Number</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {company.companyRegistrations_on_company.map((registration) => (
+                          <tr key={registration.id}>
+                            <td>
+                              {registration.authority}
+                              {registration.jurisdiction && (
+                                <div className={styles.subtle}>{registration.jurisdiction}</div>
+                              )}
+                            </td>
+                            <td>{registration.registrationType}</td>
+                            <td className={styles.mono}>{registration.registrationNumber ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+          <p className={styles.subtle}>Something out of date? Let EzPath know and we’ll update it.</p>
+        </>
+      )}
     </>
   );
 }
@@ -150,6 +370,7 @@ function WorkspaceSummary({ workspaceId }: { workspaceId: string }) {
 export function ClientHome({ email, uid }: { email: string; uid: string }) {
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -165,13 +386,35 @@ export function ClientHome({ email, uid }: { email: string; uid: string }) {
     };
   }, []);
 
+  const current =
+    memberships?.find(({ workspace }) => workspace.id === selectedId) ?? memberships?.[0] ?? null;
+
   return (
     <>
-      <p className={styles.eyebrow}>CLIENT PORTAL</p>
-      <h1 id="welcome-heading" className={styles.title}>Welcome</h1>
-      <p className={styles.muted}>
-        Signed in as <strong>{email}</strong>
-      </p>
+      <div className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>CLIENT PORTAL</p>
+          <h1 id="welcome-heading" className={styles.title}>
+            {current ? current.workspace.name : "Welcome"}
+            {current && <span className={styles.code}> {current.workspace.workspaceCode}</span>}
+          </h1>
+          <p className={styles.muted}>
+            Signed in as <strong>{email}</strong>
+          </p>
+        </div>
+        {memberships && memberships.length > 1 && (
+          <label className={styles.inlineField}>
+            <span>Workspace</span>
+            <select value={current?.workspace.id ?? ""} onChange={(e) => setSelectedId(e.target.value)}>
+              {memberships.map(({ workspace }) => (
+                <option key={workspace.id} value={workspace.id}>
+                  {workspace.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
 
       {failed ? (
         <p className={styles.error} role="alert">
@@ -179,30 +422,13 @@ export function ClientHome({ email, uid }: { email: string; uid: string }) {
         </p>
       ) : memberships === null ? (
         <p className={styles.muted} role="status">Loading your workspace…</p>
-      ) : memberships.length === 0 ? (
+      ) : !current ? (
         <div className={styles.card}>
           <h2>No workspace yet</h2>
-          <p className={styles.muted}>
-            Your EzPath team hasn’t connected your account to a workspace yet.
-          </p>
+          <p className={styles.muted}>Your EzPath team hasn’t connected your account to a workspace yet.</p>
         </div>
       ) : (
-        memberships.map(({ workspace, role }) => (
-          <div className={styles.card} key={workspace.id}>
-            <div className={styles.cardHeader}>
-              <h2>{workspace.name}</h2>
-              <span className={styles.code}>{workspace.workspaceCode}</span>
-            </div>
-            <p className={styles.subtle}>
-              {role === "WORKSPACE_ADMIN" ? "Client administrator" : "Client"}
-            </p>
-            <WorkspaceSummary workspaceId={workspace.id} />
-            <div className={styles.subsectionHeader}>
-              <h3>Documents</h3>
-            </div>
-            <DocumentsPanel workspaceId={workspace.id} mode="client" currentUserId={uid} />
-          </div>
-        ))
+        <WorkspaceView key={current.workspace.id} workspaceId={current.workspace.id} uid={uid} />
       )}
     </>
   );

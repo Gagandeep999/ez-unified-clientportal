@@ -18,7 +18,12 @@ export type CredentialRow = {
 };
 
 type About = { value: string; label: string };
-type Scope = { companyId: string } | null;
+type Scope = { companyId: string } | { personId: string } | null;
+
+function scopeValue(scope: Scope) {
+  if (!scope) return "";
+  return "companyId" in scope ? `company:${scope.companyId}` : `person:${scope.personId}`;
+}
 
 export const CREDENTIAL_LABELS = [
   "CRA My Business Account",
@@ -77,7 +82,7 @@ function CredentialForm({
   const [label, setLabel] = useState(credential?.label ?? "");
   const [agency, setAgency] = useState(credential?.agency ?? "");
   const [target, setTarget] = useState(
-    credential ? aboutValue(credential) : scope ? `company:${scope.companyId}` : "",
+    credential ? aboutValue(credential) : scopeValue(scope),
   );
   const [username, setUsername] = useState("");
   const [clearUsername, setClearUsername] = useState(false);
@@ -335,7 +340,7 @@ export function CredentialsPanel({
 }) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const shown = scope ? credentials.filter((row) => row.company?.id === scope.companyId) : credentials;
+  const shown = scope ? credentials.filter((row) => aboutValue(row) === scopeValue(scope)) : credentials;
   const sorted = [...shown].sort((a, b) =>
     a.isActive !== b.isActive ? (a.isActive ? -1 : 1) : a.label.localeCompare(b.label),
   );

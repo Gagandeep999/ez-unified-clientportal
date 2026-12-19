@@ -1028,3 +1028,251 @@
   letter-spacing: 0.12em;
   color: var(--text-muted);
 }
+
+/* Client page: side list + tabs */
+.clientLayout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 22px;
+}
+
+.sideNav {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sideNavGroup {
+  margin: 14px 10px 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sideNavItem,
+.sideNavAdd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.sideNavItem span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sideNavItem:hover,
+.sideNavAdd:hover {
+  background: var(--surface-hover);
+}
+
+.sideNavItemActive,
+.sideNavItemActive:hover {
+  background: var(--code-bg);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.sideNavItemMuted {
+  color: var(--text-muted);
+}
+
+.sideNavAdd {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.clientPanel {
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.clientPanel > .card:first-child,
+.clientPanel > form.card {
+  margin-top: 0;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panelHeader h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--heading-strong);
+}
+
+.panelHeading {
+  margin: 24px 0 10px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--heading-strong);
+}
+
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tab:hover {
+  color: var(--text-strong);
+}
+
+.tabActive,
+.tabActive:hover {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.tabCount {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-align: center;
+}
+
+.alertRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.alertTile {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.alertTile strong {
+  color: var(--heading-strong);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.alertTileDanger {
+  border-color: var(--danger-border);
+  background: var(--danger-surface);
+}
+
+.alertTileDanger strong {
+  color: var(--danger);
+}
+
+.alertTileWarn {
+  background: var(--badge-warn-bg);
+}
+
+.alertTileWarn strong {
+  color: var(--badge-warn-text);
+}
+
+.entityGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.entityCard {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.entityCard:hover {
+  border-color: var(--focus-border);
+  background: var(--surface-hover);
+}
+
+.entityCardNext {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 860px) {
+  .clientLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .sideNav {
+    position: static;
+  }
+
+  .clientPanel {
+    padding: 16px;
+  }
+}
+
+/* Client home */
+.attentionCard {
+  border-color: var(--focus-border);
+}
+
+.recentRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
