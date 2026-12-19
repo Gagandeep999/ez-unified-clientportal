@@ -350,3 +350,26 @@
     display: none;
   }
 }
+
+/* Phones: tighter margins, respect the notch when installed full screen. */
+.topbar {
+  padding-left: max(clamp(24px, 6vw, 88px), env(safe-area-inset-left));
+  padding-right: max(clamp(24px, 6vw, 88px), env(safe-area-inset-right));
+  padding-top: env(safe-area-inset-top);
+}
+
+@media (max-width: 700px) {
+  .content {
+    width: min(100% - 24px, 900px);
+    margin: 24px auto 48px;
+  }
+
+  .content h1 {
+    font-size: 28px;
+  }
+
+  .topbar {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+}

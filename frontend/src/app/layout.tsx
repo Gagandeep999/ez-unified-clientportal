@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,19 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "EzPath Client Portal",
   description: "Secure access to your EzPath client workspace.",
+  applicationName: "EzPath",
+  // "Add to Home Screen" on iPhone opens the portal full screen, like an app.
+  appleWebApp: { capable: true, title: "EzPath", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#151f33" },
+  ],
 };
 
 // Applies a saved Light/Dark choice before first paint to avoid a flash.

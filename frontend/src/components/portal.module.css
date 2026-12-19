@@ -1276,3 +1276,185 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+/* ------------------------------------------------------------------
+   Phones and small tablets
+   ------------------------------------------------------------------ */
+
+/* The person/business picker that replaces the side list on phones. */
+.sideNavSelect {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .sideNav {
+    display: none;
+  }
+
+  .sideNavSelect {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .sideNavSelect select {
+    min-height: 46px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-input);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .clientLayout {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* 16px stops iPhone from zooming into fields. */
+  .field input,
+  .field select,
+  .field textarea,
+  .inlineField select,
+  .statusSelect {
+    font-size: 16px;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 10px;
+  }
+
+  .clientPanel {
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  .pageHeader > button,
+  .pageHeader > a {
+    width: 100%;
+  }
+
+  /* Tabs scroll sideways instead of wrapping onto several lines. */
+  .tabBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: -14px;
+    margin-right: -14px;
+    padding: 0 8px;
+  }
+
+  .tabBar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+    padding: 11px 10px;
+  }
+
+  .linkButton {
+    min-height: 36px;
+    font-size: 14px;
+  }
+
+  .rowButtons {
+    justify-content: flex-start;
+  }
+
+  .actions > button {
+    flex: 1 1 auto;
+  }
+
+  /* Tables become a stack of cards: one row per card, cells top to bottom. */
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table td {
+    padding: 3px 0;
+    border-bottom: 0;
+  }
+
+  .table td:empty {
+    display: none;
+  }
+
+  .rowActions {
+    text-align: left;
+    padding-top: 6px;
+  }
+
+  .detailList {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .detailList dd {
+    margin-bottom: 10px;
+  }
+
+  .alertRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .alertTile {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .alertTile strong {
+    font-size: 20px;
+  }
+
+  .entityGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .libraryToolbar {
+    align-items: stretch;
+  }
+
+  .libraryToolbar > * {
+    width: 100%;
+  }
+
+  .recentRow {
+    flex-wrap: wrap;
+  }
+}

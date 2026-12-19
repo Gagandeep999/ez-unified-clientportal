@@ -1266,6 +1266,46 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       )}
 
       <div className={styles.clientLayout}>
+        {/* Phones: a picker instead of the side list. */}
+        <label className={styles.sideNavSelect}>
+          <span>Viewing</span>
+          <select
+            value={"id" in view ? `${view.kind}:${view.id}` : view.kind}
+            onChange={(event) => {
+              const [kind, id] = event.target.value.split(":");
+              if (kind === "person" || kind === "company") go({ kind, id });
+              else go({ kind } as View);
+            }}
+          >
+            <option value="overview">Overview</option>
+            {people.length > 0 && (
+              <optgroup label="Personal tax filers">
+                {people.map((person) => (
+                  <option key={person.id} value={`person:${person.id}`}>
+                    {personName(person)}
+                    {overdueCount(person.filingObligations_on_person) > 0 ? " ⚠" : ""}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {companies.length > 0 && (
+              <optgroup label="Businesses">
+                {companies.map((company) => (
+                  <option key={company.id} value={`company:${company.id}`}>
+                    {company.name}
+                    {overdueCount(company.filingObligations_on_company) > 0 ? " ⚠" : ""}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label="More">
+              <option value="add-person">+ Add filer</option>
+              <option value="add-company">+ Add business</option>
+              <option value="access">Portal access</option>
+            </optgroup>
+          </select>
+        </label>
+
         <nav className={styles.sideNav} aria-label="Client sections">
           <button
             type="button"
