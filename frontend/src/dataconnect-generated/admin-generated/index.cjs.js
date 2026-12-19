@@ -516,3 +516,80 @@ function undoFilingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.undoFilingPeriod = undoFilingPeriod;
 
+function getClientNoteForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetClientNoteForServer', inputVars, inputOpts);
+}
+exports.getClientNoteForServer = getClientNoteForServer;
+
+function adminListOpenFollowUps(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListOpenFollowUps', undefined, inputOpts);
+}
+exports.adminListOpenFollowUps = adminListOpenFollowUps;
+
+function createClientNote(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateClientNote', inputVars, inputOpts);
+}
+exports.createClientNote = createClientNote;
+
+function updateClientNote(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateClientNote', inputVars, inputOpts);
+}
+exports.updateClientNote = updateClientNote;
+
+function setClientNoteDone(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetClientNoteDone', inputVars, inputOpts);
+}
+exports.setClientNoteDone = setClientNoteDone;
+
+function deleteClientNote(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteClientNote', inputVars, inputOpts);
+}
+exports.deleteClientNote = deleteClientNote;
+
+function adminListLearningEntries(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListLearningEntries', undefined, inputOpts);
+}
+exports.adminListLearningEntries = adminListLearningEntries;
+
+function getLearningEntryForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetLearningEntryForServer', inputVars, inputOpts);
+}
+exports.getLearningEntryForServer = getLearningEntryForServer;
+
+function createLearningEntry(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateLearningEntry', inputVars, inputOpts);
+}
+exports.createLearningEntry = createLearningEntry;
+
+function updateLearningEntry(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateLearningEntry', inputVars, inputOpts);
+}
+exports.updateLearningEntry = updateLearningEntry;
+
+function deleteLearningEntry(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteLearningEntry', inputVars, inputOpts);
+}
+exports.deleteLearningEntry = deleteLearningEntry;
+

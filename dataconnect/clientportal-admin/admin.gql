@@ -524,6 +524,26 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
         }
       }
     }
+    clientNotes_on_workspace(orderBy: { createdAt: DESC }, limit: 500) {
+      id
+      body
+      isPinned
+      followUpOn
+      isDone
+      createdAt
+      updatedAt
+      company {
+        id
+      }
+      person {
+        id
+      }
+      author {
+        id
+        email
+        displayName
+      }
+    }
     workspaceMemberships_on_workspace {
       role
       isActive
@@ -1771,6 +1791,235 @@ mutation UndoFilingPeriod(
       workspaceId: $workspaceId
       action: "filing.undo"
       entityType: "FilingPeriod"
+      entityId: $entityId
+    }
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Notes (staff only)
+# ---------------------------------------------------------------------------
+
+query GetClientNoteForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  clientNote(id: $id) {
+    id
+    workspace {
+      id
+    }
+  }
+}
+
+# Open follow-ups across clients (Deadlines page).
+query AdminListOpenFollowUps @auth(level: NO_ACCESS) {
+  clientNotes(
+    where: { isDone: { eq: false }, followUpOn: { isNull: false } }
+    orderBy: { followUpOn: ASC }
+    limit: 1000
+  ) {
+    id
+    body
+    followUpOn
+    workspace {
+      id
+      name
+      workspaceCode
+    }
+    company {
+      id
+      name
+    }
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+  }
+}
+
+mutation CreateClientNote(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $body: String!
+  $isPinned: Boolean! = false
+  $followUpOn: Date
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  clientNote_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      companyId: $companyId
+      personId: $personId
+      authorId: $adminId
+      body: $body
+      isPinned: $isPinned
+      followUpOn: $followUpOn
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "note.create"
+      entityType: "ClientNote"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateClientNote(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $body: String!
+  $isPinned: Boolean! = false
+  $followUpOn: Date
+  $isDone: Boolean! = false
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  clientNote_update(
+    id: $id
+    data: {
+      companyId: $companyId
+      personId: $personId
+      body: $body
+      isPinned: $isPinned
+      followUpOn: $followUpOn
+      isDone: $isDone
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "note.update"
+      entityType: "ClientNote"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation SetClientNoteDone(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $isDone: Boolean!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  clientNote_update(id: $id, data: { isDone: $isDone, updatedAt_expr: "request.time" })
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "note.done"
+      entityType: "ClientNote"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeleteClientNote(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  clientNote_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "note.delete"
+      entityType: "ClientNote"
+      entityId: $entityId
+    }
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Learning notes (EzPath knowledge base)
+# ---------------------------------------------------------------------------
+
+query AdminListLearningEntries @auth(level: NO_ACCESS) {
+  adminLearningEntries(orderBy: { updatedAt: DESC }, limit: 1000) {
+    id
+    title
+    topic
+    body
+    createdAt
+    updatedAt
+    author {
+      id
+      email
+      displayName
+    }
+  }
+}
+
+query GetLearningEntryForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  adminLearningEntry(id: $id) {
+    id
+  }
+}
+
+mutation CreateLearningEntry(
+  $id: UUID!
+  $entityId: String!
+  $title: String
+  $topic: String
+  $body: String!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  adminLearningEntry_insert(
+    data: { id: $id, authorId: $adminId, title: $title, topic: $topic, body: $body }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: "learning.create"
+      entityType: "AdminLearningEntry"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateLearningEntry(
+  $id: UUID!
+  $entityId: String!
+  $title: String
+  $topic: String
+  $body: String!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  adminLearningEntry_update(
+    id: $id
+    data: { title: $title, topic: $topic, body: $body, updatedAt_expr: "request.time" }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: "learning.update"
+      entityType: "AdminLearningEntry"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeleteLearningEntry($id: UUID!, $entityId: String!, $adminId: String!)
+@auth(level: NO_ACCESS) @transaction {
+  adminLearningEntry_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: "learning.delete"
+      entityType: "AdminLearningEntry"
       entityId: $entityId
     }
   )

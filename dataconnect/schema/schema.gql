@@ -326,6 +326,23 @@ type CompanyNote @table {
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
+# Internal staff note about a client, optionally about one business or
+# person. Never shown to clients. A follow-up date puts it on the Deadlines
+# page until it is marked done.
+type ClientNote @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  author: UserProfile!
+  body: String!
+  isPinned: Boolean! @default(value: false)
+  followUpOn: Date
+  isDone: Boolean! @default(value: false)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
 type CategoryTemplate @table {
   id: UUID! @default(expr: "uuidV4()")
   name: String! @unique
@@ -481,9 +498,12 @@ type AuditEvent @table {
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
+# EzPath's own knowledge base: how-tos, rules of thumb, lessons learned.
 type AdminLearningEntry @table {
   id: UUID! @default(expr: "uuidV4()")
   author: UserProfile!
+  title: String
+  topic: String
   body: String!
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")

@@ -395,6 +395,9 @@ export function AdminDashboard({ email }: { email: string }) {
           >
             Deadlines{overdueCount ? ` (${overdueCount} overdue)` : ""}
           </Link>
+          <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/learning">
+            Learning notes
+          </Link>
           {!showForm && (
             <button
               className={styles.primaryButton}

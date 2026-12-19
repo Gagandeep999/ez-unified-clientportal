@@ -193,6 +193,26 @@ export interface AdminGetWorkspaceDetailData {
         } & FilingPeriod_Key)[];
       } & FilingObligation_Key)[];
     } & Company_Key)[];
+    clientNotes_on_workspace: ({
+      id: UUIDString;
+      body: string;
+      isPinned: boolean;
+      followUpOn?: DateString | null;
+      isDone: boolean;
+      createdAt: TimestampString;
+      updatedAt: TimestampString;
+      company?: {
+        id: UUIDString;
+      } & Company_Key;
+      person?: {
+        id: UUIDString;
+      } & Person_Key;
+      author: {
+        id: string;
+        email: string;
+        displayName: string;
+      } & UserProfile_Key;
+    } & ClientNote_Key)[];
     workspaceMemberships_on_workspace: ({
       role: WorkspaceRole;
       isActive: boolean;
@@ -239,6 +259,22 @@ export interface AdminListDocumentsToReviewData {
   } & WorkspaceDocument_Key)[];
 }
 
+export interface AdminListLearningEntriesData {
+  adminLearningEntries: ({
+    id: UUIDString;
+    title?: string | null;
+    topic?: string | null;
+    body: string;
+    createdAt: TimestampString;
+    updatedAt: TimestampString;
+    author: {
+      id: string;
+      email: string;
+      displayName: string;
+    } & UserProfile_Key;
+  } & AdminLearningEntry_Key)[];
+}
+
 export interface AdminListOpenFilingsData {
   filingObligations: ({
     id: UUIDString;
@@ -267,6 +303,29 @@ export interface AdminListOpenFilingsData {
       preferredName?: string | null;
     } & Person_Key;
   } & FilingObligation_Key)[];
+}
+
+export interface AdminListOpenFollowUpsData {
+  clientNotes: ({
+    id: UUIDString;
+    body: string;
+    followUpOn?: DateString | null;
+    workspace: {
+      id: UUIDString;
+      name: string;
+      workspaceCode: string;
+    } & Workspace_Key;
+    company?: {
+      id: UUIDString;
+      name: string;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    } & Person_Key;
+  } & ClientNote_Key)[];
 }
 
 export interface AdminListWorkspaceDocumentsData {
@@ -504,6 +563,11 @@ export interface ClientListWorkspaceDocumentsVariables {
   workspaceId: UUIDString;
 }
 
+export interface ClientNote_Key {
+  id: UUIDString;
+  __typename?: 'ClientNote_Key';
+}
+
 export interface CompanyAuthorization_Key {
   id: UUIDString;
   __typename?: 'CompanyAuthorization_Key';
@@ -544,6 +608,23 @@ export interface CreateAuthorizationVariables {
   isAuthorized: boolean;
   status?: string | null;
   notes?: string | null;
+  adminId: string;
+}
+
+export interface CreateClientNoteData {
+  clientNote_insert: ClientNote_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateClientNoteVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  body: string;
+  isPinned?: boolean;
+  followUpOn?: DateString | null;
   adminId: string;
 }
 
@@ -621,6 +702,20 @@ export interface CreateFilingObligationVariables {
   adminId: string;
 }
 
+export interface CreateLearningEntryData {
+  adminLearningEntry_insert: AdminLearningEntry_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateLearningEntryVariables {
+  id: UUIDString;
+  entityId: string;
+  title?: string | null;
+  topic?: string | null;
+  body: string;
+  adminId: string;
+}
+
 export interface CreatePersonData {
   person_insert: Person_Key;
   auditEvent_insert: AuditEvent_Key;
@@ -684,6 +779,18 @@ export interface DeleteAuthorizationVariables {
   adminId: string;
 }
 
+export interface DeleteClientNoteData {
+  clientNote_delete?: ClientNote_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteClientNoteVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
 export interface DeleteCompanyData {
   companyRegistration_deleteMany: number;
   companyAuthorization_deleteMany: number;
@@ -708,6 +815,17 @@ export interface DeleteFilingObligationVariables {
   id: UUIDString;
   entityId: string;
   workspaceId: UUIDString;
+  adminId: string;
+}
+
+export interface DeleteLearningEntryData {
+  adminLearningEntry_delete?: AdminLearningEntry_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteLearningEntryVariables {
+  id: UUIDString;
+  entityId: string;
   adminId: string;
 }
 
@@ -816,6 +934,19 @@ export interface GetAuthorizationForServerVariables {
   id: UUIDString;
 }
 
+export interface GetClientNoteForServerData {
+  clientNote?: {
+    id: UUIDString;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & ClientNote_Key;
+}
+
+export interface GetClientNoteForServerVariables {
+  id: UUIDString;
+}
+
 export interface GetCompanyForServerData {
   company?: {
     id: UUIDString;
@@ -913,6 +1044,16 @@ export interface GetInvitationForServerData {
 }
 
 export interface GetInvitationForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetLearningEntryForServerData {
+  adminLearningEntry?: {
+    id: UUIDString;
+  } & AdminLearningEntry_Key;
+}
+
+export interface GetLearningEntryForServerVariables {
   id: UUIDString;
 }
 
@@ -1260,6 +1401,19 @@ export interface SetClientAccountActiveVariables {
   action: string;
 }
 
+export interface SetClientNoteDoneData {
+  clientNote_update?: ClientNote_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface SetClientNoteDoneVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  isDone: boolean;
+  adminId: string;
+}
+
 export interface SetFilingWorkStatusData {
   filingObligation_update?: FilingObligation_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -1317,6 +1471,24 @@ export interface UpdateAuthorizationVariables {
   adminId: string;
 }
 
+export interface UpdateClientNoteData {
+  clientNote_update?: ClientNote_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateClientNoteVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  body: string;
+  isPinned?: boolean;
+  followUpOn?: DateString | null;
+  isDone?: boolean;
+  adminId: string;
+}
+
 export interface UpdateCompanyData {
   company_update?: Company_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -1358,6 +1530,20 @@ export interface UpdateFilingObligationVariables {
   status?: FilingWorkStatus;
   isActive?: boolean;
   notes?: string | null;
+  adminId: string;
+}
+
+export interface UpdateLearningEntryData {
+  adminLearningEntry_update?: AdminLearningEntry_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateLearningEntryVariables {
+  id: UUIDString;
+  entityId: string;
+  title?: string | null;
+  topic?: string | null;
+  body: string;
   adminId: string;
 }
 
@@ -1739,4 +1925,59 @@ export function recordFilingPeriod(vars: RecordFilingPeriodVariables, options?: 
 export function undoFilingPeriod(dc: DataConnect, vars: UndoFilingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UndoFilingPeriodData>>;
 /** Generated Node Admin SDK operation action function for the 'UndoFilingPeriod' Mutation. Allow users to pass in custom DataConnect instances. */
 export function undoFilingPeriod(vars: UndoFilingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UndoFilingPeriodData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetClientNoteForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getClientNoteForServer(dc: DataConnect, vars: GetClientNoteForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetClientNoteForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetClientNoteForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getClientNoteForServer(vars: GetClientNoteForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetClientNoteForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListOpenFollowUps' Query. Allow users to execute without passing in DataConnect. */
+export function adminListOpenFollowUps(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListOpenFollowUpsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListOpenFollowUps' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListOpenFollowUps(options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListOpenFollowUpsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateClientNote' Mutation. Allow users to execute without passing in DataConnect. */
+export function createClientNote(dc: DataConnect, vars: CreateClientNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateClientNoteData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateClientNote' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createClientNote(vars: CreateClientNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateClientNoteData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateClientNote' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateClientNote(dc: DataConnect, vars: UpdateClientNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateClientNoteData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateClientNote' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateClientNote(vars: UpdateClientNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateClientNoteData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetClientNoteDone' Mutation. Allow users to execute without passing in DataConnect. */
+export function setClientNoteDone(dc: DataConnect, vars: SetClientNoteDoneVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetClientNoteDoneData>>;
+/** Generated Node Admin SDK operation action function for the 'SetClientNoteDone' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setClientNoteDone(vars: SetClientNoteDoneVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetClientNoteDoneData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteClientNote' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteClientNote(dc: DataConnect, vars: DeleteClientNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteClientNoteData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteClientNote' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteClientNote(vars: DeleteClientNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteClientNoteData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListLearningEntries' Query. Allow users to execute without passing in DataConnect. */
+export function adminListLearningEntries(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListLearningEntriesData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListLearningEntries' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListLearningEntries(options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListLearningEntriesData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetLearningEntryForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getLearningEntryForServer(dc: DataConnect, vars: GetLearningEntryForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLearningEntryForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetLearningEntryForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getLearningEntryForServer(vars: GetLearningEntryForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLearningEntryForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateLearningEntry' Mutation. Allow users to execute without passing in DataConnect. */
+export function createLearningEntry(dc: DataConnect, vars: CreateLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateLearningEntryData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateLearningEntry' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createLearningEntry(vars: CreateLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateLearningEntryData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateLearningEntry' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateLearningEntry(dc: DataConnect, vars: UpdateLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateLearningEntryData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateLearningEntry' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateLearningEntry(vars: UpdateLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateLearningEntryData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteLearningEntry' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteLearningEntry(dc: DataConnect, vars: DeleteLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLearningEntryData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteLearningEntry' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteLearningEntry(vars: DeleteLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLearningEntryData>>;
 

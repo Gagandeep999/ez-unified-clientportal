@@ -19,6 +19,7 @@ import {
 import styles from "./portal.module.css";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { type FilingRow, FilingsPanel } from "./FilingsPanel";
+import { type NoteRow, NotesPanel } from "./NotesPanel";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
 type Registration = {
@@ -82,6 +83,7 @@ type WorkspaceDetail = {
   address: string | null;
   people_on_workspace: Person[];
   companies_on_workspace: Company[];
+  clientNotes_on_workspace: NoteRow[];
   workspaceMemberships_on_workspace: {
     role: string;
     isActive: boolean;
@@ -306,7 +308,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     await load();
   }
 
-  async function filingsChanged(message: string) {
+  async function recordChanged(message: string) {
     setNotice(message);
     await load();
   }
@@ -373,6 +375,12 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
 
   const people = workspace.people_on_workspace;
   const companies = workspace.companies_on_workspace;
+  const notes = workspace.clientNotes_on_workspace;
+  const noteAbout = [
+    { value: "", label: "Client in general" },
+    ...people.map((person) => ({ value: `person:${person.id}`, label: personName(person) })),
+    ...companies.map((company) => ({ value: `company:${company.id}`, label: company.name })),
+  ];
 
   // Suggest the client's contact as the primary filer when there are no people.
   const contact = workspace.workspaceMemberships_on_workspace.find((m) => m.isActive)?.user;
@@ -577,7 +585,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                   mode="admin"
                   filings={person.filingObligations_on_person}
                   target={{ kind: "person", id: person.id }}
-                  onChanged={filingsChanged}
+                  onChanged={recordChanged}
                 />
               </CompanySection>
             ))}
@@ -960,7 +968,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                   mode="admin"
                   filings={company.filingObligations_on_company}
                   target={{ kind: "business", id: company.id, yearEndMonth: company.fiscalYearEndMonth }}
-                  onChanged={filingsChanged}
+                  onChanged={recordChanged}
                 />
               </CompanySection>
 
@@ -970,9 +978,19 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 description="Conversation notes, follow-ups and work items"
                 open={openSections.has(key("notes"))}
                 onToggle={() => toggleSection(key("notes"))}
-                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+                meta={
+                  <span className={styles.badge}>
+                    {notes.filter((note) => note.company?.id === company.id).length}
+                  </span>
+                }
               >
-                <ComingSoon>Timestamped notes about this business will appear here.</ComingSoon>
+                <NotesPanel
+                  workspaceId={workspace.id}
+                  notes={notes}
+                  scope={{ companyId: company.id }}
+                  about={noteAbout}
+                  onChanged={recordChanged}
+                />
               </CompanySection>
 
               <CompanySection
@@ -995,6 +1013,27 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           </article>
           );
         })}
+      </section>
+
+      {/* Notes */}
+      <section className={styles.section} aria-labelledby="notes-heading">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2 id="notes-heading">Notes</h2>
+            <p className={styles.subtle}>
+              Every note for this client: calls, decisions and follow-ups. Staff only.
+            </p>
+          </div>
+        </div>
+        <div className={styles.card}>
+          <NotesPanel
+            workspaceId={workspace.id}
+            notes={notes}
+            scope={null}
+            about={noteAbout}
+            onChanged={recordChanged}
+          />
+        </div>
       </section>
 
       {/* Documents */}

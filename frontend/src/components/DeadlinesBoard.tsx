@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { portalApi } from "@/lib/api";
 import { daysBetween, formatDate, periodLabel, todayYmd } from "@/lib/filingCatalog";
 import { DueBadge, MarkFiledForm, StatusSelect } from "./FilingsPanel";
+import { FollowUpBadge } from "./NotesPanel";
 import { personName } from "./labels";
 import styles from "./portal.module.css";
 
@@ -23,6 +24,15 @@ type OpenFiling = {
   person: { id: string; firstName: string; lastName: string; preferredName: string | null } | null;
 };
 
+type FollowUp = {
+  id: string;
+  body: string;
+  followUpOn: string;
+  workspace: { id: string; name: string; workspaceCode: string };
+  company: { id: string; name: string } | null;
+  person: { id: string; firstName: string; lastName: string; preferredName: string | null } | null;
+};
+
 type Range = "30" | "90" | "all";
 
 const RANGE_LABELS: Record<Range, string> = { "30": "Next 30 days", "90": "Next 90 days", all: "All open" };
@@ -36,12 +46,16 @@ export function DeadlinesBoard() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [closingId, setClosingId] = useState<string | null>(null);
+  const [followUps, setFollowUps] = useState<FollowUp[]>([]);
+  const [busyNoteId, setBusyNoteId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       const result = await portalApi<{ filings: OpenFiling[] }>("/api/admin/filings");
       setFilings(result.filings);
       setError("");
+      const notes = await portalApi<{ followUps: FollowUp[] }>("/api/admin/follow-ups");
+      setFollowUps(notes.followUps);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Couldn’t load deadlines.");
     }
@@ -84,6 +98,30 @@ export function DeadlinesBoard() {
     const later = rows.length - overdue.length - upcoming.length;
     return { overdue, upcoming, later };
   }, [filings, range, search, statusFilter, today]);
+
+  const visibleFollowUps = followUps.filter((note) => {
+    const term = search.trim().toLowerCase();
+    if (term) {
+      const haystack = [note.workspace.name, note.workspace.workspaceCode, note.company?.name, note.person && personName(note.person), note.body]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(term)) return false;
+    }
+    return range === "all" || daysBetween(today, note.followUpOn) <= Number(range);
+  });
+
+  async function markFollowUpDone(note: FollowUp) {
+    setBusyNoteId(note.id);
+    try {
+      await portalApi(`/api/admin/notes/${note.id}`, { method: "PATCH", body: { isDone: true } });
+      await changed("Follow-up done.");
+    } catch (doneError) {
+      setError(doneError instanceof Error ? doneError.message : "Couldn’t update the follow-up.");
+    } finally {
+      setBusyNoteId(null);
+    }
+  }
 
   if (error && !filings) return <p className={styles.error} role="alert">{error}</p>;
 
@@ -234,6 +272,58 @@ export function DeadlinesBoard() {
                 Show all
               </button>
             </p>
+          )}
+        </>
+      )}
+
+      {filings && (
+        <>
+          <h2 className={styles.filingGroupTitle}>Follow-ups ({visibleFollowUps.length})</h2>
+          {visibleFollowUps.length === 0 ? (
+            <p className={styles.emptyText}>
+              No follow-ups in this range. Add a follow-up date to a note on a client’s page.
+            </p>
+          ) : (
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>Note</th>
+                    <th>Follow up</th>
+                    <th aria-label="Actions" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleFollowUps.map((note) => (
+                    <tr key={note.id}>
+                      <td>
+                        <Link href={`/clients/${note.workspace.id}`}>{note.workspace.name}</Link>
+                        <div className={styles.subtle}>
+                          {note.company?.name ?? (note.person ? personName(note.person) : "")}
+                        </div>
+                      </td>
+                      <td className={styles.noteBody}>
+                        {note.body.length > 200 ? `${note.body.slice(0, 200)}…` : note.body}
+                      </td>
+                      <td>
+                        <FollowUpBadge followUpOn={note.followUpOn} isDone={false} />
+                      </td>
+                      <td className={styles.rowActions}>
+                        <button
+                          className={styles.linkButton}
+                          type="button"
+                          disabled={busyNoteId === note.id}
+                          onClick={() => markFollowUpDone(note)}
+                        >
+                          Mark done
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}

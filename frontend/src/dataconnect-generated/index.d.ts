@@ -48,6 +48,11 @@ export interface ClassificationEvent_Key {
   __typename?: 'ClassificationEvent_Key';
 }
 
+export interface ClientNote_Key {
+  id: UUIDString;
+  __typename?: 'ClientNote_Key';
+}
+
 export interface CompanyAuthorization_Key {
   id: UUIDString;
   __typename?: 'CompanyAuthorization_Key';
