@@ -593,3 +593,52 @@ function deleteLearningEntry(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.deleteLearningEntry = deleteLearningEntry;
 
+function getCredentialForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetCredentialForServer', inputVars, inputOpts);
+}
+exports.getCredentialForServer = getCredentialForServer;
+
+function createCredential(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateCredential', inputVars, inputOpts);
+}
+exports.createCredential = createCredential;
+
+function updateCredential(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateCredential', inputVars, inputOpts);
+}
+exports.updateCredential = updateCredential;
+
+function deleteCredential(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteCredential', inputVars, inputOpts);
+}
+exports.deleteCredential = deleteCredential;
+
+function recordCredentialReveal(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('RecordCredentialReveal', inputVars, inputOpts);
+}
+exports.recordCredentialReveal = recordCredentialReveal;
+
+function getPersonPiiForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetPersonPiiForServer', inputVars, inputOpts);
+}
+exports.getPersonPiiForServer = getPersonPiiForServer;
+
+function setPersonPii(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetPersonPii', inputVars, inputOpts);
+}
+exports.setPersonPii = setPersonPii;
+

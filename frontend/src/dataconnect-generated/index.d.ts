@@ -78,6 +78,11 @@ export interface Company_Key {
   __typename?: 'Company_Key';
 }
 
+export interface Credential_Key {
+  id: UUIDString;
+  __typename?: 'Credential_Key';
+}
+
 export interface FilingObligation_Key {
   id: UUIDString;
   __typename?: 'FilingObligation_Key';

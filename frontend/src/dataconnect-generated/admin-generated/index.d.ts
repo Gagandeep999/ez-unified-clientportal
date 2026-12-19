@@ -114,6 +114,8 @@ export interface AdminGetWorkspaceDetailData {
       contactEmail?: string | null;
       contactPhone?: string | null;
       isActive: boolean;
+      sinLast3?: string | null;
+      hasDateOfBirth: boolean;
       filingObligations_on_person: ({
         id: UUIDString;
         reportCode: string;
@@ -193,6 +195,21 @@ export interface AdminGetWorkspaceDetailData {
         } & FilingPeriod_Key)[];
       } & FilingObligation_Key)[];
     } & Company_Key)[];
+    credentials_on_workspace: ({
+      id: UUIDString;
+      label: string;
+      agency?: string | null;
+      notes?: string | null;
+      isActive: boolean;
+      lastRevealedAt?: TimestampString | null;
+      updatedAt: TimestampString;
+      company?: {
+        id: UUIDString;
+      } & Company_Key;
+      person?: {
+        id: UUIDString;
+      } & Person_Key;
+    } & Credential_Key)[];
     clientNotes_on_workspace: ({
       id: UUIDString;
       body: string;
@@ -680,6 +697,26 @@ export interface CreateCompanyVariables {
   adminId: string;
 }
 
+export interface CreateCredentialData {
+  credential_insert: Credential_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateCredentialVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  label: string;
+  agency?: string | null;
+  usernameCiphertext?: string | null;
+  secretCiphertext: string;
+  keyName: string;
+  notes?: string | null;
+  adminId: string;
+}
+
 export interface CreateFilingObligationData {
   filingObligation_insert: FilingObligation_Key;
   auditEvent_insert: AuditEvent_Key;
@@ -755,6 +792,11 @@ export interface CreateRegistrationVariables {
   adminId: string;
 }
 
+export interface Credential_Key {
+  id: UUIDString;
+  __typename?: 'Credential_Key';
+}
+
 export interface DeactivateWorkspaceDocumentData {
   workspaceDocument_update?: WorkspaceDocument_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -799,6 +841,18 @@ export interface DeleteCompanyData {
 }
 
 export interface DeleteCompanyVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
+export interface DeleteCredentialData {
+  credential_delete?: Credential_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteCredentialVariables {
   id: UUIDString;
   entityId: string;
   workspaceId: UUIDString;
@@ -960,6 +1014,23 @@ export interface GetCompanyForServerVariables {
   id: UUIDString;
 }
 
+export interface GetCredentialForServerData {
+  credential?: {
+    id: UUIDString;
+    label: string;
+    usernameCiphertext?: string | null;
+    secretCiphertext: string;
+    keyName: string;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & Credential_Key;
+}
+
+export interface GetCredentialForServerVariables {
+  id: UUIDString;
+}
+
 export interface GetDocumentForServerData {
   workspaceDocument?: {
     id: UUIDString;
@@ -1080,6 +1151,23 @@ export interface GetPersonForServerData {
 }
 
 export interface GetPersonForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetPersonPiiForServerData {
+  person?: {
+    id: UUIDString;
+    sinCiphertext?: string | null;
+    sinLast3?: string | null;
+    dateOfBirthCiphertext?: string | null;
+    piiKeyVersion?: string | null;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & Person_Key;
+}
+
+export interface GetPersonPiiForServerVariables {
   id: UUIDString;
 }
 
@@ -1302,6 +1390,18 @@ export interface RecordAuditEventVariables {
   entityId: string;
 }
 
+export interface RecordCredentialRevealData {
+  credential_update?: Credential_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface RecordCredentialRevealVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
+}
+
 export interface RecordFilingPeriodData {
   filingPeriod_insert: FilingPeriod_Key;
   filingObligation_update?: FilingObligation_Key | null;
@@ -1428,6 +1528,23 @@ export interface SetFilingWorkStatusVariables {
   adminId: string;
 }
 
+export interface SetPersonPiiData {
+  person_update?: Person_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface SetPersonPiiVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  sinCiphertext?: string | null;
+  sinLast3?: string | null;
+  dateOfBirthCiphertext?: string | null;
+  hasDateOfBirth: boolean;
+  piiKeyVersion?: string | null;
+  adminId: string;
+}
+
 export interface TransactionNote_Key {
   id: UUIDString;
   __typename?: 'TransactionNote_Key';
@@ -1509,6 +1626,27 @@ export interface UpdateCompanyVariables {
   contactEmail?: string | null;
   contactPhone?: string | null;
   address?: string | null;
+  adminId: string;
+}
+
+export interface UpdateCredentialData {
+  credential_update?: Credential_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateCredentialVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  label: string;
+  agency?: string | null;
+  usernameCiphertext?: string | null;
+  secretCiphertext: string;
+  keyName: string;
+  notes?: string | null;
+  isActive?: boolean;
   adminId: string;
 }
 
@@ -1980,4 +2118,39 @@ export function updateLearningEntry(vars: UpdateLearningEntryVariables, options?
 export function deleteLearningEntry(dc: DataConnect, vars: DeleteLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLearningEntryData>>;
 /** Generated Node Admin SDK operation action function for the 'DeleteLearningEntry' Mutation. Allow users to pass in custom DataConnect instances. */
 export function deleteLearningEntry(vars: DeleteLearningEntryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLearningEntryData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetCredentialForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getCredentialForServer(dc: DataConnect, vars: GetCredentialForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCredentialForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetCredentialForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getCredentialForServer(vars: GetCredentialForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCredentialForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateCredential' Mutation. Allow users to execute without passing in DataConnect. */
+export function createCredential(dc: DataConnect, vars: CreateCredentialVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateCredentialData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateCredential' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createCredential(vars: CreateCredentialVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateCredentialData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateCredential' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateCredential(dc: DataConnect, vars: UpdateCredentialVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateCredentialData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateCredential' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateCredential(vars: UpdateCredentialVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateCredentialData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteCredential' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteCredential(dc: DataConnect, vars: DeleteCredentialVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCredentialData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteCredential' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteCredential(vars: DeleteCredentialVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCredentialData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RecordCredentialReveal' Mutation. Allow users to execute without passing in DataConnect. */
+export function recordCredentialReveal(dc: DataConnect, vars: RecordCredentialRevealVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordCredentialRevealData>>;
+/** Generated Node Admin SDK operation action function for the 'RecordCredentialReveal' Mutation. Allow users to pass in custom DataConnect instances. */
+export function recordCredentialReveal(vars: RecordCredentialRevealVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordCredentialRevealData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetPersonPiiForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getPersonPiiForServer(dc: DataConnect, vars: GetPersonPiiForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPersonPiiForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetPersonPiiForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getPersonPiiForServer(vars: GetPersonPiiForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPersonPiiForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetPersonPii' Mutation. Allow users to execute without passing in DataConnect. */
+export function setPersonPii(dc: DataConnect, vars: SetPersonPiiVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetPersonPiiData>>;
+/** Generated Node Admin SDK operation action function for the 'SetPersonPii' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setPersonPii(vars: SetPersonPiiVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetPersonPiiData>>;
 

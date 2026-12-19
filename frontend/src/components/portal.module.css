@@ -1005,3 +1005,26 @@
 .rowButtons.noteActions {
   justify-content: flex-start;
 }
+
+/* Secrets */
+.secretValue {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-right: 14px;
+  font-size: 13px;
+}
+
+.secretValue code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  font-family: var(--font-geist-mono), monospace;
+  user-select: all;
+}
+
+.masked {
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}

@@ -19,7 +19,9 @@ import {
 import styles from "./portal.module.css";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { type FilingRow, FilingsPanel } from "./FilingsPanel";
+import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
 import { type NoteRow, NotesPanel } from "./NotesPanel";
+import { PersonPii } from "./PersonPii";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
 type Registration = {
@@ -70,6 +72,8 @@ type Person = {
   contactEmail: string | null;
   contactPhone: string | null;
   isActive: boolean;
+  sinLast3: string | null;
+  hasDateOfBirth: boolean;
   filingObligations_on_person: FilingRow[];
 };
 
@@ -84,6 +88,7 @@ type WorkspaceDetail = {
   people_on_workspace: Person[];
   companies_on_workspace: Company[];
   clientNotes_on_workspace: NoteRow[];
+  credentials_on_workspace: CredentialRow[];
   workspaceMemberships_on_workspace: {
     role: string;
     isActive: boolean;
@@ -243,10 +248,6 @@ function FilingsMeta({ filings }: { filings: FilingRow[] }) {
   );
 }
 
-function ComingSoon({ children }: { children: ReactNode }) {
-  return <p className={styles.emptyText}>{children}</p>;
-}
-
 function text(value: string | null | undefined) {
   return value ?? "";
 }
@@ -376,6 +377,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const people = workspace.people_on_workspace;
   const companies = workspace.companies_on_workspace;
   const notes = workspace.clientNotes_on_workspace;
+  const credentials = workspace.credentials_on_workspace;
   const noteAbout = [
     { value: "", label: "Client in general" },
     ...people.map((person) => ({ value: `person:${person.id}`, label: personName(person) })),
@@ -527,6 +529,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                   <th>Name</th>
                   <th>Relationship</th>
                   <th>Contact</th>
+                  <th>SIN / date of birth</th>
                   <th aria-label="Actions" />
                 </tr>
               </thead>
@@ -544,6 +547,14 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                     <td>
                       {person.contactEmail ?? "—"}
                       {person.contactPhone && <div className={styles.subtle}>{person.contactPhone}</div>}
+                    </td>
+                    <td>
+                      <PersonPii
+                        personId={person.id}
+                        sinLast3={person.sinLast3}
+                        hasDateOfBirth={person.hasDateOfBirth}
+                        onChanged={recordChanged}
+                      />
                     </td>
                     <td className={styles.rowActions}>
                       <div className={styles.rowButtons}>
@@ -849,12 +860,19 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 description="Agency access codes and passwords (encrypted, admin only)"
                 open={openSections.has(key("credentials"))}
                 onToggle={() => toggleSection(key("credentials"))}
-                meta={<span className={`${styles.badge} ${styles.badgeMuted}`}>Coming soon</span>}
+                meta={
+                  <span className={styles.badge}>
+                    {credentials.filter((row) => row.company?.id === company.id).length}
+                  </span>
+                }
               >
-                <ComingSoon>
-                  Credentials such as CRA corporation keys and ClicSÉQUR codes will be stored
-                  encrypted, visible only to EzPath admins, with every view logged.
-                </ComingSoon>
+                <CredentialsPanel
+                  workspaceId={workspace.id}
+                  credentials={credentials}
+                  scope={{ companyId: company.id }}
+                  about={noteAbout}
+                  onChanged={recordChanged}
+                />
               </CompanySection>
 
               <CompanySection
@@ -1013,6 +1031,28 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           </article>
           );
         })}
+      </section>
+
+      {/* Credentials */}
+      <section className={styles.section} aria-labelledby="credentials-heading">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2 id="credentials-heading">Credentials</h2>
+            <p className={styles.subtle}>
+              Agency logins and access codes for this client, encrypted. Revealing one asks for
+              your password and is logged.
+            </p>
+          </div>
+        </div>
+        <div className={styles.card}>
+          <CredentialsPanel
+            workspaceId={workspace.id}
+            credentials={credentials}
+            scope={null}
+            about={noteAbout}
+            onChanged={recordChanged}
+          />
+        </div>
       </section>
 
       {/* Notes */}

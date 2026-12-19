@@ -18,14 +18,14 @@ function optionalId(value: unknown, field: string) {
 }
 
 /**
- * A note is about the client in general, or about one business or one
- * person of the same client.
+ * What a note or credential is about: the client in general, or one
+ * business or one person of the same client.
  */
-export async function parseNote(body: Record<string, unknown>, workspaceId: string) {
+export async function parseAbout(body: Record<string, unknown>, workspaceId: string) {
   const companyId = optionalId(body.companyId, "Business");
   const personId = optionalId(body.personId, "Person");
   if (companyId && personId) {
-    throw new ApiError(400, "invalid_field", "A note is about one business or one person, not both.");
+    throw new ApiError(400, "invalid_field", "Choose one business or one person, not both.");
   }
   const dataConnect = adminDataConnect();
   if (companyId) {
@@ -40,9 +40,12 @@ export async function parseNote(body: Record<string, unknown>, workspaceId: stri
       throw new ApiError(400, "invalid_field", "That person isn’t part of this client.");
     }
   }
+  return { companyId, personId };
+}
+
+export async function parseNote(body: Record<string, unknown>, workspaceId: string) {
   return {
-    companyId,
-    personId,
+    ...(await parseAbout(body, workspaceId)),
     body: requiredString(body.body, "Note", 10_000),
     isPinned: flag(body.isPinned),
     followUpOn: optionalDate(body.followUpOn, "Follow-up date"),

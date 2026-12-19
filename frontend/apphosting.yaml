@@ -38,3 +38,10 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  # Cloud KMS key that encrypts credentials, SINs and dates of birth (a
+  # resource name, not a secret). The backend's service account needs the
+  # Cloud KMS CryptoKey Encrypter/Decrypter role on this key.
+  - variable: KMS_KEY_NAME
+    value: "projects/ezpath-unified-dev/locations/northamerica-northeast1/keyRings/ezpath-portal/cryptoKeys/client-secrets"
+    availability:
+      - RUNTIME

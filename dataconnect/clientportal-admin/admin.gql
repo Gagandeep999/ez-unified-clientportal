@@ -445,6 +445,8 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       contactEmail
       contactPhone
       isActive
+      sinLast3
+      hasDateOfBirth
       filingObligations_on_person(orderBy: { nextDueDate: ASC }) {
         id
         reportCode
@@ -522,6 +524,21 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
           confirmationNumber
           notes
         }
+      }
+    }
+    credentials_on_workspace(orderBy: { label: ASC }) {
+      id
+      label
+      agency
+      notes
+      isActive
+      lastRevealedAt
+      updatedAt
+      company {
+        id
+      }
+      person {
+        id
       }
     }
     clientNotes_on_workspace(orderBy: { createdAt: DESC }, limit: 500) {
@@ -2020,6 +2037,186 @@ mutation DeleteLearningEntry($id: UUID!, $entityId: String!, $adminId: String!)
       actorId: $adminId
       action: "learning.delete"
       entityType: "AdminLearningEntry"
+      entityId: $entityId
+    }
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Sensitive data: credentials and SIN/DOB (ciphertext only; KMS in the server)
+# ---------------------------------------------------------------------------
+
+query GetCredentialForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  credential(id: $id) {
+    id
+    label
+    usernameCiphertext
+    secretCiphertext
+    keyName
+    workspace {
+      id
+    }
+  }
+}
+
+mutation CreateCredential(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $label: String!
+  $agency: String
+  $usernameCiphertext: String
+  $secretCiphertext: String!
+  $keyName: String!
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  credential_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      companyId: $companyId
+      personId: $personId
+      label: $label
+      agency: $agency
+      usernameCiphertext: $usernameCiphertext
+      secretCiphertext: $secretCiphertext
+      keyName: $keyName
+      notes: $notes
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "credential.create"
+      entityType: "Credential"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateCredential(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $label: String!
+  $agency: String
+  $usernameCiphertext: String
+  $secretCiphertext: String!
+  $keyName: String!
+  $notes: String
+  $isActive: Boolean! = true
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  credential_update(
+    id: $id
+    data: {
+      companyId: $companyId
+      personId: $personId
+      label: $label
+      agency: $agency
+      usernameCiphertext: $usernameCiphertext
+      secretCiphertext: $secretCiphertext
+      keyName: $keyName
+      notes: $notes
+      isActive: $isActive
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "credential.update"
+      entityType: "Credential"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeleteCredential(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  credential_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "credential.delete"
+      entityType: "Credential"
+      entityId: $entityId
+    }
+  )
+}
+
+# Logged before the plaintext leaves the server.
+mutation RecordCredentialReveal(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  credential_update(id: $id, data: { lastRevealedAt_expr: "request.time" })
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "credential.reveal"
+      entityType: "Credential"
+      entityId: $entityId
+    }
+  )
+}
+
+query GetPersonPiiForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  person(id: $id) {
+    id
+    sinCiphertext
+    sinLast3
+    dateOfBirthCiphertext
+    piiKeyVersion
+    workspace {
+      id
+    }
+  }
+}
+
+mutation SetPersonPii(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $sinCiphertext: String
+  $sinLast3: String
+  $dateOfBirthCiphertext: String
+  $hasDateOfBirth: Boolean!
+  $piiKeyVersion: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  person_update(
+    id: $id
+    data: {
+      sinCiphertext: $sinCiphertext
+      sinLast3: $sinLast3
+      dateOfBirthCiphertext: $dateOfBirthCiphertext
+      hasDateOfBirth: $hasDateOfBirth
+      piiKeyVersion: $piiKeyVersion
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "person.pii.update"
+      entityType: "Person"
       entityId: $entityId
     }
   )

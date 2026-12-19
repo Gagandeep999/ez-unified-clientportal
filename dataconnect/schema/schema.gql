@@ -166,6 +166,9 @@ type Person @table {
   dateOfBirthCiphertext: String
   sinCiphertext: String
   piiKeyVersion: String
+  # Shown masked (••• ••• 123) without decrypting.
+  sinLast3: String
+  hasDateOfBirth: Boolean! @default(value: false)
   isActive: Boolean! @default(value: true)
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
@@ -237,6 +240,29 @@ type CompanyCredential @table {
   secretCiphertext: String!
   encryptionKeyVersion: String!
   isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# Login or access code EzPath uses for a client at an agency (CRA My Business
+# Account, ClicSÉQUR, corporation access code, WAC...). The username and
+# secret are encrypted with Cloud KMS by the server; only platform admins can
+# reveal them and every reveal is audited. Exactly one of company/person may
+# be set, or neither for the client in general.
+type Credential @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  label: String!
+  agency: String
+  usernameCiphertext: String
+  secretCiphertext: String!
+  keyName: String!
+  # Plain text and admin-only; never put secrets here.
+  notes: String
+  isActive: Boolean! @default(value: true)
+  lastRevealedAt: Timestamp
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
 }
