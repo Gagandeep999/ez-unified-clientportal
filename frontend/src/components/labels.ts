@@ -49,3 +49,15 @@ export const BUSINESS_TYPE_LABELS: Record<string, string> = {
   PARTNERSHIP: "Partnership",
   RENTAL_PROPERTY: "Rental property",
 };
+
+export const ACCESS_LABELS: Record<string, string> = {
+  FULL: "Everything",
+  VIEW_UPLOAD: "Documents and filings",
+  UPLOAD_ONLY: "Upload only",
+};
+
+export const ACCESS_DESCRIPTIONS: Record<string, string> = {
+  FULL: "Sees everything EzPath shares with the client.",
+  VIEW_UPLOAD: "Sees documents and filings, and can send files.",
+  UPLOAD_ONLY: "Can send files and sees only what they uploaded.",
+};

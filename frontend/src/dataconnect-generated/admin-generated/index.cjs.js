@@ -1,5 +1,13 @@
 const { validateAdminArgs } = require('firebase-admin/data-connect');
 
+const AccessRequestStatus = {
+  PENDING: "PENDING",
+  APPROVED: "APPROVED",
+  DECLINED: "DECLINED",
+  CANCELLED: "CANCELLED",
+}
+exports.AccessRequestStatus = AccessRequestStatus;
+
 const BusinessType = {
   CORPORATION: "CORPORATION",
   SOLE_PROPRIETORSHIP: "SOLE_PROPRIETORSHIP",
@@ -65,6 +73,13 @@ const FilingWorkStatus = {
   READY_TO_FILE: "READY_TO_FILE",
 }
 exports.FilingWorkStatus = FilingWorkStatus;
+
+const MemberAccess = {
+  FULL: "FULL",
+  VIEW_UPLOAD: "VIEW_UPLOAD",
+  UPLOAD_ONLY: "UPLOAD_ONLY",
+}
+exports.MemberAccess = MemberAccess;
 
 const PersonRelationship = {
   PRIMARY: "PRIMARY",
@@ -641,4 +656,74 @@ function setPersonPii(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation('SetPersonPii', inputVars, inputOpts);
 }
 exports.setPersonPii = setPersonPii;
+
+function listWorkspaceMembersForClient(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListWorkspaceMembersForClient', inputVars, inputOpts);
+}
+exports.listWorkspaceMembersForClient = listWorkspaceMembersForClient;
+
+function adminListPendingAccessRequests(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListPendingAccessRequests', undefined, inputOpts);
+}
+exports.adminListPendingAccessRequests = adminListPendingAccessRequests;
+
+function getAccessRequestForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetAccessRequestForServer', inputVars, inputOpts);
+}
+exports.getAccessRequestForServer = getAccessRequestForServer;
+
+function createAccessRequest(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateAccessRequest', inputVars, inputOpts);
+}
+exports.createAccessRequest = createAccessRequest;
+
+function closeAccessRequest(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CloseAccessRequest', inputVars, inputOpts);
+}
+exports.closeAccessRequest = closeAccessRequest;
+
+function approveAccessRequest(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('ApproveAccessRequest', inputVars, inputOpts);
+}
+exports.approveAccessRequest = approveAccessRequest;
+
+function updateWorkspaceMember(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateWorkspaceMember', inputVars, inputOpts);
+}
+exports.updateWorkspaceMember = updateWorkspaceMember;
+
+function revokeMemberInvitations(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('RevokeMemberInvitations', inputVars, inputOpts);
+}
+exports.revokeMemberInvitations = revokeMemberInvitations;
+
+function adminListWorkspaceAuditEvents(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListWorkspaceAuditEvents', inputVars, inputOpts);
+}
+exports.adminListWorkspaceAuditEvents = adminListWorkspaceAuditEvents;
+
+function adminListAuditEvents(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, false);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListAuditEvents', inputVars, inputOpts);
+}
+exports.adminListAuditEvents = adminListAuditEvents;
 

@@ -22,6 +22,8 @@ import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
 import { FollowUpBadge, type NoteRow, NotesPanel } from "./NotesPanel";
 import { PersonPii } from "./PersonPii";
+import { AuditLog } from "./AuditLog";
+import { type AccessRequestRow, AccessRequestsList, AdminMembersPanel, entitiesFor } from "./TeamAccess";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
 type Registration = {
@@ -93,8 +95,11 @@ type WorkspaceDetail = {
     role: string;
     isActive: boolean;
     acceptedAt: string | null;
+    access: string;
+    scope: string[] | null;
     user: { id: string; email: string; displayName: string; isActive: boolean };
   }[];
+  workspaceAccessRequests_on_workspace: AccessRequestRow[];
 };
 
 const personFields: FieldDef[] = [
@@ -201,7 +206,7 @@ type Editing =
 
 type Deleting = { path: string; label: string; key: string; after?: View };
 
-const OVERVIEW_TABS = ["summary", "notes", "credentials", "documents"] as const;
+const OVERVIEW_TABS = ["summary", "notes", "credentials", "documents", "activity"] as const;
 const PERSON_TABS = ["profile", "filings", "credentials", "notes", "documents"] as const;
 const COMPANY_TABS = [
   "profile",
@@ -222,6 +227,7 @@ const TAB_LABELS: Record<string, string> = {
   authorizations: "Authorizations",
   notes: "Notes",
   documents: "Documents",
+  activity: "Activity",
 };
 
 function text(value: string | null | undefined) {
@@ -447,7 +453,13 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       localFolderName: company.localFolderName,
     })),
   };
-  const activeMembership = workspace.workspaceMemberships_on_workspace.find((m) => m.isActive);
+  const contactEmail = workspace.contactEmail?.toLowerCase();
+  const activeMembership =
+    workspace.workspaceMemberships_on_workspace.find(
+      (m) => m.isActive && (!contactEmail || m.user.email.toLowerCase() === contactEmail),
+    ) ?? workspace.workspaceMemberships_on_workspace.find((m) => m.isActive);
+  const pendingRequests = workspace.workspaceAccessRequests_on_workspace.filter((row) => row.status === "PENDING");
+  const entities = entitiesFor(people, companies);
 
   // Suggest the client's contact as the primary filer when there are no people.
   const contact = activeMembership?.user;
@@ -637,6 +649,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             workspaceCode={workspace!.workspaceCode}
           />
         )}
+        {tab === "activity" && <AuditLog workspaceId={workspace!.id} />}
       </>
     );
   }
@@ -1123,48 +1136,46 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   }
 
   function renderAccess() {
+    const members = workspace!.workspaceMemberships_on_workspace.map((member) => ({
+      userId: member.user.id,
+      email: member.user.email,
+      displayName: member.user.displayName,
+      role: member.role,
+      access: member.access ?? "FULL",
+      scope: member.scope ?? [],
+      isActive: member.isActive && member.user.isActive,
+      acceptedAt: member.acceptedAt,
+    }));
     return (
       <>
         <div className={styles.panelHeader}>
           <div>
             <h2>Portal access</h2>
-            <p className={styles.subtle}>Invitations and deactivation are managed on the Clients page.</p>
+            <p className={styles.subtle}>
+              Who can log in to this client and what they see. Removing someone here only affects
+              this client. Invite, resend and deactivate the main contact from the Clients page.
+            </p>
           </div>
         </div>
-        {workspace!.workspaceMemberships_on_workspace.length === 0 ? (
-          <p className={styles.muted}>Nobody has access yet.</p>
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Login</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workspace!.workspaceMemberships_on_workspace.map((member) => (
-                  <tr key={member.user.id}>
-                    <td>{member.user.email}</td>
-                    <td>{member.role === "WORKSPACE_ADMIN" ? "Client administrator" : "Client"}</td>
-                    <td>
-                      {!member.isActive ? (
-                        <span className={`${styles.badge} ${styles.badgeMuted}`}>Removed</span>
-                      ) : !member.user.isActive ? (
-                        <span className={`${styles.badge} ${styles.badgeMuted}`}>Deactivated</span>
-                      ) : member.acceptedAt ? (
-                        <span className={`${styles.badge} ${styles.badgeGood}`}>Active</span>
-                      ) : (
-                        <span className={`${styles.badge} ${styles.badgeInfo}`}>Invited</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {pendingRequests.length > 0 && (
+          <>
+            <h3 className={styles.panelHeading}>Waiting for your approval</h3>
+            <AccessRequestsList
+              requests={pendingRequests}
+              entitiesByWorkspace={entities}
+              showClient={false}
+              onChanged={recordChanged}
+            />
+          </>
         )}
+        <h3 className={styles.panelHeading}>Logins</h3>
+        <AdminMembersPanel
+          workspaceId={workspace!.id}
+          contactEmail={workspace!.contactEmail}
+          members={members}
+          entities={entities}
+          onChanged={recordChanged}
+        />
       </>
     );
   }
@@ -1369,7 +1380,10 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             className={`${styles.sideNavItem} ${isSelected("access") ? styles.sideNavItemActive : ""}`}
             onClick={() => go({ kind: "access" })}
           >
-            Portal access
+            <span>Portal access</span>
+            {pendingRequests.length > 0 && (
+              <span className={`${styles.badge} ${styles.badgeWarn}`}>{pendingRequests.length}</span>
+            )}
           </button>
         </nav>
 

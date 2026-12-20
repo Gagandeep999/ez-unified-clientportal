@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { PortalApiError, portalApi, sendInvitationEmail } from "@/lib/api";
 import { todayYmd } from "@/lib/filingCatalog";
+import { type AccessRequestRow, AccessRequestsList } from "./TeamAccess";
 import styles from "./portal.module.css";
 import { suggestWorkspaceCode } from "./workspaceCode";
 
@@ -44,16 +45,22 @@ type AccessState =
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
 
 function accessState(workspace: WorkspaceRow): AccessState {
-  const accepted = workspace.workspaceMemberships_on_workspace.find((m) => m.acceptedAt);
+  // Only the main contact's login decides this; other people the client
+  // added (spouse, bookkeeper) are managed on the client's page.
+  const contact = workspace.contactEmail?.toLowerCase();
+  const isContact = (email: string) => !contact || email.toLowerCase() === contact;
+  const memberships = workspace.workspaceMemberships_on_workspace.filter((m) => isContact(m.user.email));
+  const invitations = workspace.workspaceInvitations_on_workspace.filter((i) => isContact(i.email));
+  const accepted = memberships.find((m) => m.acceptedAt);
   if (accepted) {
     return accepted.user.isActive
       ? { kind: "active", email: accepted.user.email, userId: accepted.user.id }
       : { kind: "deactivated", email: accepted.user.email, userId: accepted.user.id };
   }
-  const latest = workspace.workspaceInvitations_on_workspace[0];
+  const latest = invitations[0];
   if (!latest) {
-    const contact = workspace.workspaceMemberships_on_workspace.find((m) => !m.acceptedAt);
-    return { kind: "none", email: contact?.user.email ?? workspace.contactEmail };
+    const pending = memberships.find((m) => !m.acceptedAt);
+    return { kind: "none", email: pending?.user.email ?? workspace.contactEmail };
   }
   if (latest.status === "PENDING") {
     return new Date(latest.expiresAt).getTime() > Date.now()
@@ -107,6 +114,7 @@ export function AdminDashboard({ email }: { email: string }) {
   const [loadError, setLoadError] = useState("");
   const [toReviewCount, setToReviewCount] = useState<number | null>(null);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
+  const [accessRequests, setAccessRequests] = useState<AccessRequestRow[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [codeEdited, setCodeEdited] = useState(false);
@@ -142,6 +150,15 @@ export function AdminDashboard({ email }: { email: string }) {
     }
   }, []);
 
+  const loadAccessRequests = useCallback(async () => {
+    try {
+      const result = await portalApi<{ requests: AccessRequestRow[] }>("/api/admin/access-requests");
+      setAccessRequests(result.requests);
+    } catch {
+      setAccessRequests([]);
+    }
+  }, []);
+
   useEffect(() => {
     // Defer the initial load so state updates happen after the effect runs.
     void Promise.resolve().then(load);
@@ -154,7 +171,8 @@ export function AdminDashboard({ email }: { email: string }) {
         setOverdueCount(result.filings.filter((filing) => filing.nextDueDate < today).length);
       })
       .catch(() => setOverdueCount(null));
-  }, [load]);
+    void Promise.resolve().then(loadAccessRequests);
+  }, [load, loadAccessRequests]);
 
   const takenCodes = useMemo(
     () => new Set((workspaces ?? []).map((w) => w.workspaceCode.toUpperCase())),
@@ -398,6 +416,9 @@ export function AdminDashboard({ email }: { email: string }) {
           <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/learning">
             Learning notes
           </Link>
+          <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/audit">
+            Activity log
+          </Link>
           {!showForm && (
             <button
               className={styles.primaryButton}
@@ -422,6 +443,23 @@ export function AdminDashboard({ email }: { email: string }) {
         <p className={styles.error} role="alert">
           {loadError}
         </p>
+      )}
+
+      {accessRequests.length > 0 && (
+        <div className={`${styles.card} ${styles.attentionCard}`}>
+          <h2>Access requests ({accessRequests.length})</h2>
+          <p className={styles.muted}>
+            Clients asking to give someone else a login. Nothing is sent until you approve.
+          </p>
+          <AccessRequestsList
+            requests={accessRequests}
+            showClient
+            onChanged={async (message) => {
+              setNotice(message);
+              await Promise.all([loadAccessRequests(), load()]);
+            }}
+          />
+        </div>
       )}
 
       {showForm && reviewing && (

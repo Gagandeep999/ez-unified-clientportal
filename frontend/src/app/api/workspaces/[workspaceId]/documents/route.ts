@@ -19,7 +19,7 @@ import {
   parseDocumentLabels,
   sanitizeFilename,
 } from "@/server/documents";
-import { requireWorkspaceAccess } from "@/server/workspaceAccess";
+import { canSeeDocument, requireWorkspaceAccess } from "@/server/workspaceAccess";
 
 type RouteContext = { params: Promise<{ workspaceId: string }> };
 
@@ -27,13 +27,17 @@ type RouteContext = { params: Promise<{ workspaceId: string }> };
 export async function GET(request: Request, { params }: RouteContext) {
   try {
     const { workspaceId } = await params;
-    const { isAdmin, dataConnect } = await requireWorkspaceAccess(request, workspaceId);
+    const { caller, isAdmin, dataConnect, policy } = await requireWorkspaceAccess(request, workspaceId);
     if (isAdmin) {
       const { data } = await adminListWorkspaceDocuments(dataConnect, { workspaceId });
       return Response.json({ documents: data.workspaceDocuments });
     }
     const { data } = await clientListWorkspaceDocuments(dataConnect, { workspaceId });
-    return Response.json({ documents: data.workspaceDocuments });
+    // Limited members see only their scope (and always their own uploads).
+    const documents = data.workspaceDocuments.filter((document) =>
+      canSeeDocument(policy, caller.uid, document),
+    );
+    return Response.json({ documents });
   } catch (error) {
     return jsonError(error);
   }

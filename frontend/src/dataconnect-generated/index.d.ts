@@ -171,6 +171,11 @@ export interface UserProfile_Key {
   __typename?: 'UserProfile_Key';
 }
 
+export interface WorkspaceAccessRequest_Key {
+  id: UUIDString;
+  __typename?: 'WorkspaceAccessRequest_Key';
+}
+
 export interface WorkspaceCategory_Key {
   id: UUIDString;
   __typename?: 'WorkspaceCategory_Key';

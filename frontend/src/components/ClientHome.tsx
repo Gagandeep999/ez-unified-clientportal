@@ -10,6 +10,7 @@ import { DocumentsPanel } from "./DocumentsPanel";
 import { type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { BUSINESS_TYPE_LABELS, COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
 import styles from "./portal.module.css";
+import { ClientTeamPanel, entitiesFor } from "./TeamAccess";
 
 type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
 
@@ -47,6 +48,8 @@ type ClientWorkspace = {
   }[];
 };
 
+type Me = { access: string; isClientAdministrator: boolean; scoped: boolean };
+
 type RecentDocument = {
   id: string;
   displayFilename: string;
@@ -66,15 +69,18 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
 
 function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string }) {
   const [detail, setDetail] = useState<ClientWorkspace | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
 
   useEffect(() => {
     let active = true;
-    portalApi<{ workspace: ClientWorkspace }>(`/api/workspaces/${workspaceId}`)
+    portalApi<{ workspace: ClientWorkspace; me: Me }>(`/api/workspaces/${workspaceId}`)
       .then((result) => {
-        if (active) setDetail(result.workspace);
+        if (!active) return;
+        setDetail(result.workspace);
+        setMe(result.me);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -112,11 +118,14 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
     ),
   ].sort((a, b) => a.filing.nextDueDate.localeCompare(b.filing.nextDueDate));
   const needed = filings.filter(({ filing }) => filing.status === "WAITING_ON_CLIENT");
+  // Upload-only logins just send files.
+  const uploadOnly = me?.access === "UPLOAD_ONLY";
+  const tabs = uploadOnly ? TABS.filter((option) => option.key === "home" || option.key === "documents") : TABS;
 
   return (
     <>
       <div className={styles.tabBar} role="tablist">
-        {TABS.map((option) => (
+        {tabs.map((option) => (
           <button
             key={option.key}
             type="button"
@@ -156,6 +165,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             </div>
           </div>
 
+          {!uploadOnly && (
           <div className={styles.card}>
             <h2>Coming up</h2>
             {filings.length === 0 ? (
@@ -190,6 +200,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
               </button>
             )}
           </div>
+          )}
 
           <div className={styles.card}>
             <h2>Recent from EzPath</h2>
@@ -361,6 +372,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             </div>
           ))}
           <p className={styles.subtle}>Something out of date? Let EzPath know and we’ll update it.</p>
+          {me?.isClientAdministrator && (
+            <ClientTeamPanel
+              workspaceId={workspaceId}
+              currentUserId={uid}
+              entities={entitiesFor(people, companies)}
+            />
+          )}
         </>
       )}
     </>

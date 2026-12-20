@@ -7,6 +7,12 @@ export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
 
+export enum AccessRequestStatus {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  DECLINED = "DECLINED",
+  CANCELLED = "CANCELLED",
+}
 export enum BusinessType {
   CORPORATION = "CORPORATION",
   SOLE_PROPRIETORSHIP = "SOLE_PROPRIETORSHIP",
@@ -58,6 +64,11 @@ export enum FilingWorkStatus {
   WAITING_ON_CLIENT = "WAITING_ON_CLIENT",
   IN_PROGRESS = "IN_PROGRESS",
   READY_TO_FILE = "READY_TO_FILE",
+}
+export enum MemberAccess {
+  FULL = "FULL",
+  VIEW_UPLOAD = "VIEW_UPLOAD",
+  UPLOAD_ONLY = "UPLOAD_ONLY",
 }
 export enum PersonRelationship {
   PRIMARY = "PRIMARY",
@@ -234,6 +245,8 @@ export interface AdminGetWorkspaceDetailData {
       role: WorkspaceRole;
       isActive: boolean;
       acceptedAt?: TimestampString | null;
+      access: MemberAccess;
+      scope?: string[] | null;
       user: {
         id: string;
         email: string;
@@ -241,6 +254,20 @@ export interface AdminGetWorkspaceDetailData {
         isActive: boolean;
       } & UserProfile_Key;
     })[];
+    workspaceAccessRequests_on_workspace: ({
+      id: UUIDString;
+      email: string;
+      displayName?: string | null;
+      access: MemberAccess;
+      scope?: string[] | null;
+      message?: string | null;
+      status: AccessRequestStatus;
+      decisionNote?: string | null;
+      createdAt: TimestampString;
+      requestedBy: {
+        email: string;
+      };
+    } & WorkspaceAccessRequest_Key)[];
   } & Workspace_Key;
 }
 
@@ -251,6 +278,32 @@ export interface AdminGetWorkspaceDetailVariables {
 export interface AdminLearningEntry_Key {
   id: UUIDString;
   __typename?: 'AdminLearningEntry_Key';
+}
+
+export interface AdminListAuditEventsData {
+  auditEvents: ({
+    id: UUIDString;
+    action: string;
+    entityType: string;
+    entityId: string;
+    metadata?: unknown | null;
+    createdAt: TimestampString;
+    actor?: {
+      id: string;
+      email: string;
+      displayName: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+    workspace?: {
+      id: UUIDString;
+      name: string;
+      workspaceCode: string;
+    } & Workspace_Key;
+  } & AuditEvent_Key)[];
+}
+
+export interface AdminListAuditEventsVariables {
+  limit?: number | null;
 }
 
 export interface AdminListDocumentsToReviewData {
@@ -345,6 +398,64 @@ export interface AdminListOpenFollowUpsData {
   } & ClientNote_Key)[];
 }
 
+export interface AdminListPendingAccessRequestsData {
+  workspaceAccessRequests: ({
+    id: UUIDString;
+    email: string;
+    displayName?: string | null;
+    access: MemberAccess;
+    scope?: string[] | null;
+    message?: string | null;
+    createdAt: TimestampString;
+    workspace: {
+      id: UUIDString;
+      name: string;
+      workspaceCode: string;
+      people_on_workspace: ({
+        id: UUIDString;
+        firstName: string;
+        lastName: string;
+        preferredName?: string | null;
+      } & Person_Key)[];
+      companies_on_workspace: ({
+        id: UUIDString;
+        name: string;
+      } & Company_Key)[];
+    } & Workspace_Key;
+    requestedBy: {
+      email: string;
+      displayName: string;
+    };
+  } & WorkspaceAccessRequest_Key)[];
+}
+
+export interface AdminListWorkspaceAuditEventsData {
+  auditEvents: ({
+    id: UUIDString;
+    action: string;
+    entityType: string;
+    entityId: string;
+    metadata?: unknown | null;
+    createdAt: TimestampString;
+    actor?: {
+      id: string;
+      email: string;
+      displayName: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+    workspace?: {
+      id: UUIDString;
+      name: string;
+      workspaceCode: string;
+    } & Workspace_Key;
+  } & AuditEvent_Key)[];
+}
+
+export interface AdminListWorkspaceAuditEventsVariables {
+  workspaceId: UUIDString;
+  limit?: number | null;
+}
+
 export interface AdminListWorkspaceDocumentsData {
   workspaceDocuments: ({
     id: UUIDString;
@@ -417,6 +528,27 @@ export interface AdminListWorkspacesData {
       createdAt: TimestampString;
     } & WorkspaceInvitation_Key)[];
   } & Workspace_Key)[];
+}
+
+export interface ApproveAccessRequestData {
+  workspaceMembership_upsert: WorkspaceMembership_Key;
+  workspaceInvitation_updateMany: number;
+  workspaceInvitation_insert: WorkspaceInvitation_Key;
+  workspaceAccessRequest_update?: WorkspaceAccessRequest_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface ApproveAccessRequestVariables {
+  requestId: UUIDString;
+  requestEntityId: string;
+  workspaceId: UUIDString;
+  userId: string;
+  email: string;
+  access: MemberAccess;
+  scope?: string[] | null;
+  invitationId: UUIDString;
+  expiresAt: TimestampString;
+  adminId: string;
 }
 
 export interface AuditEvent_Key {
@@ -585,6 +717,21 @@ export interface ClientNote_Key {
   __typename?: 'ClientNote_Key';
 }
 
+export interface CloseAccessRequestData {
+  workspaceAccessRequest_update?: WorkspaceAccessRequest_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CloseAccessRequestVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  status: AccessRequestStatus;
+  decisionNote?: string | null;
+  actorId: string;
+  action: string;
+}
+
 export interface CompanyAuthorization_Key {
   id: UUIDString;
   __typename?: 'CompanyAuthorization_Key';
@@ -608,6 +755,23 @@ export interface CompanyRegistration_Key {
 export interface Company_Key {
   id: UUIDString;
   __typename?: 'Company_Key';
+}
+
+export interface CreateAccessRequestData {
+  workspaceAccessRequest_insert: WorkspaceAccessRequest_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateAccessRequestVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  requestedById: string;
+  email: string;
+  displayName?: string | null;
+  access: MemberAccess;
+  scope?: string[] | null;
+  message?: string | null;
 }
 
 export interface CreateAuthorizationData {
@@ -972,6 +1136,28 @@ export interface FilingRequirement_Key {
   __typename?: 'FilingRequirement_Key';
 }
 
+export interface GetAccessRequestForServerData {
+  workspaceAccessRequest?: {
+    id: UUIDString;
+    email: string;
+    displayName?: string | null;
+    access: MemberAccess;
+    scope?: string[] | null;
+    status: AccessRequestStatus;
+    workspace: {
+      id: UUIDString;
+      status: string;
+    } & Workspace_Key;
+    requestedBy: {
+      id: string;
+    } & UserProfile_Key;
+  } & WorkspaceAccessRequest_Key;
+}
+
+export interface GetAccessRequestForServerVariables {
+  id: UUIDString;
+}
+
 export interface GetAuthorizationForServerData {
   companyAuthorization?: {
     id: UUIDString;
@@ -1047,6 +1233,12 @@ export interface GetDocumentForServerData {
     uploadedBy: {
       id: string;
     } & UserProfile_Key;
+    person?: {
+      id: UUIDString;
+    } & Person_Key;
+    company?: {
+      id: UUIDString;
+    } & Company_Key;
   } & WorkspaceDocument_Key;
 }
 
@@ -1133,6 +1325,8 @@ export interface GetMembershipForServerData {
     role: WorkspaceRole;
     isActive: boolean;
     acceptedAt?: TimestampString | null;
+    access: MemberAccess;
+    scope?: string[] | null;
   };
 }
 
@@ -1368,6 +1562,41 @@ export interface ListUserMembershipsForServerVariables {
   userId: string;
 }
 
+export interface ListWorkspaceMembersForClientData {
+  workspaceMemberships: ({
+    role: WorkspaceRole;
+    isActive: boolean;
+    acceptedAt?: TimestampString | null;
+    invitedAt: TimestampString;
+    access: MemberAccess;
+    scope?: string[] | null;
+    user: {
+      id: string;
+      email: string;
+      displayName: string;
+      isActive: boolean;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+  })[];
+  workspaceAccessRequests: ({
+    id: UUIDString;
+    email: string;
+    displayName?: string | null;
+    access: MemberAccess;
+    scope?: string[] | null;
+    status: AccessRequestStatus;
+    decisionNote?: string | null;
+    createdAt: TimestampString;
+    requestedBy: {
+      email: string;
+    };
+  } & WorkspaceAccessRequest_Key)[];
+}
+
+export interface ListWorkspaceMembersForClientVariables {
+  workspaceId: UUIDString;
+}
+
 export interface ParserProfile_Key {
   id: UUIDString;
   __typename?: 'ParserProfile_Key';
@@ -1487,6 +1716,15 @@ export interface ReplaceWorkspaceInvitationVariables {
 export interface ReportCatalogEntry_Key {
   code: string;
   __typename?: 'ReportCatalogEntry_Key';
+}
+
+export interface RevokeMemberInvitationsData {
+  workspaceInvitation_updateMany: number;
+}
+
+export interface RevokeMemberInvitationsVariables {
+  workspaceId: UUIDString;
+  userId: string;
 }
 
 export interface SetClientAccountActiveData {
@@ -1724,6 +1962,22 @@ export interface UpdateRegistrationVariables {
   adminId: string;
 }
 
+export interface UpdateWorkspaceMemberData {
+  workspaceMembership_update?: WorkspaceMembership_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateWorkspaceMemberVariables {
+  workspaceId: UUIDString;
+  userId: string;
+  role: WorkspaceRole;
+  access: MemberAccess;
+  scope?: string[] | null;
+  isActive: boolean;
+  actorId: string;
+  action: string;
+}
+
 export interface UpdateWorkspaceProfileData {
   workspace_update?: Workspace_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -1741,6 +1995,11 @@ export interface UpdateWorkspaceProfileVariables {
 export interface UserProfile_Key {
   id: string;
   __typename?: 'UserProfile_Key';
+}
+
+export interface WorkspaceAccessRequest_Key {
+  id: UUIDString;
+  __typename?: 'WorkspaceAccessRequest_Key';
 }
 
 export interface WorkspaceCategory_Key {
@@ -2153,4 +2412,54 @@ export function getPersonPiiForServer(vars: GetPersonPiiForServerVariables, opti
 export function setPersonPii(dc: DataConnect, vars: SetPersonPiiVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetPersonPiiData>>;
 /** Generated Node Admin SDK operation action function for the 'SetPersonPii' Mutation. Allow users to pass in custom DataConnect instances. */
 export function setPersonPii(vars: SetPersonPiiVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetPersonPiiData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListWorkspaceMembersForClient' Query. Allow users to execute without passing in DataConnect. */
+export function listWorkspaceMembersForClient(dc: DataConnect, vars: ListWorkspaceMembersForClientVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListWorkspaceMembersForClientData>>;
+/** Generated Node Admin SDK operation action function for the 'ListWorkspaceMembersForClient' Query. Allow users to pass in custom DataConnect instances. */
+export function listWorkspaceMembersForClient(vars: ListWorkspaceMembersForClientVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListWorkspaceMembersForClientData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListPendingAccessRequests' Query. Allow users to execute without passing in DataConnect. */
+export function adminListPendingAccessRequests(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListPendingAccessRequestsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListPendingAccessRequests' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListPendingAccessRequests(options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListPendingAccessRequestsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetAccessRequestForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getAccessRequestForServer(dc: DataConnect, vars: GetAccessRequestForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetAccessRequestForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetAccessRequestForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getAccessRequestForServer(vars: GetAccessRequestForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetAccessRequestForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateAccessRequest' Mutation. Allow users to execute without passing in DataConnect. */
+export function createAccessRequest(dc: DataConnect, vars: CreateAccessRequestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateAccessRequestData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateAccessRequest' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createAccessRequest(vars: CreateAccessRequestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateAccessRequestData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CloseAccessRequest' Mutation. Allow users to execute without passing in DataConnect. */
+export function closeAccessRequest(dc: DataConnect, vars: CloseAccessRequestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CloseAccessRequestData>>;
+/** Generated Node Admin SDK operation action function for the 'CloseAccessRequest' Mutation. Allow users to pass in custom DataConnect instances. */
+export function closeAccessRequest(vars: CloseAccessRequestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CloseAccessRequestData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ApproveAccessRequest' Mutation. Allow users to execute without passing in DataConnect. */
+export function approveAccessRequest(dc: DataConnect, vars: ApproveAccessRequestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ApproveAccessRequestData>>;
+/** Generated Node Admin SDK operation action function for the 'ApproveAccessRequest' Mutation. Allow users to pass in custom DataConnect instances. */
+export function approveAccessRequest(vars: ApproveAccessRequestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ApproveAccessRequestData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateWorkspaceMember' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateWorkspaceMember(dc: DataConnect, vars: UpdateWorkspaceMemberVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateWorkspaceMemberData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateWorkspaceMember' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateWorkspaceMember(vars: UpdateWorkspaceMemberVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateWorkspaceMemberData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RevokeMemberInvitations' Mutation. Allow users to execute without passing in DataConnect. */
+export function revokeMemberInvitations(dc: DataConnect, vars: RevokeMemberInvitationsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RevokeMemberInvitationsData>>;
+/** Generated Node Admin SDK operation action function for the 'RevokeMemberInvitations' Mutation. Allow users to pass in custom DataConnect instances. */
+export function revokeMemberInvitations(vars: RevokeMemberInvitationsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RevokeMemberInvitationsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListWorkspaceAuditEvents' Query. Allow users to execute without passing in DataConnect. */
+export function adminListWorkspaceAuditEvents(dc: DataConnect, vars: AdminListWorkspaceAuditEventsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListWorkspaceAuditEventsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListWorkspaceAuditEvents' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListWorkspaceAuditEvents(vars: AdminListWorkspaceAuditEventsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListWorkspaceAuditEventsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListAuditEvents' Query. Allow users to execute without passing in DataConnect. */
+export function adminListAuditEvents(dc: DataConnect, vars?: AdminListAuditEventsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListAuditEventsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListAuditEvents' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListAuditEvents(vars?: AdminListAuditEventsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListAuditEventsData>>;
 

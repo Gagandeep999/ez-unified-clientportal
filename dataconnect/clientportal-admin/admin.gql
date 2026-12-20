@@ -249,6 +249,8 @@ query GetMembershipForServer($workspaceId: UUID!, $userId: String!)
     role
     isActive
     acceptedAt
+    access
+    scope
   }
 }
 
@@ -565,11 +567,27 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       role
       isActive
       acceptedAt
+      access
+      scope
       user {
         id
         email
         displayName
         isActive
+      }
+    }
+    workspaceAccessRequests_on_workspace(orderBy: { createdAt: DESC }, limit: 20) {
+      id
+      email
+      displayName
+      access
+      scope
+      message
+      status
+      decisionNote
+      createdAt
+      requestedBy {
+        email
       }
     }
   }
@@ -1258,6 +1276,12 @@ query GetDocumentForServer($id: UUID!) @auth(level: NO_ACCESS) {
       id
     }
     uploadedBy {
+      id
+    }
+    person {
+      id
+    }
+    company {
       id
     }
   }
@@ -2220,4 +2244,305 @@ mutation SetPersonPii(
       entityId: $entityId
     }
   )
+}
+
+# ---------------------------------------------------------------------------
+# Team access: client-side members, access requests, audit log
+# ---------------------------------------------------------------------------
+
+query ListWorkspaceMembersForClient($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  workspaceMemberships(where: { workspaceId: { eq: $workspaceId } }) {
+    role
+    isActive
+    acceptedAt
+    invitedAt
+    access
+    scope
+    user {
+      id
+      email
+      displayName
+      isActive
+      platformRole
+    }
+  }
+  workspaceAccessRequests(
+    where: { workspaceId: { eq: $workspaceId } }
+    orderBy: { createdAt: DESC }
+    limit: 30
+  ) {
+    id
+    email
+    displayName
+    access
+    scope
+    status
+    decisionNote
+    createdAt
+    requestedBy {
+      email
+    }
+  }
+}
+
+query AdminListPendingAccessRequests @auth(level: NO_ACCESS) {
+  workspaceAccessRequests(where: { status: { eq: PENDING } }, orderBy: { createdAt: ASC }, limit: 200) {
+    id
+    email
+    displayName
+    access
+    scope
+    message
+    createdAt
+    workspace {
+      id
+      name
+      workspaceCode
+      people_on_workspace {
+        id
+        firstName
+        lastName
+        preferredName
+      }
+      companies_on_workspace {
+        id
+        name
+      }
+    }
+    requestedBy {
+      email
+      displayName
+    }
+  }
+}
+
+query GetAccessRequestForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  workspaceAccessRequest(id: $id) {
+    id
+    email
+    displayName
+    access
+    scope
+    status
+    workspace {
+      id
+      status
+    }
+    requestedBy {
+      id
+    }
+  }
+}
+
+mutation CreateAccessRequest(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $requestedById: String!
+  $email: String!
+  $displayName: String
+  $access: MemberAccess!
+  $scope: [String!]
+  $message: String
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceAccessRequest_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      requestedById: $requestedById
+      email: $email
+      displayName: $displayName
+      access: $access
+      scope: $scope
+      message: $message
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $requestedById
+      workspaceId: $workspaceId
+      action: "access_request.create"
+      entityType: "WorkspaceAccessRequest"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation CloseAccessRequest(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $status: AccessRequestStatus!
+  $decisionNote: String
+  $actorId: String!
+  $action: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceAccessRequest_update(
+    id: $id
+    data: {
+      status: $status
+      decidedById: $actorId
+      decidedAt_expr: "request.time"
+      decisionNote: $decisionNote
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: $action
+      entityType: "WorkspaceAccessRequest"
+      entityId: $entityId
+    }
+  )
+}
+
+# Approves a request: gives the person a (not yet accepted) membership with
+# the requested access and issues an invitation. The admin's browser then
+# emails the sign-in link.
+mutation ApproveAccessRequest(
+  $requestId: UUID!
+  $requestEntityId: String!
+  $workspaceId: UUID!
+  $userId: String!
+  $email: String!
+  $access: MemberAccess!
+  $scope: [String!]
+  $invitationId: UUID!
+  $expiresAt: Timestamp!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceMembership_upsert(
+    data: {
+      workspaceId: $workspaceId
+      userId: $userId
+      role: CLIENT
+      isActive: true
+      access: $access
+      scope: $scope
+      assignedById: $adminId
+      invitedAt_expr: "request.time"
+      acceptedAt: null
+    }
+  )
+  workspaceInvitation_updateMany(
+    where: { workspaceId: { eq: $workspaceId }, email: { eq: $email }, status: { eq: PENDING } }
+    data: { status: REVOKED, revokedAt_expr: "request.time" }
+  )
+  workspaceInvitation_insert(
+    data: {
+      id: $invitationId
+      workspaceId: $workspaceId
+      email: $email
+      role: CLIENT
+      invitedById: $adminId
+      authUserId: $userId
+      expiresAt: $expiresAt
+    }
+  )
+  workspaceAccessRequest_update(
+    id: $requestId
+    data: {
+      status: APPROVED
+      decidedById: $adminId
+      decidedAt_expr: "request.time"
+      invitationId: $invitationId
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "access_request.approve"
+      entityType: "WorkspaceAccessRequest"
+      entityId: $requestEntityId
+    }
+  )
+}
+
+# Changes what a member can see, or removes / restores them. Removing also
+# cancels any pending invitation for them.
+mutation UpdateWorkspaceMember(
+  $workspaceId: UUID!
+  $userId: String!
+  $role: WorkspaceRole!
+  $access: MemberAccess!
+  $scope: [String!]
+  $isActive: Boolean!
+  $actorId: String!
+  $action: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceMembership_update(
+    key: { workspaceId: $workspaceId, userId: $userId }
+    data: { role: $role, access: $access, scope: $scope, isActive: $isActive }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: $action
+      entityType: "WorkspaceMembership"
+      entityId: $userId
+    }
+  )
+}
+
+# Cancels a removed member's pending invitations so the link stops working.
+mutation RevokeMemberInvitations($workspaceId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  workspaceInvitation_updateMany(
+    where: {
+      workspaceId: { eq: $workspaceId }
+      authUserId: { eq: $userId }
+      status: { eq: PENDING }
+    }
+    data: { status: REVOKED, revokedAt_expr: "request.time" }
+  )
+}
+
+query AdminListWorkspaceAuditEvents($workspaceId: UUID!, $limit: Int = 300) @auth(level: NO_ACCESS) {
+  auditEvents(
+    where: { workspaceId: { eq: $workspaceId } }
+    orderBy: { createdAt: DESC }
+    limit: $limit
+  ) {
+    id
+    action
+    entityType
+    entityId
+    metadata
+    createdAt
+    actor {
+      id
+      email
+      displayName
+      platformRole
+    }
+    workspace {
+      id
+      name
+      workspaceCode
+    }
+  }
+}
+
+query AdminListAuditEvents($limit: Int = 300) @auth(level: NO_ACCESS) {
+  auditEvents(orderBy: { createdAt: DESC }, limit: $limit) {
+    id
+    action
+    entityType
+    entityId
+    metadata
+    createdAt
+    actor {
+      id
+      email
+      displayName
+      platformRole
+    }
+    workspace {
+      id
+      name
+      workspaceCode
+    }
+  }
 }

@@ -14,7 +14,7 @@ import {
   sanitizeFilename,
 } from "@/server/documents";
 import { assertLabelsInWorkspace, visibilityEnum } from "@/server/documentLabels";
-import { requireWorkspaceAccess } from "@/server/workspaceAccess";
+import { canSeeDocument, requireWorkspaceAccess } from "@/server/workspaceAccess";
 
 type RouteContext = { params: Promise<{ documentId: string }> };
 
@@ -28,6 +28,9 @@ async function loadDocument(request: Request, documentId: string) {
   const access = await requireWorkspaceAccess(request, document.workspace.id);
   // Clients never see EzPath-only documents; same 404 as "doesn't exist".
   if (!access.isAdmin && document.visibility !== "CLIENT_VISIBLE") {
+    throw new ApiError(404, "not_found", "Document not found.");
+  }
+  if (!canSeeDocument(access.policy, access.caller.uid, document)) {
     throw new ApiError(404, "not_found", "Document not found.");
   }
   return { document, ...access };

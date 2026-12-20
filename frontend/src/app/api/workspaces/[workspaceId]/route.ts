@@ -1,6 +1,6 @@
 import { clientGetWorkspaceDetail } from "@dataconnect/admin-generated";
 import { ApiError, jsonError } from "@/server/http";
-import { requireWorkspaceAccess } from "@/server/workspaceAccess";
+import { canSeeEntity, isClientAdministrator, requireWorkspaceAccess } from "@/server/workspaceAccess";
 
 /**
  * Client-facing workspace detail (people, companies, registrations) with an
@@ -12,11 +12,28 @@ export async function GET(
 ) {
   try {
     const { workspaceId } = await params;
-    const { dataConnect } = await requireWorkspaceAccess(request, workspaceId);
+    const { dataConnect, policy } = await requireWorkspaceAccess(request, workspaceId);
 
     const { data } = await clientGetWorkspaceDetail(dataConnect, { id: workspaceId });
     if (!data.workspace) throw new ApiError(404, "not_found", "Workspace not found.");
-    return Response.json({ workspace: data.workspace });
+    // Limited members see only the people and businesses in their scope.
+    const workspace = {
+      ...data.workspace,
+      people_on_workspace: data.workspace.people_on_workspace.filter((person) =>
+        canSeeEntity(policy, "person", person.id),
+      ),
+      companies_on_workspace: data.workspace.companies_on_workspace.filter((company) =>
+        canSeeEntity(policy, "company", company.id),
+      ),
+    };
+    const me = policy
+      ? {
+          access: policy.access,
+          isClientAdministrator: isClientAdministrator(policy),
+          scoped: policy.scope !== null,
+        }
+      : { access: "FULL", isClientAdministrator: true, scoped: false };
+    return Response.json({ workspace, me });
   } catch (error) {
     return jsonError(error);
   }

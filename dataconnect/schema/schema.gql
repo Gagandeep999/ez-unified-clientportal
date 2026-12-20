@@ -10,6 +10,23 @@ enum WorkspaceRole {
   WORKSPACE_ADMIN
 }
 
+# What a client-side login can see in its workspace.
+# FULL: everything shared with the client. VIEW_UPLOAD: documents and
+# filings (optionally only some people/businesses) and upload.
+# UPLOAD_ONLY: send files and see only their own uploads.
+enum MemberAccess {
+  FULL
+  VIEW_UPLOAD
+  UPLOAD_ONLY
+}
+
+enum AccessRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
 enum WorkspaceInvitationStatus {
   PENDING
   ACCEPTED
@@ -133,6 +150,28 @@ type WorkspaceMembership @table(key: ["workspace", "user"]) {
   assignedBy: UserProfile
   invitedAt: Timestamp! @default(expr: "request.time")
   acceptedAt: Timestamp
+  access: MemberAccess! @default(value: FULL)
+  # "person:<id>" / "company:<id>" entries; empty or null = everything.
+  scope: [String!]
+}
+
+# A client administrator asks EzPath to give someone access to their
+# workspace. Nothing is sent until EzPath approves it.
+type WorkspaceAccessRequest @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  requestedBy: UserProfile!
+  email: String!
+  displayName: String
+  access: MemberAccess!
+  scope: [String!]
+  message: String
+  status: AccessRequestStatus! @default(value: PENDING)
+  decidedBy: UserProfile
+  decidedAt: Timestamp
+  decisionNote: String
+  invitation: WorkspaceInvitation
+  createdAt: Timestamp! @default(expr: "request.time")
 }
 
 type WorkspaceInvitation @table {
