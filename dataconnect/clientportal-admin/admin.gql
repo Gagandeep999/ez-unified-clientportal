@@ -2685,3 +2685,307 @@ mutation RemoveStaffAssignment($workspaceId: UUID!, $userId: String!, $adminId: 
     }
   )
 }
+
+# ---------------------------------------------------------------------------
+# Transactions: formats, category sets, categories, rules, imports
+# ---------------------------------------------------------------------------
+
+query ListStatementFormats @auth(level: NO_ACCESS) {
+  statementFormats(orderBy: { name: ASC }) {
+    id
+    name
+    configuration
+    isActive
+    updatedAt
+  }
+}
+
+mutation CreateStatementFormat(
+  $id: UUID!
+  $name: String!
+  $configuration: Any!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  statementFormat_insert(
+    data: { id: $id, name: $name, configuration: $configuration, createdById: $actorId }
+  )
+  auditEvent_insert(
+    data: { actorId: $actorId, action: "format.create", entityType: "StatementFormat", entityId: $name }
+  )
+}
+
+mutation UpdateStatementFormat(
+  $id: UUID!
+  $name: String!
+  $configuration: Any!
+  $isActive: Boolean!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  statementFormat_update(
+    id: $id
+    data: {
+      name: $name
+      configuration: $configuration
+      isActive: $isActive
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: { actorId: $actorId, action: "format.update", entityType: "StatementFormat", entityId: $name }
+  )
+}
+
+query ListCategorySets @auth(level: NO_ACCESS) {
+  categorySets(orderBy: { name: ASC }) {
+    id
+    name
+    description
+    items
+    isActive
+  }
+}
+
+query GetCategorySet($id: UUID!) @auth(level: NO_ACCESS) {
+  categorySet(id: $id) {
+    id
+    name
+    items
+  }
+}
+
+mutation UpsertCategorySet(
+  $id: UUID!
+  $name: String!
+  $description: String
+  $items: [String!]!
+  $isActive: Boolean!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  categorySet_upsert(
+    data: {
+      id: $id
+      name: $name
+      description: $description
+      items: $items
+      isActive: $isActive
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: { actorId: $actorId, action: "category_set.save", entityType: "CategorySet", entityId: $name }
+  )
+}
+
+# Everything a book's Transactions tab needs, for one year.
+query GetLedgerBook($bookKey: String!, $from: Date!, $to: Date!) @auth(level: NO_ACCESS) {
+  ledgerCategories(where: { bookKey: { eq: $bookKey } }, orderBy: [{ sortOrder: ASC }, { name: ASC }]) {
+    id
+    name
+    sortOrder
+    isActive
+  }
+  ledgerRules(where: { bookKey: { eq: $bookKey } }, orderBy: { pattern: ASC }) {
+    id
+    pattern
+    category {
+      id
+      name
+    }
+  }
+  ledgerImports(where: { bookKey: { eq: $bookKey } }, orderBy: { createdAt: DESC }, limit: 50) {
+    id
+    accountName
+    fileName
+    rowCount
+    skippedCount
+    createdAt
+    uploadedBy {
+      email
+    }
+  }
+  ledgerTransactions(
+    where: {
+      bookKey: { eq: $bookKey }
+      transactionDate: { ge: $from, le: $to }
+    }
+    orderBy: [{ transactionDate: DESC }, { rowNumber: ASC }]
+    limit: 10000
+  ) {
+    id
+    transactionDate
+    description
+    amount
+    accountName
+    taxIncluded
+    note
+    categorizedAt
+    category {
+      id
+    }
+    ledgerImport {
+      id
+    }
+  }
+}
+
+query ListLedgerFingerprints($bookKey: String!, $from: Date!, $to: Date!) @auth(level: NO_ACCESS) {
+  ledgerTransactions(
+    where: { bookKey: { eq: $bookKey }, transactionDate: { ge: $from, le: $to } }
+    limit: 50000
+  ) {
+    fingerprint
+  }
+}
+
+query ListLedgerRulesForImport($bookKey: String!) @auth(level: NO_ACCESS) {
+  ledgerRules(where: { bookKey: { eq: $bookKey } }) {
+    pattern
+    category {
+      id
+      isActive
+    }
+  }
+}
+
+query GetLedgerCategoryForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  ledgerCategory(id: $id) {
+    id
+    bookKey
+    name
+    workspace {
+      id
+    }
+    ledgerTransactions_on_category(limit: 1) {
+      id
+    }
+  }
+}
+
+mutation UpdateLedgerCategory($id: UUID!, $name: String!, $isActive: Boolean!, $sortOrder: Int!)
+@auth(level: NO_ACCESS) {
+  ledgerCategory_update(
+    id: $id
+    data: { name: $name, isActive: $isActive, sortOrder: $sortOrder, updatedAt_expr: "request.time" }
+  )
+}
+
+# Only for categories no transaction uses (rules using it are removed).
+mutation DeleteLedgerCategory($id: UUID!) @auth(level: NO_ACCESS) @transaction {
+  ledgerRule_deleteMany(where: { categoryId: { eq: $id } })
+  oldEvents: ledgerCategoryEvent_deleteMany(where: { oldCategoryId: { eq: $id } })
+  newEvents: ledgerCategoryEvent_deleteMany(where: { newCategoryId: { eq: $id } })
+  ledgerCategory_delete(id: $id)
+}
+
+mutation CreateLedgerRule(
+  $id: UUID!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $bookKey: String!
+  $pattern: String!
+  $categoryId: UUID!
+  $actorId: String!
+) @auth(level: NO_ACCESS) {
+  ledgerRule_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      companyId: $companyId
+      personId: $personId
+      bookKey: $bookKey
+      pattern: $pattern
+      categoryId: $categoryId
+      createdById: $actorId
+    }
+  )
+}
+
+query GetLedgerRuleForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  ledgerRule(id: $id) {
+    id
+    bookKey
+    workspace {
+      id
+    }
+  }
+}
+
+mutation DeleteLedgerRule($id: UUID!) @auth(level: NO_ACCESS) {
+  ledgerRule_delete(id: $id)
+}
+
+query GetLedgerImportForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  ledgerImport(id: $id) {
+    id
+    bookKey
+    workspace {
+      id
+    }
+  }
+}
+
+# Undo an import: removes its transactions and their history.
+mutation DeleteLedgerImport($id: UUID!, $entityId: String!, $workspaceId: UUID!, $actorId: String!)
+@auth(level: NO_ACCESS) @transaction {
+  ledgerCategoryEvent_deleteMany(where: { transaction: { ledgerImportId: { eq: $id } } })
+  ledgerTransaction_deleteMany(where: { ledgerImportId: { eq: $id } })
+  ledgerImport_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: "ledger.import.delete"
+      entityType: "LedgerImport"
+      entityId: $entityId
+    }
+  )
+}
+
+query GetLedgerTransactionsForServer($ids: [UUID!]!) @auth(level: NO_ACCESS) {
+  ledgerTransactions(where: { id: { in: $ids } }, limit: 5000) {
+    id
+    bookKey
+    transactionDate
+    description
+    amount
+    accountName
+    taxIncluded
+    note
+    category {
+      id
+      name
+    }
+    workspace {
+      id
+    }
+  }
+}
+
+mutation UpdateLedgerTransactionDetails($id: UUID!, $taxIncluded: Boolean!, $note: String)
+@auth(level: NO_ACCESS) {
+  ledgerTransaction_update(
+    id: $id
+    data: { taxIncluded: $taxIncluded, note: $note, updatedAt_expr: "request.time" }
+  )
+}
+
+mutation DeleteLedgerTransactions(
+  $ids: [UUID!]!
+  $workspaceId: UUID!
+  $actorId: String!
+  $metadata: Any
+) @auth(level: NO_ACCESS) @transaction {
+  ledgerCategoryEvent_deleteMany(where: { transactionId: { in: $ids } })
+  ledgerTransaction_deleteMany(where: { id: { in: $ids } })
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: "ledger.delete"
+      entityType: "LedgerTransaction"
+      entityId: "bulk"
+      metadata: $metadata
+    }
+  )
+}

@@ -7,6 +7,7 @@ import { formatDate, periodLabel } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
 import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { LedgerPanel } from "./LedgerPanel";
 import { type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { BUSINESS_TYPE_LABELS, COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
 import styles from "./portal.module.css";
@@ -57,11 +58,12 @@ type RecentDocument = {
   uploadedBy: { platformRole?: string };
 };
 
-type Tab = "home" | "documents" | "filings" | "info";
+type Tab = "home" | "documents" | "filings" | "transactions" | "info";
 const TABS: { key: Tab; label: string }[] = [
   { key: "home", label: "Home" },
   { key: "documents", label: "Documents" },
   { key: "filings", label: "Filings" },
+  { key: "transactions", label: "Transactions" },
   { key: "info", label: "My info" },
 ];
 
@@ -73,6 +75,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
+  const [bookKey, setBookKey] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -118,6 +121,11 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
     ),
   ].sort((a, b) => a.filing.nextDueDate.localeCompare(b.filing.nextDueDate));
   const needed = filings.filter(({ filing }) => filing.status === "WAITING_ON_CLIENT");
+  const books = [
+    ...companies.map((company) => ({ key: `company:${company.id}`, label: company.name })),
+    ...people.map((person) => ({ key: `person:${person.id}`, label: `${personName(person)} (personal)` })),
+  ];
+  const currentBook = books.some((option) => option.key === bookKey) ? bookKey : (books[0]?.key ?? "");
   // Upload-only logins just send files.
   const uploadOnly = me?.access === "UPLOAD_ONLY";
   const tabs = uploadOnly ? TABS.filter((option) => option.key === "home" || option.key === "documents") : TABS;
@@ -272,6 +280,36 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
               </div>
             ))}
         </>
+      )}
+
+      {tab === "transactions" && (
+        <div className={styles.card}>
+          {books.length === 0 ? (
+            <p className={styles.muted}>Transactions will appear here once EzPath imports your statements.</p>
+          ) : (
+            <>
+              <div className={styles.cardHeader}>
+                <h2>Transactions</h2>
+                {books.length > 1 && (
+                  <label className={styles.inlineField}>
+                    <span>For</span>
+                    <select value={currentBook} onChange={(e) => setBookKey(e.target.value)}>
+                      {books.map((option) => (
+                        <option key={option.key} value={option.key}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              <p className={styles.muted}>
+                Choose a category for each transaction. Add a note when something needs explaining.
+              </p>
+              <LedgerPanel key={currentBook} workspaceId={workspaceId} book={currentBook} mode="client" />
+            </>
+          )}
+        </div>
       )}
 
       {tab === "info" && (

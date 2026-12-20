@@ -604,6 +604,11 @@ export interface CancelWorkspaceInvitationVariables {
   adminId: string;
 }
 
+export interface CategorySet_Key {
+  id: UUIDString;
+  __typename?: 'CategorySet_Key';
+}
+
 export interface CategoryTemplate_Key {
   id: UUIDString;
   __typename?: 'CategoryTemplate_Key';
@@ -936,6 +941,21 @@ export interface CreateLearningEntryVariables {
   adminId: string;
 }
 
+export interface CreateLedgerRuleData {
+  ledgerRule_insert: LedgerRule_Key;
+}
+
+export interface CreateLedgerRuleVariables {
+  id: UUIDString;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  bookKey: string;
+  pattern: string;
+  categoryId: UUIDString;
+  actorId: string;
+}
+
 export interface CreatePersonData {
   person_insert: Person_Key;
   auditEvent_insert: AuditEvent_Key;
@@ -986,6 +1006,18 @@ export interface CreateStaffUserProfileVariables {
   displayName: string;
   canRevealSecrets: boolean;
   adminId: string;
+}
+
+export interface CreateStatementFormatData {
+  statementFormat_insert: StatementFormat_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateStatementFormatVariables {
+  id: UUIDString;
+  name: string;
+  configuration: unknown;
+  actorId: string;
 }
 
 export interface Credential_Key {
@@ -1077,6 +1109,52 @@ export interface DeleteLearningEntryVariables {
   id: UUIDString;
   entityId: string;
   adminId: string;
+}
+
+export interface DeleteLedgerCategoryData {
+  ledgerRule_deleteMany: number;
+  oldEvents: number;
+  newEvents: number;
+  ledgerCategory_delete?: LedgerCategory_Key | null;
+}
+
+export interface DeleteLedgerCategoryVariables {
+  id: UUIDString;
+}
+
+export interface DeleteLedgerImportData {
+  ledgerCategoryEvent_deleteMany: number;
+  ledgerTransaction_deleteMany: number;
+  ledgerImport_delete?: LedgerImport_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteLedgerImportVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  actorId: string;
+}
+
+export interface DeleteLedgerRuleData {
+  ledgerRule_delete?: LedgerRule_Key | null;
+}
+
+export interface DeleteLedgerRuleVariables {
+  id: UUIDString;
+}
+
+export interface DeleteLedgerTransactionsData {
+  ledgerCategoryEvent_deleteMany: number;
+  ledgerTransaction_deleteMany: number;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteLedgerTransactionsVariables {
+  ids: UUIDString[];
+  workspaceId: UUIDString;
+  actorId: string;
+  metadata?: unknown | null;
 }
 
 export interface DeletePersonData {
@@ -1205,6 +1283,18 @@ export interface GetAuthorizationForServerData {
 }
 
 export interface GetAuthorizationForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetCategorySetData {
+  categorySet?: {
+    id: UUIDString;
+    name: string;
+    items: string[];
+  } & CategorySet_Key;
+}
+
+export interface GetCategorySetVariables {
   id: UUIDString;
 }
 
@@ -1352,6 +1442,126 @@ export interface GetLearningEntryForServerData {
 
 export interface GetLearningEntryForServerVariables {
   id: UUIDString;
+}
+
+export interface GetLedgerBookData {
+  ledgerCategories: ({
+    id: UUIDString;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+  } & LedgerCategory_Key)[];
+  ledgerRules: ({
+    id: UUIDString;
+    pattern: string;
+    category: {
+      id: UUIDString;
+      name: string;
+    } & LedgerCategory_Key;
+  } & LedgerRule_Key)[];
+  ledgerImports: ({
+    id: UUIDString;
+    accountName: string;
+    fileName?: string | null;
+    rowCount: number;
+    skippedCount: number;
+    createdAt: TimestampString;
+    uploadedBy: {
+      email: string;
+    };
+  } & LedgerImport_Key)[];
+  ledgerTransactions: ({
+    id: UUIDString;
+    transactionDate: DateString;
+    description: string;
+    amount: number;
+    accountName: string;
+    taxIncluded: boolean;
+    note?: string | null;
+    categorizedAt?: TimestampString | null;
+    category?: {
+      id: UUIDString;
+    } & LedgerCategory_Key;
+    ledgerImport: {
+      id: UUIDString;
+    } & LedgerImport_Key;
+  } & LedgerTransaction_Key)[];
+}
+
+export interface GetLedgerBookVariables {
+  bookKey: string;
+  from: DateString;
+  to: DateString;
+}
+
+export interface GetLedgerCategoryForServerData {
+  ledgerCategory?: {
+    id: UUIDString;
+    bookKey: string;
+    name: string;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+    ledgerTransactions_on_category: ({
+      id: UUIDString;
+    } & LedgerTransaction_Key)[];
+  } & LedgerCategory_Key;
+}
+
+export interface GetLedgerCategoryForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetLedgerImportForServerData {
+  ledgerImport?: {
+    id: UUIDString;
+    bookKey: string;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & LedgerImport_Key;
+}
+
+export interface GetLedgerImportForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetLedgerRuleForServerData {
+  ledgerRule?: {
+    id: UUIDString;
+    bookKey: string;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & LedgerRule_Key;
+}
+
+export interface GetLedgerRuleForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetLedgerTransactionsForServerData {
+  ledgerTransactions: ({
+    id: UUIDString;
+    bookKey: string;
+    transactionDate: DateString;
+    description: string;
+    amount: number;
+    accountName: string;
+    taxIncluded: boolean;
+    note?: string | null;
+    category?: {
+      id: UUIDString;
+      name: string;
+    } & LedgerCategory_Key;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & LedgerTransaction_Key)[];
+}
+
+export interface GetLedgerTransactionsForServerVariables {
+  ids: UUIDString[];
 }
 
 export interface GetMembershipForServerData {
@@ -1553,6 +1763,41 @@ export interface InsertWorkspaceDocumentVariables {
   suggestedYear?: number | null;
 }
 
+export interface LedgerCategoryEvent_Key {
+  id: UUIDString;
+  __typename?: 'LedgerCategoryEvent_Key';
+}
+
+export interface LedgerCategory_Key {
+  id: UUIDString;
+  __typename?: 'LedgerCategory_Key';
+}
+
+export interface LedgerImport_Key {
+  id: UUIDString;
+  __typename?: 'LedgerImport_Key';
+}
+
+export interface LedgerRule_Key {
+  id: UUIDString;
+  __typename?: 'LedgerRule_Key';
+}
+
+export interface LedgerTransaction_Key {
+  id: UUIDString;
+  __typename?: 'LedgerTransaction_Key';
+}
+
+export interface ListCategorySetsData {
+  categorySets: ({
+    id: UUIDString;
+    name: string;
+    description?: string | null;
+    items: string[];
+    isActive: boolean;
+  } & CategorySet_Key)[];
+}
+
 export interface ListDocumentsForExportData {
   workspace?: {
     id: UUIDString;
@@ -1588,6 +1833,32 @@ export interface ListDocumentsForExportData {
 
 export interface ListDocumentsForExportVariables {
   workspaceId: UUIDString;
+}
+
+export interface ListLedgerFingerprintsData {
+  ledgerTransactions: ({
+    fingerprint: string;
+  })[];
+}
+
+export interface ListLedgerFingerprintsVariables {
+  bookKey: string;
+  from: DateString;
+  to: DateString;
+}
+
+export interface ListLedgerRulesForImportData {
+  ledgerRules: ({
+    pattern: string;
+    category: {
+      id: UUIDString;
+      isActive: boolean;
+    } & LedgerCategory_Key;
+  })[];
+}
+
+export interface ListLedgerRulesForImportVariables {
+  bookKey: string;
 }
 
 export interface ListPlatformAdminsData {
@@ -1627,6 +1898,16 @@ export interface ListStaffData {
       } & Workspace_Key;
     })[];
   } & UserProfile_Key)[];
+}
+
+export interface ListStatementFormatsData {
+  statementFormats: ({
+    id: UUIDString;
+    name: string;
+    configuration: unknown;
+    isActive: boolean;
+    updatedAt: TimestampString;
+  } & StatementFormat_Key)[];
 }
 
 export interface ListUserMembershipsForServerData {
@@ -1888,6 +2169,11 @@ export interface StaffAssignment_Key {
   __typename?: 'StaffAssignment_Key';
 }
 
+export interface StatementFormat_Key {
+  id: UUIDString;
+  __typename?: 'StatementFormat_Key';
+}
+
 export interface TransactionNote_Key {
   id: UUIDString;
   __typename?: 'TransactionNote_Key';
@@ -2028,6 +2314,27 @@ export interface UpdateLearningEntryVariables {
   adminId: string;
 }
 
+export interface UpdateLedgerCategoryData {
+  ledgerCategory_update?: LedgerCategory_Key | null;
+}
+
+export interface UpdateLedgerCategoryVariables {
+  id: UUIDString;
+  name: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface UpdateLedgerTransactionDetailsData {
+  ledgerTransaction_update?: LedgerTransaction_Key | null;
+}
+
+export interface UpdateLedgerTransactionDetailsVariables {
+  id: UUIDString;
+  taxIncluded: boolean;
+  note?: string | null;
+}
+
 export interface UpdatePersonData {
   person_update?: Person_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -2079,6 +2386,19 @@ export interface UpdateStaffProfileVariables {
   adminId: string;
 }
 
+export interface UpdateStatementFormatData {
+  statementFormat_update?: StatementFormat_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateStatementFormatVariables {
+  id: UUIDString;
+  name: string;
+  configuration: unknown;
+  isActive: boolean;
+  actorId: string;
+}
+
 export interface UpdateWorkspaceMemberData {
   workspaceMembership_update?: WorkspaceMembership_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -2107,6 +2427,20 @@ export interface UpdateWorkspaceProfileVariables {
   contactPhone?: string | null;
   address?: string | null;
   adminId: string;
+}
+
+export interface UpsertCategorySetData {
+  categorySet_upsert: CategorySet_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpsertCategorySetVariables {
+  id: UUIDString;
+  name: string;
+  description?: string | null;
+  items: string[];
+  isActive: boolean;
+  actorId: string;
 }
 
 export interface UserProfile_Key {
@@ -2619,4 +2953,104 @@ export function addStaffAssignment(vars: AddStaffAssignmentVariables, options?: 
 export function removeStaffAssignment(dc: DataConnect, vars: RemoveStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RemoveStaffAssignmentData>>;
 /** Generated Node Admin SDK operation action function for the 'RemoveStaffAssignment' Mutation. Allow users to pass in custom DataConnect instances. */
 export function removeStaffAssignment(vars: RemoveStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RemoveStaffAssignmentData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListStatementFormats' Query. Allow users to execute without passing in DataConnect. */
+export function listStatementFormats(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<ListStatementFormatsData>>;
+/** Generated Node Admin SDK operation action function for the 'ListStatementFormats' Query. Allow users to pass in custom DataConnect instances. */
+export function listStatementFormats(options?: OperationOptions): Promise<ExecuteOperationResponse<ListStatementFormatsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateStatementFormat' Mutation. Allow users to execute without passing in DataConnect. */
+export function createStatementFormat(dc: DataConnect, vars: CreateStatementFormatVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateStatementFormatData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateStatementFormat' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createStatementFormat(vars: CreateStatementFormatVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateStatementFormatData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateStatementFormat' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateStatementFormat(dc: DataConnect, vars: UpdateStatementFormatVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateStatementFormatData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateStatementFormat' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateStatementFormat(vars: UpdateStatementFormatVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateStatementFormatData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListCategorySets' Query. Allow users to execute without passing in DataConnect. */
+export function listCategorySets(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<ListCategorySetsData>>;
+/** Generated Node Admin SDK operation action function for the 'ListCategorySets' Query. Allow users to pass in custom DataConnect instances. */
+export function listCategorySets(options?: OperationOptions): Promise<ExecuteOperationResponse<ListCategorySetsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetCategorySet' Query. Allow users to execute without passing in DataConnect. */
+export function getCategorySet(dc: DataConnect, vars: GetCategorySetVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCategorySetData>>;
+/** Generated Node Admin SDK operation action function for the 'GetCategorySet' Query. Allow users to pass in custom DataConnect instances. */
+export function getCategorySet(vars: GetCategorySetVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCategorySetData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpsertCategorySet' Mutation. Allow users to execute without passing in DataConnect. */
+export function upsertCategorySet(dc: DataConnect, vars: UpsertCategorySetVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpsertCategorySetData>>;
+/** Generated Node Admin SDK operation action function for the 'UpsertCategorySet' Mutation. Allow users to pass in custom DataConnect instances. */
+export function upsertCategorySet(vars: UpsertCategorySetVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpsertCategorySetData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetLedgerBook' Query. Allow users to execute without passing in DataConnect. */
+export function getLedgerBook(dc: DataConnect, vars: GetLedgerBookVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerBookData>>;
+/** Generated Node Admin SDK operation action function for the 'GetLedgerBook' Query. Allow users to pass in custom DataConnect instances. */
+export function getLedgerBook(vars: GetLedgerBookVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerBookData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListLedgerFingerprints' Query. Allow users to execute without passing in DataConnect. */
+export function listLedgerFingerprints(dc: DataConnect, vars: ListLedgerFingerprintsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListLedgerFingerprintsData>>;
+/** Generated Node Admin SDK operation action function for the 'ListLedgerFingerprints' Query. Allow users to pass in custom DataConnect instances. */
+export function listLedgerFingerprints(vars: ListLedgerFingerprintsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListLedgerFingerprintsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListLedgerRulesForImport' Query. Allow users to execute without passing in DataConnect. */
+export function listLedgerRulesForImport(dc: DataConnect, vars: ListLedgerRulesForImportVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListLedgerRulesForImportData>>;
+/** Generated Node Admin SDK operation action function for the 'ListLedgerRulesForImport' Query. Allow users to pass in custom DataConnect instances. */
+export function listLedgerRulesForImport(vars: ListLedgerRulesForImportVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListLedgerRulesForImportData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetLedgerCategoryForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getLedgerCategoryForServer(dc: DataConnect, vars: GetLedgerCategoryForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerCategoryForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetLedgerCategoryForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getLedgerCategoryForServer(vars: GetLedgerCategoryForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerCategoryForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateLedgerCategory' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateLedgerCategory(dc: DataConnect, vars: UpdateLedgerCategoryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateLedgerCategoryData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateLedgerCategory' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateLedgerCategory(vars: UpdateLedgerCategoryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateLedgerCategoryData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerCategory' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteLedgerCategory(dc: DataConnect, vars: DeleteLedgerCategoryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerCategoryData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerCategory' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteLedgerCategory(vars: DeleteLedgerCategoryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerCategoryData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateLedgerRule' Mutation. Allow users to execute without passing in DataConnect. */
+export function createLedgerRule(dc: DataConnect, vars: CreateLedgerRuleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateLedgerRuleData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateLedgerRule' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createLedgerRule(vars: CreateLedgerRuleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateLedgerRuleData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetLedgerRuleForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getLedgerRuleForServer(dc: DataConnect, vars: GetLedgerRuleForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerRuleForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetLedgerRuleForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getLedgerRuleForServer(vars: GetLedgerRuleForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerRuleForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerRule' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteLedgerRule(dc: DataConnect, vars: DeleteLedgerRuleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerRuleData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerRule' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteLedgerRule(vars: DeleteLedgerRuleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerRuleData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetLedgerImportForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getLedgerImportForServer(dc: DataConnect, vars: GetLedgerImportForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerImportForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetLedgerImportForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getLedgerImportForServer(vars: GetLedgerImportForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerImportForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerImport' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteLedgerImport(dc: DataConnect, vars: DeleteLedgerImportVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerImportData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerImport' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteLedgerImport(vars: DeleteLedgerImportVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerImportData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetLedgerTransactionsForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getLedgerTransactionsForServer(dc: DataConnect, vars: GetLedgerTransactionsForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerTransactionsForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetLedgerTransactionsForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getLedgerTransactionsForServer(vars: GetLedgerTransactionsForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetLedgerTransactionsForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateLedgerTransactionDetails' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateLedgerTransactionDetails(dc: DataConnect, vars: UpdateLedgerTransactionDetailsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateLedgerTransactionDetailsData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateLedgerTransactionDetails' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateLedgerTransactionDetails(vars: UpdateLedgerTransactionDetailsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateLedgerTransactionDetailsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerTransactions' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteLedgerTransactions(dc: DataConnect, vars: DeleteLedgerTransactionsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerTransactionsData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteLedgerTransactions' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteLedgerTransactions(vars: DeleteLedgerTransactionsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerTransactionsData>>;
 

@@ -533,6 +533,118 @@ type TransactionNote @table {
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
+# ---------------------------------------------------------------------------
+# Transactions (bank / credit card statements). Each "book" is one business
+# or one personal tax filer: every row below has exactly one of company or
+# person. EzPath staff import; clients categorize and add notes.
+# (The older Transaction/ImportBatch/WorkspaceCategory tables above are
+# unused and kept only for compatibility.)
+# ---------------------------------------------------------------------------
+
+# How to read one bank's CSV export (shared by all clients).
+type StatementFormat @table {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String! @unique
+  # Columns, date/amount formats; see lib/statementCsv.ts.
+  configuration: Any!
+  isActive: Boolean! @default(value: true)
+  createdBy: UserProfile
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# A template list of categories EzPath copies into a business or person
+# (e.g. "Corporation", "Rental property", "Personal").
+type CategorySet @table {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String! @unique
+  description: String
+  items: [String!]!
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type LedgerCategory @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  # "company:<id>" or "person:<id>" (IDs without dashes), for lookups.
+  bookKey: String!
+  name: String!
+  sortOrder: Int! @default(value: 0)
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# "Description contains <pattern>" → category, applied when importing.
+type LedgerRule @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  # "company:<id>" or "person:<id>" (IDs without dashes), for lookups.
+  bookKey: String!
+  pattern: String!
+  category: LedgerCategory!
+  createdBy: UserProfile
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type LedgerImport @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  # "company:<id>" or "person:<id>" (IDs without dashes), for lookups.
+  bookKey: String!
+  format: StatementFormat
+  accountName: String!
+  fileName: String
+  rowCount: Int!
+  skippedCount: Int! @default(value: 0)
+  uploadedBy: UserProfile!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type LedgerTransaction @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company
+  person: Person
+  # "company:<id>" or "person:<id>" (IDs without dashes), for lookups.
+  bookKey: String!
+  ledgerImport: LedgerImport!
+  rowNumber: Int!
+  transactionDate: Date!
+  description: String!
+  # Money in is positive, money out negative.
+  amount: Float! @col(dataType: "numeric")
+  accountName: String!
+  fingerprint: String!
+  category: LedgerCategory
+  categorizedBy: UserProfile
+  categorizedAt: Timestamp
+  taxIncluded: Boolean! @default(value: false)
+  # Shared between the client and EzPath.
+  note: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# Every category change, for history.
+type LedgerCategoryEvent @table {
+  id: UUID! @default(expr: "uuidV4()")
+  transaction: LedgerTransaction!
+  workspace: Workspace!
+  actor: UserProfile!
+  oldCategory: LedgerCategory
+  newCategory: LedgerCategory
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
 type WorkspaceDocument @table {
   id: UUID! @default(expr: "uuidV4()")
   workspace: Workspace!

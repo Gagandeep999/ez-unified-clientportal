@@ -38,6 +38,11 @@ export interface AutoCategoryRule_Key {
   __typename?: 'AutoCategoryRule_Key';
 }
 
+export interface CategorySet_Key {
+  id: UUIDString;
+  __typename?: 'CategorySet_Key';
+}
+
 export interface CategoryTemplate_Key {
   id: UUIDString;
   __typename?: 'CategoryTemplate_Key';
@@ -129,6 +134,31 @@ export interface ImportDraft_Key {
   __typename?: 'ImportDraft_Key';
 }
 
+export interface LedgerCategoryEvent_Key {
+  id: UUIDString;
+  __typename?: 'LedgerCategoryEvent_Key';
+}
+
+export interface LedgerCategory_Key {
+  id: UUIDString;
+  __typename?: 'LedgerCategory_Key';
+}
+
+export interface LedgerImport_Key {
+  id: UUIDString;
+  __typename?: 'LedgerImport_Key';
+}
+
+export interface LedgerRule_Key {
+  id: UUIDString;
+  __typename?: 'LedgerRule_Key';
+}
+
+export interface LedgerTransaction_Key {
+  id: UUIDString;
+  __typename?: 'LedgerTransaction_Key';
+}
+
 export interface ListMyWorkspacesData {
   workspaceMemberships: ({
     role: WorkspaceRole;
@@ -160,6 +190,11 @@ export interface StaffAssignment_Key {
   workspaceId: UUIDString;
   userId: string;
   __typename?: 'StaffAssignment_Key';
+}
+
+export interface StatementFormat_Key {
+  id: UUIDString;
+  __typename?: 'StatementFormat_Key';
 }
 
 export interface TransactionNote_Key {

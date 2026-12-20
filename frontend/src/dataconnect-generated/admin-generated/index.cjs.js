@@ -783,3 +783,143 @@ function removeStaffAssignment(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.removeStaffAssignment = removeStaffAssignment;
 
+function listStatementFormats(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListStatementFormats', undefined, inputOpts);
+}
+exports.listStatementFormats = listStatementFormats;
+
+function createStatementFormat(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateStatementFormat', inputVars, inputOpts);
+}
+exports.createStatementFormat = createStatementFormat;
+
+function updateStatementFormat(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateStatementFormat', inputVars, inputOpts);
+}
+exports.updateStatementFormat = updateStatementFormat;
+
+function listCategorySets(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListCategorySets', undefined, inputOpts);
+}
+exports.listCategorySets = listCategorySets;
+
+function getCategorySet(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetCategorySet', inputVars, inputOpts);
+}
+exports.getCategorySet = getCategorySet;
+
+function upsertCategorySet(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpsertCategorySet', inputVars, inputOpts);
+}
+exports.upsertCategorySet = upsertCategorySet;
+
+function getLedgerBook(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetLedgerBook', inputVars, inputOpts);
+}
+exports.getLedgerBook = getLedgerBook;
+
+function listLedgerFingerprints(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListLedgerFingerprints', inputVars, inputOpts);
+}
+exports.listLedgerFingerprints = listLedgerFingerprints;
+
+function listLedgerRulesForImport(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListLedgerRulesForImport', inputVars, inputOpts);
+}
+exports.listLedgerRulesForImport = listLedgerRulesForImport;
+
+function getLedgerCategoryForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetLedgerCategoryForServer', inputVars, inputOpts);
+}
+exports.getLedgerCategoryForServer = getLedgerCategoryForServer;
+
+function updateLedgerCategory(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateLedgerCategory', inputVars, inputOpts);
+}
+exports.updateLedgerCategory = updateLedgerCategory;
+
+function deleteLedgerCategory(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteLedgerCategory', inputVars, inputOpts);
+}
+exports.deleteLedgerCategory = deleteLedgerCategory;
+
+function createLedgerRule(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateLedgerRule', inputVars, inputOpts);
+}
+exports.createLedgerRule = createLedgerRule;
+
+function getLedgerRuleForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetLedgerRuleForServer', inputVars, inputOpts);
+}
+exports.getLedgerRuleForServer = getLedgerRuleForServer;
+
+function deleteLedgerRule(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteLedgerRule', inputVars, inputOpts);
+}
+exports.deleteLedgerRule = deleteLedgerRule;
+
+function getLedgerImportForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetLedgerImportForServer', inputVars, inputOpts);
+}
+exports.getLedgerImportForServer = getLedgerImportForServer;
+
+function deleteLedgerImport(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteLedgerImport', inputVars, inputOpts);
+}
+exports.deleteLedgerImport = deleteLedgerImport;
+
+function getLedgerTransactionsForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetLedgerTransactionsForServer', inputVars, inputOpts);
+}
+exports.getLedgerTransactionsForServer = getLedgerTransactionsForServer;
+
+function updateLedgerTransactionDetails(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateLedgerTransactionDetails', inputVars, inputOpts);
+}
+exports.updateLedgerTransactionDetails = updateLedgerTransactionDetails;
+
+function deleteLedgerTransactions(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteLedgerTransactions', inputVars, inputOpts);
+}
+exports.deleteLedgerTransactions = deleteLedgerTransactions;
+

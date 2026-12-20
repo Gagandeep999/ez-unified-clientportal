@@ -422,6 +422,9 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
           <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/audit">
             Activity log
           </Link>
+          <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/transaction-settings">
+            Transaction settings
+          </Link>
           {isAdmin && (
             <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/staff">
               Staff

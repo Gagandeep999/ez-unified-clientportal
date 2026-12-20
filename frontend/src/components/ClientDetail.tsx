@@ -21,6 +21,7 @@ import { DocumentsPanel } from "./DocumentsPanel";
 import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
 import { FollowUpBadge, type NoteRow, NotesPanel } from "./NotesPanel";
+import { LedgerPanel } from "./LedgerPanel";
 import { PersonPii } from "./PersonPii";
 import { AuditLog } from "./AuditLog";
 import { type AccessRequestRow, AccessRequestsList, AdminMembersPanel, entitiesFor } from "./TeamAccess";
@@ -208,11 +209,12 @@ type Editing =
 type Deleting = { path: string; label: string; key: string; after?: View };
 
 const OVERVIEW_TABS = ["summary", "notes", "credentials", "documents", "activity"] as const;
-const PERSON_TABS = ["profile", "filings", "credentials", "notes", "documents"] as const;
+const PERSON_TABS = ["profile", "filings", "transactions", "credentials", "notes", "documents"] as const;
 const COMPANY_TABS = [
   "profile",
   "registrations",
   "filings",
+  "transactions",
   "credentials",
   "authorizations",
   "notes",
@@ -224,6 +226,7 @@ const TAB_LABELS: Record<string, string> = {
   profile: "Profile",
   registrations: "Registrations",
   filings: "Filings",
+  transactions: "Transactions",
   credentials: "Credentials",
   authorizations: "Authorizations",
   notes: "Notes",
@@ -761,6 +764,9 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             onChanged={recordChanged}
           />
         )}
+        {tab === "transactions" && (
+          <LedgerPanel key={person.id} workspaceId={workspace!.id} book={`person:${person.id}`} mode="admin" />
+        )}
         {tab === "credentials" && (
           <CredentialsPanel
             workspaceId={workspace!.id}
@@ -1016,6 +1022,9 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           />
         )}
 
+        {tab === "transactions" && (
+          <LedgerPanel key={company.id} workspaceId={workspace!.id} book={`company:${company.id}`} mode="admin" />
+        )}
         {tab === "credentials" && (
           <CredentialsPanel
             workspaceId={workspace!.id}
