@@ -3,7 +3,7 @@ import {
   getAuthorizationForServer,
   updateAuthorization,
 } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { parseAuthorization } from "@/server/records";
@@ -22,10 +22,11 @@ async function loadAuthorization(id: string) {
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { authorizationId } = await params;
     const authorization = parseAuthorization(await readJson(request));
     const { dataConnect, workspaceId } = await loadAuthorization(authorizationId);
+    assertWorkspace(admin, workspaceId);
     await updateAuthorization(dataConnect, {
       id: authorizationId,
       entityId: authorizationId,
@@ -41,9 +42,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { authorizationId } = await params;
     const { dataConnect, workspaceId } = await loadAuthorization(authorizationId);
+    assertWorkspace(admin, workspaceId);
     await deleteAuthorization(dataConnect, {
       id: authorizationId,
       entityId: authorizationId,

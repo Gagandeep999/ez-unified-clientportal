@@ -6,7 +6,7 @@ import {
   PersonRelationship,
   getWorkspaceByCodeForServer,
 } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { canAccessWorkspace, requirePlatformAdmin, requireStaff } from "@/server/auth";
 import { provisionClientAccount } from "@/server/clientAccounts";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import {
@@ -25,9 +25,11 @@ const WORKSPACE_CODE_PATTERN = /^[A-Z0-9]{3}$/;
 /** Lists every client workspace with its members and recent invitations. */
 export async function GET(request: Request) {
   try {
-    await requirePlatformAdmin(request);
+    const staff = await requireStaff(request);
     const { data } = await adminListWorkspaces(adminDataConnect());
-    return Response.json({ workspaces: data.workspaces });
+    // Managers see only the clients they're assigned to.
+    const workspaces = data.workspaces.filter((workspace) => canAccessWorkspace(staff, workspace.id));
+    return Response.json({ workspaces });
   } catch (error) {
     return jsonError(error);
   }

@@ -156,6 +156,12 @@ export interface ReportCatalogEntry_Key {
   __typename?: 'ReportCatalogEntry_Key';
 }
 
+export interface StaffAssignment_Key {
+  workspaceId: UUIDString;
+  userId: string;
+  __typename?: 'StaffAssignment_Key';
+}
+
 export interface TransactionNote_Key {
   id: UUIDString;
   __typename?: 'TransactionNote_Key';

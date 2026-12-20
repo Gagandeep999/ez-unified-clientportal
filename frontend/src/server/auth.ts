@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getUserProfileForServer } from "@dataconnect/admin-generated";
+import { getUserProfileForServer, listStaffAssignmentsForUser } from "@dataconnect/admin-generated";
 import { adminAuth, adminDataConnect } from "./firebaseAdmin";
 import { ApiError } from "./http";
 
@@ -60,4 +60,69 @@ export async function requireRecentPlatformAdmin(request: Request) {
     throw new ApiError(401, "reauth_required", "Enter your password again to see this.");
   }
   return admin;
+}
+
+// ---------------------------------------------------------------------------
+// EzPath staff: platform admins (everything) and managers (assigned clients)
+
+const normalizeId = (id: string) => id.replace(/-/g, "").toLowerCase();
+
+export type StaffCaller = Awaited<ReturnType<typeof requirePlatformAdmin>> & {
+  isAdmin: boolean;
+  /** Normalized workspace IDs a manager is assigned to; null for admins. */
+  assigned: Set<string> | null;
+};
+
+/**
+ * A verified caller who is EzPath staff: an active platform admin, or an
+ * active manager who accepted their staff invitation. Managers only reach
+ * the clients they're assigned to (see assertWorkspace).
+ */
+export async function requireStaff(request: Request): Promise<StaffCaller> {
+  const caller = await requireVerifiedUser(request);
+  const dataConnect = adminDataConnect();
+  const { data } = await getUserProfileForServer(dataConnect, { id: caller.uid });
+  const profile = data.userProfile;
+  if (!profile || !profile.isActive) {
+    throw new ApiError(403, "forbidden", "You don't have permission to do that.");
+  }
+  if (profile.platformRole === "PLATFORM_ADMIN") {
+    return { ...caller, profile, isAdmin: true, assigned: null };
+  }
+  if (profile.platformRole !== "MANAGER" || !profile.staffJoinedAt) {
+    throw new ApiError(403, "forbidden", "You don't have permission to do that.");
+  }
+  const { data: assignments } = await listStaffAssignmentsForUser(dataConnect, { userId: caller.uid });
+  return {
+    ...caller,
+    profile,
+    isAdmin: false,
+    assigned: new Set(assignments.staffAssignments.map((row) => normalizeId(row.workspace.id))),
+  };
+}
+
+export function canAccessWorkspace(staff: StaffCaller, workspaceId: string) {
+  return staff.assigned === null || staff.assigned.has(normalizeId(workspaceId));
+}
+
+/** Managers get the same 404 for unassigned clients as for missing ones. */
+export function assertWorkspace(staff: StaffCaller, workspaceId: string) {
+  if (!canAccessWorkspace(staff, workspaceId)) {
+    throw new ApiError(404, "not_found", "Not found.");
+  }
+}
+
+/**
+ * Staff who may reveal credentials and SIN/DOB for this client: admins, or
+ * managers assigned to it with "can reveal secrets", who signed in recently.
+ */
+export async function requireSecretViewer(request: Request) {
+  const staff = await requireStaff(request);
+  if (!staff.isAdmin && !staff.profile.canRevealSecrets) {
+    throw new ApiError(403, "forbidden", "Ask an EzPath administrator to reveal this.");
+  }
+  if (Date.now() / 1000 - staff.authTime > RECENT_SIGN_IN_SECONDS) {
+    throw new ApiError(401, "reauth_required", "Enter your password again to see this.");
+  }
+  return staff;
 }

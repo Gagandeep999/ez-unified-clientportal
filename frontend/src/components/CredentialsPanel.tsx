@@ -238,11 +238,13 @@ function CredentialForm({
 function CredentialItem({
   credential,
   aboutLabel,
+  canReveal,
   onEdit,
   onChanged,
 }: {
   credential: CredentialRow;
   aboutLabel?: string;
+  canReveal: boolean;
   onEdit: () => void;
   onChanged: (message: string) => Promise<void>;
 }) {
@@ -291,7 +293,9 @@ function CredentialItem({
       </div>
       {revealer.needsPassword && <PasswordPrompt onDone={revealer.reveal} onCancel={revealer.cancelPassword} />}
       <div className={`${styles.rowButtons} ${styles.noteActions}`}>
-        {revealer.value ? (
+        {!canReveal ? (
+          <span className={styles.subtle}>Ask an administrator to reveal</span>
+        ) : revealer.value ? (
           <button className={styles.linkButton} type="button" onClick={revealer.hide}>
             Hide
           </button>
@@ -330,12 +334,14 @@ export function CredentialsPanel({
   credentials,
   scope,
   about,
+  canReveal = true,
   onChanged,
 }: {
   workspaceId: string;
   credentials: CredentialRow[];
   scope: Scope;
   about: About[];
+  canReveal?: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
   const [adding, setAdding] = useState(false);
@@ -395,6 +401,7 @@ export function CredentialsPanel({
                 key={credential.id}
                 credential={credential}
                 aboutLabel={scope ? undefined : about.find((option) => option.value === aboutValue(credential))?.label}
+                canReveal={canReveal}
                 onEdit={() => {
                   setAdding(false);
                   setEditingId(credential.id);

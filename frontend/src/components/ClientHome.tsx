@@ -90,7 +90,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
         if (!active) return;
         setRecent(
           result.documents
-            .filter((document) => document.uploadedBy.platformRole === "PLATFORM_ADMIN")
+            .filter((document) => (document.uploadedBy.platformRole === "PLATFORM_ADMIN" || document.uploadedBy.platformRole === "MANAGER"))
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .slice(0, 5),
         );

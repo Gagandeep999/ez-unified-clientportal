@@ -3,7 +3,7 @@ import {
   getLearningEntryForServer,
   updateLearningEntry,
 } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { parseLearningEntry } from "@/server/notes";
@@ -20,7 +20,7 @@ async function loadEntry(id: string) {
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { entryId } = await params;
     const entry = parseLearningEntry(await readJson(request));
     const dataConnect = await loadEntry(entryId);
@@ -33,7 +33,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { entryId } = await params;
     const dataConnect = await loadEntry(entryId);
     await deleteLearningEntry(dataConnect, { id: entryId, entityId: entryId, adminId: admin.uid });

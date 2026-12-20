@@ -14,11 +14,14 @@ export function PersonPii({
   personId,
   sinLast3,
   hasDateOfBirth,
+  canReveal = true,
   onChanged,
 }: {
   personId: string;
   sinLast3: string | null;
   hasDateOfBirth: boolean;
+  /** Managers without "can reveal secrets" see the masked value only. */
+  canReveal?: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
   const idPrefix = useId();
@@ -131,6 +134,7 @@ export function PersonPii({
       {revealer.needsPassword && <PasswordPrompt onDone={revealer.reveal} onCancel={revealer.cancelPassword} />}
       <div className={`${styles.rowButtons} ${styles.noteActions}`}>
         {hasAny &&
+          canReveal &&
           (revealer.value ? (
             <button className={styles.linkButton} type="button" onClick={revealer.hide}>
               Hide

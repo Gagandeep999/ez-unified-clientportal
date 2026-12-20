@@ -1,5 +1,5 @@
 import { recordAuditEvent } from "@dataconnect/admin-generated";
-import { requireRecentPlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireSecretViewer } from "@/server/auth";
 import { loadPersonPii } from "@/server/credentials";
 import { jsonError } from "@/server/http";
 import { decryptValue, encryptionContext } from "@/server/kms";
@@ -10,9 +10,10 @@ export async function POST(
   { params }: { params: Promise<{ personId: string }> },
 ) {
   try {
-    const admin = await requireRecentPlatformAdmin(request);
+    const admin = await requireSecretViewer(request);
     const { personId } = await params;
     const { dataConnect, person } = await loadPersonPii(personId);
+    assertWorkspace(admin, person.workspace.id);
     if (!person.piiKeyVersion) {
       return Response.json({ sin: null, dateOfBirth: null }, { headers: { "Cache-Control": "no-store" } });
     }

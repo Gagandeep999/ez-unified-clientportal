@@ -498,12 +498,15 @@ export function AdminMembersPanel({
   contactEmail,
   members,
   entities,
+  readOnly = false,
   onChanged,
 }: {
   workspaceId: string;
   contactEmail: string | null;
   members: MemberRow[];
   entities: Entity[];
+  /** Managers see who has access but can't change it. */
+  readOnly?: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
   const idPrefix = useId();
@@ -568,6 +571,7 @@ export function AdminMembersPanel({
                   <StatusBadge member={member} />
                 </td>
                 <td className={styles.rowActions}>
+                  {!readOnly && (
                   <div className={styles.rowButtons}>
                     {member.isActive && (
                       <button className={styles.linkButton} type="button" onClick={() => startEdit(member)}>
@@ -594,6 +598,7 @@ export function AdminMembersPanel({
                       </button>
                     )}
                   </div>
+                  )}
                   {editingId === member.userId && (
                     <div className={styles.card}>
                       <div className={styles.formGrid}>

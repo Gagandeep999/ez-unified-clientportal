@@ -106,6 +106,17 @@ export interface AcceptWorkspaceInvitationVariables {
   userId: string;
 }
 
+export interface AddStaffAssignmentData {
+  staffAssignment_upsert: StaffAssignment_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface AddStaffAssignmentVariables {
+  workspaceId: UUIDString;
+  userId: string;
+  adminId: string;
+}
+
 export interface AdminGetWorkspaceDetailData {
   workspace?: {
     id: UUIDString;
@@ -247,6 +258,14 @@ export interface AdminGetWorkspaceDetailData {
       acceptedAt?: TimestampString | null;
       access: MemberAccess;
       scope?: string[] | null;
+      user: {
+        id: string;
+        email: string;
+        displayName: string;
+        isActive: boolean;
+      } & UserProfile_Key;
+    })[];
+    staffAssignments_on_workspace: ({
       user: {
         id: string;
         email: string;
@@ -956,6 +975,19 @@ export interface CreateRegistrationVariables {
   adminId: string;
 }
 
+export interface CreateStaffUserProfileData {
+  userProfile_insert: UserProfile_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateStaffUserProfileVariables {
+  id: string;
+  email: string;
+  displayName: string;
+  canRevealSecrets: boolean;
+  adminId: string;
+}
+
 export interface Credential_Key {
   id: UUIDString;
   __typename?: 'Credential_Key';
@@ -1073,8 +1105,10 @@ export interface DeleteRegistrationVariables {
 
 export interface DeleteUnactivatedWorkspaceData {
   auditEvent_updateMany: number;
+  workspaceAccessRequest_deleteMany: number;
   workspaceInvitation_deleteMany: number;
   workspaceMembership_deleteMany: number;
+  staffAssignment_deleteMany: number;
   workspace_delete?: Workspace_Key | null;
   auditEvent_insert: AuditEvent_Key;
 }
@@ -1381,6 +1415,17 @@ export interface GetRegistrationForServerVariables {
   id: UUIDString;
 }
 
+export interface GetStaffAssignmentData {
+  staffAssignment?: {
+    createdAt: TimestampString;
+  };
+}
+
+export interface GetStaffAssignmentVariables {
+  workspaceId: UUIDString;
+  userId: string;
+}
+
 export interface GetUserProfileByEmailForServerData {
   userProfiles: ({
     id: string;
@@ -1402,6 +1447,8 @@ export interface GetUserProfileForServerData {
     displayName: string;
     platformRole: PlatformRole;
     isActive: boolean;
+    canRevealSecrets: boolean;
+    staffJoinedAt?: TimestampString | null;
   } & UserProfile_Key;
 }
 
@@ -1550,6 +1597,38 @@ export interface ListPlatformAdminsData {
   } & UserProfile_Key)[];
 }
 
+export interface ListStaffAssignmentsForUserData {
+  staffAssignments: ({
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  })[];
+}
+
+export interface ListStaffAssignmentsForUserVariables {
+  userId: string;
+}
+
+export interface ListStaffData {
+  userProfiles: ({
+    id: string;
+    email: string;
+    displayName: string;
+    platformRole: PlatformRole;
+    isActive: boolean;
+    canRevealSecrets: boolean;
+    staffJoinedAt?: TimestampString | null;
+    createdAt: TimestampString;
+    staffAssignments_on_user: ({
+      workspace: {
+        id: UUIDString;
+        name: string;
+        workspaceCode: string;
+      } & Workspace_Key;
+    })[];
+  } & UserProfile_Key)[];
+}
+
 export interface ListUserMembershipsForServerData {
   workspaceMemberships: ({
     workspace: {
@@ -1595,6 +1674,15 @@ export interface ListWorkspaceMembersForClientData {
 
 export interface ListWorkspaceMembersForClientVariables {
   workspaceId: UUIDString;
+}
+
+export interface MarkStaffJoinedData {
+  userProfile_update?: UserProfile_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface MarkStaffJoinedVariables {
+  id: string;
 }
 
 export interface ParserProfile_Key {
@@ -1670,6 +1758,17 @@ export interface ReissueWorkspaceInvitationVariables {
   invitationId: UUIDString;
   invitationEntityId: string;
   expiresAt: TimestampString;
+}
+
+export interface RemoveStaffAssignmentData {
+  staffAssignment_delete?: StaffAssignment_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface RemoveStaffAssignmentVariables {
+  workspaceId: UUIDString;
+  userId: string;
+  adminId: string;
 }
 
 export interface ReplaceWorkspaceContactData {
@@ -1781,6 +1880,12 @@ export interface SetPersonPiiVariables {
   hasDateOfBirth: boolean;
   piiKeyVersion?: string | null;
   adminId: string;
+}
+
+export interface StaffAssignment_Key {
+  workspaceId: UUIDString;
+  userId: string;
+  __typename?: 'StaffAssignment_Key';
 }
 
 export interface TransactionNote_Key {
@@ -1959,6 +2064,18 @@ export interface UpdateRegistrationVariables {
   registeredAt?: DateString | null;
   expiresAt?: DateString | null;
   notes?: string | null;
+  adminId: string;
+}
+
+export interface UpdateStaffProfileData {
+  userProfile_update?: UserProfile_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateStaffProfileVariables {
+  id: string;
+  displayName: string;
+  canRevealSecrets: boolean;
   adminId: string;
 }
 
@@ -2462,4 +2579,44 @@ export function adminListWorkspaceAuditEvents(vars: AdminListWorkspaceAuditEvent
 export function adminListAuditEvents(dc: DataConnect, vars?: AdminListAuditEventsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListAuditEventsData>>;
 /** Generated Node Admin SDK operation action function for the 'AdminListAuditEvents' Query. Allow users to pass in custom DataConnect instances. */
 export function adminListAuditEvents(vars?: AdminListAuditEventsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListAuditEventsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListStaff' Query. Allow users to execute without passing in DataConnect. */
+export function listStaff(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<ListStaffData>>;
+/** Generated Node Admin SDK operation action function for the 'ListStaff' Query. Allow users to pass in custom DataConnect instances. */
+export function listStaff(options?: OperationOptions): Promise<ExecuteOperationResponse<ListStaffData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListStaffAssignmentsForUser' Query. Allow users to execute without passing in DataConnect. */
+export function listStaffAssignmentsForUser(dc: DataConnect, vars: ListStaffAssignmentsForUserVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListStaffAssignmentsForUserData>>;
+/** Generated Node Admin SDK operation action function for the 'ListStaffAssignmentsForUser' Query. Allow users to pass in custom DataConnect instances. */
+export function listStaffAssignmentsForUser(vars: ListStaffAssignmentsForUserVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListStaffAssignmentsForUserData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetStaffAssignment' Query. Allow users to execute without passing in DataConnect. */
+export function getStaffAssignment(dc: DataConnect, vars: GetStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetStaffAssignmentData>>;
+/** Generated Node Admin SDK operation action function for the 'GetStaffAssignment' Query. Allow users to pass in custom DataConnect instances. */
+export function getStaffAssignment(vars: GetStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetStaffAssignmentData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateStaffUserProfile' Mutation. Allow users to execute without passing in DataConnect. */
+export function createStaffUserProfile(dc: DataConnect, vars: CreateStaffUserProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateStaffUserProfileData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateStaffUserProfile' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createStaffUserProfile(vars: CreateStaffUserProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateStaffUserProfileData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateStaffProfile' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateStaffProfile(dc: DataConnect, vars: UpdateStaffProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateStaffProfileData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateStaffProfile' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateStaffProfile(vars: UpdateStaffProfileVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateStaffProfileData>>;
+
+/** Generated Node Admin SDK operation action function for the 'MarkStaffJoined' Mutation. Allow users to execute without passing in DataConnect. */
+export function markStaffJoined(dc: DataConnect, vars: MarkStaffJoinedVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkStaffJoinedData>>;
+/** Generated Node Admin SDK operation action function for the 'MarkStaffJoined' Mutation. Allow users to pass in custom DataConnect instances. */
+export function markStaffJoined(vars: MarkStaffJoinedVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkStaffJoinedData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AddStaffAssignment' Mutation. Allow users to execute without passing in DataConnect. */
+export function addStaffAssignment(dc: DataConnect, vars: AddStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AddStaffAssignmentData>>;
+/** Generated Node Admin SDK operation action function for the 'AddStaffAssignment' Mutation. Allow users to pass in custom DataConnect instances. */
+export function addStaffAssignment(vars: AddStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AddStaffAssignmentData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RemoveStaffAssignment' Mutation. Allow users to execute without passing in DataConnect. */
+export function removeStaffAssignment(dc: DataConnect, vars: RemoveStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RemoveStaffAssignmentData>>;
+/** Generated Node Admin SDK operation action function for the 'RemoveStaffAssignment' Mutation. Allow users to pass in custom DataConnect instances. */
+export function removeStaffAssignment(vars: RemoveStaffAssignmentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RemoveStaffAssignmentData>>;
 

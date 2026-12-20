@@ -1,5 +1,5 @@
 import { deleteCredential, updateCredential } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { loadCredential, parseCredentialFields, secretInput } from "@/server/credentials";
 import { jsonError, readJson } from "@/server/http";
 import { decryptValue, encryptionContext, encryptValue, kmsKeyName } from "@/server/kms";
@@ -13,9 +13,10 @@ type RouteContext = { params: Promise<{ credentialId: string }> };
  */
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { credentialId } = await params;
     const { dataConnect, credential } = await loadCredential(credentialId);
+    assertWorkspace(admin, credential.workspace.id);
     const workspaceId = credential.workspace.id;
     const body = await readJson(request);
     const fields = parseCredentialFields(body);
@@ -63,9 +64,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { credentialId } = await params;
     const { dataConnect, credential } = await loadCredential(credentialId);
+    assertWorkspace(admin, credential.workspace.id);
     await deleteCredential(dataConnect, {
       id: credentialId,
       entityId: credentialId,

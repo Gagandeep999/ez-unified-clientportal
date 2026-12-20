@@ -1,5 +1,5 @@
 import { listDocumentsForExport, recordAuditEvent } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { adminBucket, adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError } from "@/server/http";
 import { contentDisposition } from "@/server/documents";
@@ -18,9 +18,10 @@ export async function GET(
   { params }: { params: Promise<{ workspaceId: string }> },
 ) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { workspaceId } = await params;
     if (!isUuid(workspaceId)) throw new ApiError(404, "not_found", "Client not found.");
+    assertWorkspace(admin, workspaceId);
     const searchParams = new URL(request.url).searchParams;
     const folderPath = (searchParams.get("path") ?? "")
       .split("/")

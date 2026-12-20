@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { type FormEvent, useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { portalApi, sendInvitationEmail } from "@/lib/api";
+import { portalApi, sendInvitationEmail, sendStaffInvitationEmail } from "@/lib/api";
 import { getFirebaseAuth } from "@/lib/firebase";
 import styles from "../page.module.css";
 
@@ -21,8 +21,12 @@ type Stage =
 
 const MIN_PASSWORD_LENGTH = 10;
 
+const STAFF_INVITATION = "staff";
+
 function readInvitationId() {
-  return new URLSearchParams(window.location.search).get("invitation");
+  const params = new URLSearchParams(window.location.search);
+  // Staff invitations aren't tied to a client: "?staff=1".
+  return params.get("staff") === "1" ? STAFF_INVITATION : params.get("invitation");
 }
 
 function linkErrorStage(error: unknown): Stage | null {
@@ -61,10 +65,14 @@ export default function AcceptInvitePage() {
 
   async function acceptInvitation(id: string) {
     try {
-      await portalApi("/api/invitations/accept", {
-        method: "POST",
-        body: { invitationId: id },
-      });
+      if (id === STAFF_INVITATION) {
+        await portalApi("/api/staff/accept", { method: "POST" });
+      } else {
+        await portalApi("/api/invitations/accept", {
+          method: "POST",
+          body: { invitationId: id },
+        });
+      }
       setStage("set-password");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "We couldn’t accept the invitation.");
@@ -80,7 +88,13 @@ export default function AcceptInvitePage() {
     try {
       await signInWithEmailLink(getFirebaseAuth(), email.trim(), window.location.href);
       // Remove the one-time code from the address bar and browser history.
-      window.history.replaceState(null, "", `/accept-invite?invitation=${encodeURIComponent(invitationId)}`);
+      window.history.replaceState(
+        null,
+        "",
+        invitationId === STAFF_INVITATION
+          ? "/accept-invite?staff=1"
+          : `/accept-invite?invitation=${encodeURIComponent(invitationId)}`,
+      );
       await acceptInvitation(invitationId);
     } catch (error) {
       const expiredStage = linkErrorStage(error);
@@ -103,7 +117,11 @@ export default function AcceptInvitePage() {
     setMessage("");
     setBusy(true);
     try {
-      await sendInvitationEmail(email.trim(), invitationId);
+      if (invitationId === STAFF_INVITATION) {
+        await sendStaffInvitationEmail(email.trim());
+      } else {
+        await sendInvitationEmail(email.trim(), invitationId);
+      }
       setMessage(`If ${email.trim()} was invited, a new link is on its way. Check your inbox.`);
     } catch {
       setErrorMessage("We couldn’t send a new link. Please try again in a few minutes.");

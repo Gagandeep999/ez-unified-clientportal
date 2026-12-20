@@ -1,6 +1,10 @@
 import "server-only";
 
-import { getMembershipForServer, getUserProfileForServer } from "@dataconnect/admin-generated";
+import {
+  getMembershipForServer,
+  getStaffAssignment,
+  getUserProfileForServer,
+} from "@dataconnect/admin-generated";
 import { requireVerifiedUser } from "./auth";
 import { adminDataConnect } from "./firebaseAdmin";
 import { ApiError, isUuid } from "./http";
@@ -48,7 +52,16 @@ export async function requireWorkspaceAccess(request: Request, workspaceId: stri
   if (!profile || !profile.isActive) {
     throw new ApiError(403, "forbidden", "Your portal access isn’t active.");
   }
-  const isAdmin = profile.platformRole === "PLATFORM_ADMIN";
+  // "isAdmin" here means EzPath staff with access to this client: platform
+  // admins, and managers assigned to it.
+  let isAdmin = profile.platformRole === "PLATFORM_ADMIN";
+  if (profile.platformRole === "MANAGER") {
+    const { data } = await getStaffAssignment(dataConnect, { workspaceId, userId: caller.uid });
+    if (!profile.staffJoinedAt || !data.staffAssignment) {
+      throw new ApiError(404, "not_found", "Workspace not found.");
+    }
+    isAdmin = true;
+  }
   let policy: MemberPolicy | null = null;
   if (!isAdmin) {
     const { data } = await getMembershipForServer(dataConnect, {

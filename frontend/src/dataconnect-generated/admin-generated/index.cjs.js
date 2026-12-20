@@ -727,3 +727,59 @@ function adminListAuditEvents(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.adminListAuditEvents = adminListAuditEvents;
 
+function listStaff(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListStaff', undefined, inputOpts);
+}
+exports.listStaff = listStaff;
+
+function listStaffAssignmentsForUser(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListStaffAssignmentsForUser', inputVars, inputOpts);
+}
+exports.listStaffAssignmentsForUser = listStaffAssignmentsForUser;
+
+function getStaffAssignment(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetStaffAssignment', inputVars, inputOpts);
+}
+exports.getStaffAssignment = getStaffAssignment;
+
+function createStaffUserProfile(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateStaffUserProfile', inputVars, inputOpts);
+}
+exports.createStaffUserProfile = createStaffUserProfile;
+
+function updateStaffProfile(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateStaffProfile', inputVars, inputOpts);
+}
+exports.updateStaffProfile = updateStaffProfile;
+
+function markStaffJoined(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('MarkStaffJoined', inputVars, inputOpts);
+}
+exports.markStaffJoined = markStaffJoined;
+
+function addStaffAssignment(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('AddStaffAssignment', inputVars, inputOpts);
+}
+exports.addStaffAssignment = addStaffAssignment;
+
+function removeStaffAssignment(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('RemoveStaffAssignment', inputVars, inputOpts);
+}
+exports.removeStaffAssignment = removeStaffAssignment;
+

@@ -3,7 +3,7 @@ import {
   getRegistrationForServer,
   updateRegistration,
 } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { parseRegistration } from "@/server/records";
@@ -20,10 +20,11 @@ async function loadRegistration(id: string) {
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { registrationId } = await params;
     const registration = parseRegistration(await readJson(request));
     const { dataConnect, workspaceId } = await loadRegistration(registrationId);
+    assertWorkspace(admin, workspaceId);
     await updateRegistration(dataConnect, {
       id: registrationId,
       entityId: registrationId,
@@ -39,9 +40,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { registrationId } = await params;
     const { dataConnect, workspaceId } = await loadRegistration(registrationId);
+    assertWorkspace(admin, workspaceId);
     await deleteRegistration(dataConnect, {
       id: registrationId,
       entityId: registrationId,

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createPerson, getWorkspaceForServer } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { parsePerson } from "@/server/records";
@@ -11,9 +11,10 @@ export async function POST(
   { params }: { params: Promise<{ workspaceId: string }> },
 ) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { workspaceId } = await params;
     if (!isUuid(workspaceId)) throw new ApiError(404, "not_found", "Client not found.");
+    assertWorkspace(admin, workspaceId);
     const person = parsePerson(await readJson(request));
     const dataConnect = adminDataConnect();
     const { data } = await getWorkspaceForServer(dataConnect, { id: workspaceId });

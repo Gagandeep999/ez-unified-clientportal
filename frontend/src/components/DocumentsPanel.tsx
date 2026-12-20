@@ -84,7 +84,7 @@ function sortedChildren(node: FolderNode) {
 const CATEGORY_ORDER = FOLDERS.map((folder) => folder.category);
 
 function uploadedByEzPath(document: DocumentRow) {
-  return document.uploadedBy.platformRole === "PLATFORM_ADMIN";
+  return document.uploadedBy.platformRole === "PLATFORM_ADMIN" || document.uploadedBy.platformRole === "MANAGER";
 }
 
 /** Status from the viewer's point of view. */

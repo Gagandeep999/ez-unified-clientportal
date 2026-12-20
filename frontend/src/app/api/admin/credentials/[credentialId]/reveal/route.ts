@@ -1,5 +1,5 @@
 import { recordCredentialReveal } from "@dataconnect/admin-generated";
-import { requireRecentPlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireSecretViewer } from "@/server/auth";
 import { loadCredential } from "@/server/credentials";
 import { jsonError } from "@/server/http";
 import { decryptValue, encryptionContext } from "@/server/kms";
@@ -13,9 +13,10 @@ export async function POST(
   { params }: { params: Promise<{ credentialId: string }> },
 ) {
   try {
-    const admin = await requireRecentPlatformAdmin(request);
+    const admin = await requireSecretViewer(request);
     const { credentialId } = await params;
     const { dataConnect, credential } = await loadCredential(credentialId);
+    assertWorkspace(admin, credential.workspace.id);
     await recordCredentialReveal(dataConnect, {
       id: credentialId,
       entityId: credentialId,

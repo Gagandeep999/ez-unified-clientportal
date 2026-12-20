@@ -315,8 +315,8 @@ export default function Home() {
                 EzPath administrator to request access.
               </p>
             </>
-          ) : lookup.profile.platformRole === "PLATFORM_ADMIN" ? (
-            <AdminDashboard email={user.email ?? ""} />
+          ) : lookup.profile.platformRole === "PLATFORM_ADMIN" || lookup.profile.platformRole === "MANAGER" ? (
+            <AdminDashboard email={user.email ?? ""} role={lookup.profile.platformRole} />
           ) : lookup.profile.platformRole === "CLIENT" ? (
             <ClientHome email={user.email ?? ""} uid={user.uid} />
           ) : (
@@ -327,8 +327,8 @@ export default function Home() {
                 Signed in as <strong>{user.email}</strong>
               </p>
               <div className={styles.notice} role="status">
-                <h2>Manager tools are coming soon</h2>
-                <p>Client assignments for managers will appear here.</p>
+                <h2>Your account isn’t set up for the portal</h2>
+                <p>Contact your EzPath administrator.</p>
               </div>
             </>
           )}

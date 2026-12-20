@@ -165,7 +165,7 @@ export function ReviewInbox() {
                         )}
                       </td>
                       <td className={styles.subtle}>
-                        {document.uploadedBy.platformRole === "PLATFORM_ADMIN" ? "EzPath" : document.uploadedBy.email}
+                        {document.uploadedBy.platformRole !== "CLIENT" ? "EzPath" : document.uploadedBy.email}
                       </td>
                       <td className={styles.rowActions}>
                         <div className={styles.rowButtons}>

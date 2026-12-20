@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type FilingFrequency, recordFilingPeriod } from "@dataconnect/admin-generated";
 import { nextPeriod } from "@/lib/filingCatalog";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { loadObligation, parseFilingRecord } from "@/server/filings";
 import { ApiError, isUniqueViolation, jsonError, readJson } from "@/server/http";
 
@@ -14,10 +14,11 @@ export async function POST(
   { params }: { params: Promise<{ filingId: string }> },
 ) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { filingId } = await params;
     const record = parseFilingRecord(await readJson(request));
     const { dataConnect, obligation } = await loadObligation(filingId);
+    assertWorkspace(admin, obligation.workspace.id);
     if (!obligation.isActive) {
       throw new ApiError(409, "filing_inactive", "This filing is inactive. Reactivate it first.");
     }

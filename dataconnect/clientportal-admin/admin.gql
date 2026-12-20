@@ -34,6 +34,8 @@ query GetUserProfileForServer($id: String!) @auth(level: NO_ACCESS) {
     displayName
     platformRole
     isActive
+    canRevealSecrets
+    staffJoinedAt
   }
 }
 
@@ -381,8 +383,10 @@ mutation DeleteUnactivatedWorkspace(
     where: { workspaceId: { eq: $workspaceId } }
     data: { workspaceId: null }
   )
+  workspaceAccessRequest_deleteMany(where: { workspaceId: { eq: $workspaceId } })
   workspaceInvitation_deleteMany(where: { workspaceId: { eq: $workspaceId } })
   workspaceMembership_deleteMany(where: { workspaceId: { eq: $workspaceId } })
+  staffAssignment_deleteMany(where: { workspaceId: { eq: $workspaceId } })
   workspace_delete(id: $workspaceId)
   auditEvent_insert(
     data: {
@@ -569,6 +573,14 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       acceptedAt
       access
       scope
+      user {
+        id
+        email
+        displayName
+        isActive
+      }
+    }
+    staffAssignments_on_workspace {
       user {
         id
         email
@@ -2545,4 +2557,131 @@ query AdminListAuditEvents($limit: Int = 300) @auth(level: NO_ACCESS) {
       workspaceCode
     }
   }
+}
+
+# ---------------------------------------------------------------------------
+# Staff (managers) and their client assignments
+# ---------------------------------------------------------------------------
+
+query ListStaff @auth(level: NO_ACCESS) {
+  userProfiles(
+    where: { platformRole: { in: [PLATFORM_ADMIN, MANAGER] } }
+    orderBy: { email: ASC }
+    limit: 500
+  ) {
+    id
+    email
+    displayName
+    platformRole
+    isActive
+    canRevealSecrets
+    staffJoinedAt
+    createdAt
+    staffAssignments_on_user {
+      workspace {
+        id
+        name
+        workspaceCode
+      }
+    }
+  }
+}
+
+query ListStaffAssignmentsForUser($userId: String!) @auth(level: NO_ACCESS) {
+  staffAssignments(where: { userId: { eq: $userId } }) {
+    workspace {
+      id
+    }
+  }
+}
+
+query GetStaffAssignment($workspaceId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  staffAssignment(key: { workspaceId: $workspaceId, userId: $userId }) {
+    createdAt
+  }
+}
+
+mutation CreateStaffUserProfile(
+  $id: String!
+  $email: String!
+  $displayName: String!
+  $canRevealSecrets: Boolean!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  userProfile_insert(
+    data: {
+      id: $id
+      email: $email
+      displayName: $displayName
+      platformRole: MANAGER
+      canRevealSecrets: $canRevealSecrets
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: "staff.create"
+      entityType: "UserProfile"
+      entityId: $id
+    }
+  )
+}
+
+mutation UpdateStaffProfile(
+  $id: String!
+  $displayName: String!
+  $canRevealSecrets: Boolean!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  userProfile_update(
+    id: $id
+    data: {
+      displayName: $displayName
+      canRevealSecrets: $canRevealSecrets
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      action: "staff.update"
+      entityType: "UserProfile"
+      entityId: $id
+    }
+  )
+}
+
+mutation MarkStaffJoined($id: String!) @auth(level: NO_ACCESS) @transaction {
+  userProfile_update(id: $id, data: { staffJoinedAt_expr: "request.time" })
+  auditEvent_insert(
+    data: { actorId: $id, action: "staff.join", entityType: "UserProfile", entityId: $id }
+  )
+}
+
+mutation AddStaffAssignment($workspaceId: UUID!, $userId: String!, $adminId: String!)
+@auth(level: NO_ACCESS) @transaction {
+  staffAssignment_upsert(data: { workspaceId: $workspaceId, userId: $userId, assignedById: $adminId })
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "staff.assign"
+      entityType: "UserProfile"
+      entityId: $userId
+    }
+  )
+}
+
+mutation RemoveStaffAssignment($workspaceId: UUID!, $userId: String!, $adminId: String!)
+@auth(level: NO_ACCESS) @transaction {
+  staffAssignment_delete(key: { workspaceId: $workspaceId, userId: $userId })
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "staff.unassign"
+      entityType: "UserProfile"
+      entityId: $userId
+    }
+  )
 }

@@ -109,7 +109,10 @@ const emptyForm = {
   personalTaxes: true,
 };
 
-export function AdminDashboard({ email }: { email: string }) {
+export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: string; role?: string }) {
+  // Managers work on their assigned clients; client logins, new clients and
+  // staff are admin-only.
+  const isAdmin = role === "PLATFORM_ADMIN";
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [toReviewCount, setToReviewCount] = useState<number | null>(null);
@@ -171,8 +174,8 @@ export function AdminDashboard({ email }: { email: string }) {
         setOverdueCount(result.filings.filter((filing) => filing.nextDueDate < today).length);
       })
       .catch(() => setOverdueCount(null));
-    void Promise.resolve().then(loadAccessRequests);
-  }, [load, loadAccessRequests]);
+    if (isAdmin) void Promise.resolve().then(loadAccessRequests);
+  }, [load, loadAccessRequests, isAdmin]);
 
   const takenCodes = useMemo(
     () => new Set((workspaces ?? []).map((w) => w.workspaceCode.toUpperCase())),
@@ -394,8 +397,8 @@ export function AdminDashboard({ email }: { email: string }) {
     <>
       <div className={styles.pageHeader}>
         <div>
-          <p className={styles.eyebrow}>PLATFORM ADMIN</p>
-          <h1 id="welcome-heading" className={styles.title}>Clients</h1>
+          <p className={styles.eyebrow}>{isAdmin ? "PLATFORM ADMIN" : "EZPATH STAFF"}</p>
+          <h1 id="welcome-heading" className={styles.title}>{isAdmin ? "Clients" : "Your clients"}</h1>
           <p className={styles.muted}>
             Signed in as <strong>{email}</strong>
           </p>
@@ -419,7 +422,12 @@ export function AdminDashboard({ email }: { email: string }) {
           <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/audit">
             Activity log
           </Link>
-          {!showForm && (
+          {isAdmin && (
+            <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/staff">
+              Staff
+            </Link>
+          )}
+          {isAdmin && !showForm && (
             <button
               className={styles.primaryButton}
               type="button"
@@ -445,7 +453,7 @@ export function AdminDashboard({ email }: { email: string }) {
         </p>
       )}
 
-      {accessRequests.length > 0 && (
+      {isAdmin && accessRequests.length > 0 && (
         <div className={`${styles.card} ${styles.attentionCard}`}>
           <h2>Access requests ({accessRequests.length})</h2>
           <p className={styles.muted}>
@@ -758,7 +766,11 @@ export function AdminDashboard({ email }: { email: string }) {
         {workspaces === null && !loadError ? (
           <p className={styles.muted} role="status">Loading clients…</p>
         ) : workspaces && workspaces.length === 0 ? (
-          <p className={styles.muted}>No clients yet. Use “Add client” to create the first one.</p>
+          <p className={styles.muted}>
+            {isAdmin
+              ? "No clients yet. Use “Add client” to create the first one."
+              : "No clients are assigned to you yet. Ask an EzPath administrator."}
+          </p>
         ) : workspaces ? (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -797,6 +809,8 @@ export function AdminDashboard({ email }: { email: string }) {
                         <AccessBadge state={state} />
                       </td>
                       <td className={styles.rowActions}>
+                        {isAdmin ? (
+                        <>
                         {state.kind === "active" && confirmDeactivateId === workspace.id ? (
                           <div className={styles.confirmBox}>
                             <span>
@@ -963,6 +977,12 @@ export function AdminDashboard({ email }: { email: string }) {
                               Delete client
                             </button>
                           </div>
+                        )}
+                        </>
+                        ) : (
+                          <Link className={styles.linkButton} href={`/clients/${workspace.id}`}>
+                            Open
+                          </Link>
                         )}
                       </td>
                     </tr>

@@ -58,6 +58,14 @@ export async function sendInvitationEmail(email: string, invitationId: string) {
   });
 }
 
+/** Emails a new staff member their one-time sign-in link. */
+export async function sendStaffInvitationEmail(email: string) {
+  await sendSignInLinkToEmail(getFirebaseAuth(), email, {
+    url: `${window.location.origin}/accept-invite?staff=1`,
+    handleCodeInApp: true,
+  });
+}
+
 async function authHeader() {
   const user = getFirebaseAuth().currentUser;
   if (!user) {

@@ -8,7 +8,7 @@ import {
   listUserMembershipsForServer,
   updateWorkspaceProfile,
 } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requirePlatformAdmin, requireStaff } from "@/server/auth";
 import { adminAuth, adminDataConnect } from "@/server/firebaseAdmin";
 import {
   ApiError,
@@ -57,16 +57,21 @@ async function cleanUpInvitedOnlyAccount(userId: string) {
 /** Full client detail for staff: profile, people, companies, access. */
 export async function GET(request: Request, { params }: RouteContext) {
   try {
-    await requirePlatformAdmin(request);
+    const staff = await requireStaff(request);
     const { workspaceId } = await params;
     if (!isUuid(workspaceId)) {
       throw new ApiError(404, "not_found", "Client not found.");
     }
+    assertWorkspace(staff, workspaceId);
     const { data } = await adminGetWorkspaceDetail(adminDataConnect(), { id: workspaceId });
     if (!data.workspace) {
       throw new ApiError(404, "not_found", "Client not found.");
     }
-    return Response.json({ workspace: data.workspace });
+    const viewer = {
+      isAdmin: staff.isAdmin,
+      canRevealSecrets: staff.isAdmin || staff.profile.canRevealSecrets,
+    };
+    return Response.json({ workspace: data.workspace, viewer });
   } catch (error) {
     return jsonError(error);
   }
@@ -75,11 +80,12 @@ export async function GET(request: Request, { params }: RouteContext) {
 /** Updates the client's name, phone and address. The code never changes. */
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { workspaceId } = await params;
     if (!isUuid(workspaceId)) {
       throw new ApiError(404, "not_found", "Client not found.");
     }
+    assertWorkspace(admin, workspaceId);
     const body = await readJson(request);
     const dataConnect = adminDataConnect();
     const { data } = await getWorkspaceForServer(dataConnect, { id: workspaceId });

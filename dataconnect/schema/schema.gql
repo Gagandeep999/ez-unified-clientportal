@@ -126,8 +126,20 @@ type UserProfile @table {
   displayName: String!
   platformRole: PlatformRole! @default(value: CLIENT)
   isActive: Boolean! @default(value: true)
+  # Staff (MANAGER) only: may reveal credentials and SIN/DOB of their clients.
+  canRevealSecrets: Boolean! @default(value: false)
+  # Staff only: when they accepted their staff invitation.
+  staffJoinedAt: Timestamp
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# Which clients a manager (EzPath staff) works on. Platform admins see all.
+type StaffAssignment @table(key: ["workspace", "user"]) {
+  workspace: Workspace!
+  user: UserProfile!
+  assignedBy: UserProfile
+  createdAt: Timestamp! @default(expr: "request.time")
 }
 
 type Workspace @table {

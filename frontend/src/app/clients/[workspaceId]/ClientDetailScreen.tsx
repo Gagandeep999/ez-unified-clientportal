@@ -17,7 +17,7 @@ export function ClientDetailScreen() {
   let body;
   if (session.status === "loading") {
     body = <p className={styles.accessLoading} role="status">Checking your session…</p>;
-  } else if (session.status === "ready" && session.profile.platformRole === "PLATFORM_ADMIN") {
+  } else if (session.status === "ready" && (session.profile.platformRole === "PLATFORM_ADMIN" || session.profile.platformRole === "MANAGER")) {
     body = <ClientDetail workspaceId={workspaceId} />;
   } else {
     body = (

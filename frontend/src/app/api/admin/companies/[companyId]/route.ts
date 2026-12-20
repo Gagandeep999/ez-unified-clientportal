@@ -1,5 +1,5 @@
 import { deleteCompany, getCompanyForServer, updateCompany } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { assertOwnerInWorkspace, isForeignKeyViolation, parseCompany } from "@/server/records";
@@ -16,10 +16,11 @@ async function loadCompany(companyId: string) {
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { companyId } = await params;
     const company = parseCompany(await readJson(request));
     const { dataConnect, workspaceId } = await loadCompany(companyId);
+    assertWorkspace(admin, workspaceId);
     await assertOwnerInWorkspace(company.ownerId, workspaceId);
     await updateCompany(dataConnect, {
       id: companyId,
@@ -36,9 +37,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { companyId } = await params;
     const { dataConnect, workspaceId } = await loadCompany(companyId);
+    assertWorkspace(admin, workspaceId);
     try {
       await deleteCompany(dataConnect, {
         id: companyId,

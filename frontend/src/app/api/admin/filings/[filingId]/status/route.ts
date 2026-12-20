@@ -1,5 +1,5 @@
 import { setFilingWorkStatus } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { loadObligation, parseWorkStatus } from "@/server/filings";
 import { jsonError, readJson } from "@/server/http";
 
@@ -9,10 +9,11 @@ export async function PUT(
   { params }: { params: Promise<{ filingId: string }> },
 ) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { filingId } = await params;
     const status = parseWorkStatus((await readJson(request)).status);
     const { dataConnect, obligation } = await loadObligation(filingId);
+    assertWorkspace(admin, obligation.workspace.id);
     await setFilingWorkStatus(dataConnect, {
       id: filingId,
       entityId: filingId,

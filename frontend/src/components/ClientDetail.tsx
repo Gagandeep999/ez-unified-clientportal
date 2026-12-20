@@ -100,6 +100,7 @@ type WorkspaceDetail = {
     user: { id: string; email: string; displayName: string; isActive: boolean };
   }[];
   workspaceAccessRequests_on_workspace: AccessRequestRow[];
+  staffAssignments_on_workspace: { user: { id: string; email: string; displayName: string; isActive: boolean } }[];
 };
 
 const personFields: FieldDef[] = [
@@ -308,6 +309,8 @@ function Tabs({
 
 export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const [workspace, setWorkspace] = useState<WorkspaceDetail | null>(null);
+  // Managers can't reveal secrets (unless allowed) or manage client logins.
+  const [viewer, setViewer] = useState({ isAdmin: false, canRevealSecrets: false });
   const [loadError, setLoadError] = useState("");
   const [view, setView] = useState<View>({ kind: "overview" });
   const [tab, setTab] = useState("summary");
@@ -319,10 +322,12 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const result = await portalApi<{ workspace: WorkspaceDetail }>(
-        `/api/admin/workspaces/${workspaceId}`,
-      );
+      const result = await portalApi<{
+        workspace: WorkspaceDetail;
+        viewer: { isAdmin: boolean; canRevealSecrets: boolean };
+      }>(`/api/admin/workspaces/${workspaceId}`);
       setWorkspace(result.workspace);
+      setViewer(result.viewer);
       setLoadError("");
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Couldn’t load this client.");
@@ -636,6 +641,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             credentials={credentials}
             scope={null}
             about={noteAbout}
+            canReveal={viewer.canRevealSecrets}
             onChanged={recordChanged}
           />
         )}
@@ -717,6 +723,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                     personId={person.id}
                     sinLast3={person.sinLast3}
                     hasDateOfBirth={person.hasDateOfBirth}
+                    canReveal={viewer.canRevealSecrets}
                     onChanged={recordChanged}
                   />
                 </dd>
@@ -760,6 +767,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             credentials={credentials}
             scope={{ personId: person.id }}
             about={noteAbout}
+            canReveal={viewer.canRevealSecrets}
             onChanged={recordChanged}
           />
         )}
@@ -1014,6 +1022,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             credentials={credentials}
             scope={{ companyId: company.id }}
             about={noteAbout}
+            canReveal={viewer.canRevealSecrets}
             onChanged={recordChanged}
           />
         )}
@@ -1157,7 +1166,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             </p>
           </div>
         </div>
-        {pendingRequests.length > 0 && (
+        {viewer.isAdmin && pendingRequests.length > 0 && (
           <>
             <h3 className={styles.panelHeading}>Waiting for your approval</h3>
             <AccessRequestsList
@@ -1174,8 +1183,19 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           contactEmail={workspace!.contactEmail}
           members={members}
           entities={entities}
+          readOnly={!viewer.isAdmin}
           onChanged={recordChanged}
         />
+        <h3 className={styles.panelHeading}>EzPath staff on this client</h3>
+        <p className={styles.subtle}>
+          Administrators see every client.
+          {workspace!.staffAssignments_on_workspace.length > 0
+            ? ` Managers: ${workspace!.staffAssignments_on_workspace
+                .map((row) => `${row.user.displayName}${row.user.isActive ? "" : " (deactivated)"}`)
+                .join(", ")}.`
+            : " No managers assigned."}
+          {viewer.isAdmin && " Change assignments on the Staff page."}
+        </p>
       </>
     );
   }

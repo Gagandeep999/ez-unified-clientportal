@@ -1,5 +1,5 @@
 import { setPersonPii } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { loadPersonPii, parseDateOfBirth, secretInput } from "@/server/credentials";
 import { jsonError, readJson } from "@/server/http";
 import { decryptValue, encryptionContext, encryptValue, kmsKeyName, normalizeSin } from "@/server/kms";
@@ -13,9 +13,10 @@ export async function PUT(
   { params }: { params: Promise<{ personId: string }> },
 ) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { personId } = await params;
     const { dataConnect, person } = await loadPersonPii(personId);
+    assertWorkspace(admin, person.workspace.id);
     const body = await readJson(request);
     const sinInput = secretInput(body.sin, "SIN", 20);
     const dobInput = body.dateOfBirth === undefined ? undefined : parseDateOfBirth(body.dateOfBirth);

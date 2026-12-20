@@ -1,5 +1,5 @@
 import { deletePerson, getPersonForServer, updatePerson } from "@dataconnect/admin-generated";
-import { requirePlatformAdmin } from "@/server/auth";
+import { assertWorkspace, requireStaff } from "@/server/auth";
 import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { isForeignKeyViolation, parsePerson } from "@/server/records";
@@ -16,10 +16,11 @@ async function loadPerson(personId: string) {
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { personId } = await params;
     const person = parsePerson(await readJson(request));
     const { dataConnect, workspaceId } = await loadPerson(personId);
+    assertWorkspace(admin, workspaceId);
     await updatePerson(dataConnect, {
       id: personId,
       entityId: personId,
@@ -35,9 +36,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requireStaff(request);
     const { personId } = await params;
     const { dataConnect, workspaceId } = await loadPerson(personId);
+    assertWorkspace(admin, workspaceId);
     try {
       await deletePerson(dataConnect, {
         id: personId,

@@ -70,6 +70,13 @@ const ACTION_LABELS: Record<string, string> = {
   "learning.create": "Added learning note",
   "learning.update": "Edited learning note",
   "learning.delete": "Deleted learning note",
+  "staff.create": "Added manager",
+  "staff.update": "Edited manager",
+  "staff.join": "Manager accepted invitation",
+  "staff.assign": "Assigned manager to client",
+  "staff.unassign": "Removed manager from client",
+  "staff.deactivate": "Deactivated manager",
+  "staff.reactivate": "Reactivated manager",
 };
 
 /** Sensitive actions get highlighted. */
@@ -80,6 +87,9 @@ const SENSITIVE = new Set([
   "member.remove",
   "user.deactivate",
   "access_request.approve",
+  "staff.create",
+  "staff.assign",
+  "staff.deactivate",
 ]);
 
 const timestamp = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short" });
@@ -169,7 +179,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
                   <td>
                     {event.actor ? event.actor.email : "System"}
                     {event.actor && (
-                      <div className={styles.subtle}>{event.actor.platformRole === "PLATFORM_ADMIN" ? "EzPath" : "Client"}</div>
+                      <div className={styles.subtle}>{event.actor.platformRole === "CLIENT" ? "Client" : "EzPath"}</div>
                     )}
                   </td>
                   <td>
