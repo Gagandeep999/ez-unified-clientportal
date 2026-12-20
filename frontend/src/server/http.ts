@@ -19,14 +19,26 @@ export function jsonError(error: unknown) {
   }
   // Never echo internal errors (they can contain data) to the browser.
   const code = (error as { code?: string } | null)?.code;
-  console.error("Unhandled API error", code ?? "", error instanceof Error ? error.message : "");
+  // Database errors can quote values (e.g. "Key (email)=(…)"): mask them.
+  const message = error instanceof Error ? error.message : "";
+  const redacted = message
+    .replace(/=\([^)]*\)/g, "=(…)")
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
+    .slice(0, 500);
+  console.error("Unhandled API error", code ?? "", redacted);
   return Response.json(
     { error: { code: "internal", message: "Something went wrong. Please try again." } },
     { status: 500 },
   );
 }
 
+/** Largest JSON body accepted (a 3,000-row statement import is ~1 MB). */
+const MAX_JSON_BYTES = 4 * 1024 * 1024;
+
 export async function readJson(request: Request): Promise<Record<string, unknown>> {
+  if (Number(request.headers.get("content-length") ?? "0") > MAX_JSON_BYTES) {
+    throw new ApiError(413, "too_large", "The request is too large.");
+  }
   try {
     const body: unknown = await request.json();
     if (body && typeof body === "object" && !Array.isArray(body)) {

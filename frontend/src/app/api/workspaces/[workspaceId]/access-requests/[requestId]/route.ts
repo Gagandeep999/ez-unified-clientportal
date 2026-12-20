@@ -10,7 +10,9 @@ export async function DELETE(
 ) {
   try {
     const { workspaceId, requestId } = await params;
-    const { caller, isAdmin, policy, dataConnect } = await requireWorkspaceAccess(request, workspaceId);
+    const { caller, profile, policy, dataConnect } = await requireWorkspaceAccess(request, workspaceId);
+    // Platform admins or the client's own administrator; not managers.
+    const isAdmin = profile.platformRole === "PLATFORM_ADMIN";
     if (!isAdmin && !isClientAdministrator(policy)) {
       throw new ApiError(403, "forbidden", "Only your client administrator can manage access.");
     }
