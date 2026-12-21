@@ -645,8 +645,9 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
         <form className={styles.card} onSubmit={handleReview}>
           <h2>Add a client</h2>
           <p className={styles.muted}>
-            Creates the client’s workspace and emails their contact a one-time link to
-            set up their account. The link is valid for 7 days.
+            Creates the client’s workspace without emailing anyone. When their workspace is
+            ready, click Invite on the Clients list to send their one-time sign-in link
+            (valid for 7 days).
           </p>
           <div className={styles.formGrid}>
             <label className={styles.field}>
@@ -691,7 +692,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
               />
             </label>
             <label className={styles.field}>
-              <span>Contact email * (receives the invitation)</span>
+              <span>Contact email * (gets the invitation when you click Invite)</span>
               <input
                 required
                 type="email"
@@ -751,7 +752,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
 
           <div className={styles.actions}>
             <button className={styles.primaryButton} type="submit" disabled={busy}>
-              Review and send
+              Review details
             </button>
             <button
               className={styles.secondaryButton}
