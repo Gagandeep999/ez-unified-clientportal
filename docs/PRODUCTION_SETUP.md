@@ -5,7 +5,7 @@ touch production; `dev` stays your test area.
 
 | | Dev | Production |
 |---|---|---|
-| Firebase project | `ezpath-unified-dev` | `ezpath-unified-prd` |
+| Firebase project | `ezpath-unified-dev` | `ezpathconsultinginc` |
 | Git branch that deploys | `dev` | `main` |
 | Web address | `…hosted.app` | `https://client.ezpathconsulting.com` |
 | App Hosting config | `frontend/apphosting.yaml` | `apphosting.yaml` + `frontend/apphosting.production.yaml` |
@@ -27,7 +27,7 @@ Where the data lives:
 ## Phase 1: Create the project (you)
 
 1. **Create the project.** In the [Firebase console](https://console.firebase.google.com):
-   **Add project** → name `ezpath-unified-prd`. If that ID is taken, pick
+   **Add project** → name `ezpathconsultinginc`. If that ID is taken, pick
    another and tell Claude. Google Analytics: off.
 2. **Turn on billing.** Upgrade to the **Blaze** plan, then set a budget alert
    (e.g. CAD 50/month) when prompted. Production needs billing.
@@ -55,7 +55,7 @@ git checkout dev && git pull
 firebase deploy --only dataconnect,storage --project prd
 
 # Encryption key for credentials and SIN/DOB
-P=ezpath-unified-prd
+P=ezpathconsultinginc
 gcloud services enable cloudkms.googleapis.com --project $P
 gcloud kms keyrings create ezpath-portal --location northamerica-northeast1 --project $P
 gcloud kms keys create client-secrets --keyring ezpath-portal --location northamerica-northeast1 \
@@ -87,8 +87,8 @@ encrypted with it becomes unreadable.
 5. Give the backend permission to use the key (after the backend exists):
    ```bash
    gcloud kms keys add-iam-policy-binding client-secrets --keyring ezpath-portal \
-     --location northamerica-northeast1 --project ezpath-unified-prd \
-     --member "serviceAccount:firebase-app-hosting-compute@ezpath-unified-prd.iam.gserviceaccount.com" \
+     --location northamerica-northeast1 --project ezpathconsultinginc \
+     --member "serviceAccount:firebase-app-hosting-compute@ezpathconsultinginc.iam.gserviceaccount.com" \
      --role roles/cloudkms.cryptoKeyEncrypterDecrypter
    ```
 6. Trigger a rollout (or push again) and open the `…hosted.app` address: the
@@ -155,7 +155,7 @@ From the security review (`docs/SECURITY_REVIEW.md`):
    - Sign in at the new address to create your Firebase user.
    - Then run, from `frontend/`:
      ```bash
-     FIREBASE_PROJECT_ID=ezpath-unified-prd BOOTSTRAP_ADMIN_UID=<uid> \
+     FIREBASE_PROJECT_ID=ezpathconsultinginc BOOTSTRAP_ADMIN_UID=<uid> \
      BOOTSTRAP_ADMIN_EMAIL=<email> npm run bootstrap-admin
      ```
    - The UID is shown in Authentication → Users.

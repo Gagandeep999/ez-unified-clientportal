@@ -1,0 +1,44 @@
+# Production overrides for the App Hosting backend whose environment name is
+# "production" (project ezpathconsultinginc, client.ezpathconsulting.com).
+# Values here replace the same variables in apphosting.yaml. The
+# NEXT_PUBLIC_* values are the public Firebase web config, not secrets.
+
+runConfig:
+  minInstances: 0
+  maxInstances: 4
+
+env:
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: "AIzaSyAPh8IvoT-u22ZY5Zv4fotJA_OBfaVMSuw"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: "ezpathconsultinginc.firebaseapp.com"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: "ezpathconsultinginc"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: "ezpathconsultinginc.firebasestorage.app"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "525566623185"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:525566623185:web:17e6197995d3b7eecb34f0"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: KMS_KEY_NAME
+    value: "projects/ezpathconsultinginc/locations/northamerica-northeast1/keyRings/ezpath-portal/cryptoKeys/client-secrets"
+    availability:
+      - RUNTIME

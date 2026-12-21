@@ -5,7 +5,7 @@
 import { getAuth } from "firebase-admin/auth";
 import { initializeApp } from "firebase-admin/app";
 
-const allowedProjectIds = ["ezpath-unified-dev", "ezpath-unified-prd"];
+const allowedProjectIds = ["ezpath-unified-dev", "ezpathconsultinginc"];
 
 function requiredEnvironmentValue(name) {
   const value = process.env[name]?.trim();

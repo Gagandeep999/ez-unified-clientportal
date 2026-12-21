@@ -7,7 +7,7 @@ import {
   listPlatformAdmins,
 } from "@dataconnect/admin-generated";
 
-const allowedProjectIds = ["ezpath-unified-dev", "ezpath-unified-prd"];
+const allowedProjectIds = ["ezpath-unified-dev", "ezpathconsultinginc"];
 
 function requiredEnvironmentValue(name) {
   const value = process.env[name]?.trim();
