@@ -143,6 +143,10 @@ export function DocumentsPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
+  // Files chosen but not uploaded yet: uploading needs a second, explicit click.
+  const [staged, setStaged] = useState<File[]>([]);
+  const [uploadedNames, setUploadedNames] = useState<string[] | null>(null);
+  const successBox = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState("all");
   const [uploadLabels, setUploadLabels] = useState<LabelValues>({
     ...EMPTY_LABELS,
@@ -396,9 +400,31 @@ export function DocumentsPanel({
     return { people: [...people.entries()], companies: [...companies.entries()] };
   }, [documents, options]);
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+  /** Choosing files only stages them; nothing is sent yet. */
+  function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
+    if (files.length === 0) return;
+    setError("");
+    setNotice("");
+    setUploadedNames(null);
+    setStaged((current) => {
+      const key = (file: File) => `${file.name}|${file.size}`;
+      const seen = new Set(current.map(key));
+      return [...current, ...files.filter((file) => !seen.has(key(file)))];
+    });
+  }
+
+  /** An earlier upload with the same name and size, if any. */
+  function alreadyUploaded(file: File) {
+    const name = file.name.toLowerCase();
+    return (documents ?? []).find(
+      (document) => document.sizeBytes === file.size && document.displayFilename.toLowerCase() === name,
+    );
+  }
+
+  async function uploadStaged() {
+    const files = staged;
     if (files.length === 0) return;
     setError("");
     setNotice("");
@@ -409,25 +435,21 @@ export function DocumentsPanel({
           : { visibility: uploadLabels.visibility }
         : {};
     const failures: string[] = [];
+    const done: string[] = [];
     for (const [index, file] of files.entries()) {
       setProgress(`Uploading ${index + 1} of ${files.length}: ${file.name}`);
       try {
         await uploadDocument(workspaceId, file, fields);
+        done.push(file.name);
       } catch (uploadError) {
         failures.push(uploadError instanceof Error ? uploadError.message : `${file.name} failed.`);
       }
     }
     setProgress("");
-    const uploaded = files.length - failures.length;
-    if (uploaded > 0) {
-      const plural = uploaded === 1 ? "" : "s";
-      setNotice(
-        mode === "client"
-          ? `${uploaded} file${plural} sent to EzPath.`
-          : uploadLabels.category
-            ? `${uploaded} file${plural} uploaded and organized.`
-            : `${uploaded} file${plural} uploaded to To review.`,
-      );
+    setStaged([]);
+    if (done.length > 0) {
+      setUploadedNames(done);
+      window.setTimeout(() => successBox.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
     }
     if (failures.length > 0) setError(failures.join(" "));
     await load();
@@ -623,20 +645,87 @@ export function DocumentsPanel({
         <input ref={fileInput} type="file" multiple accept={UPLOAD_ACCEPT} hidden onChange={handleFiles} />
         <div className={styles.uploadAction}>
           <button
-            className={styles.primaryButton}
+            className={staged.length > 0 ? styles.secondaryButton : styles.primaryButton}
             type="button"
             disabled={progress !== ""}
             onClick={() => fileInput.current?.click()}
           >
-            {progress ? "Uploading…" : mode === "client" ? "Upload documents" : "Upload files"}
+            {staged.length > 0 ? "Add more files" : mode === "client" ? "Choose documents" : "Choose files"}
           </button>
           <span className={styles.subtle}>
             PDF, photos, Excel/CSV, Word or text · up to 25 MB each
             {mode === "admin" && !uploadLabels.category && " · goes to To review until filed"}
           </span>
         </div>
+        {staged.length > 0 && (
+          <div className={styles.stagedBox}>
+            <strong>
+              Ready to upload {staged.length} file{staged.length === 1 ? "" : "s"}
+            </strong>
+            <span className={styles.subtle}>
+              {mode === "client"
+                ? " · nothing is sent until you click Upload"
+                : uploadLabels.category
+                  ? " · they’ll be filed with the labels above"
+                  : " · they’ll go to To review"}
+            </span>
+            <ul className={styles.stagedList}>
+              {staged.map((file) => {
+                const earlier = alreadyUploaded(file);
+                return (
+                  <li key={`${file.name}|${file.size}`}>
+                    <span>
+                      {file.name} <span className={styles.subtle}>· {formatBytes(file.size)}</span>
+                      {earlier && (
+                        <span className={`${styles.badge} ${styles.badgeWarn}`}>
+                          Already uploaded {dateFormat.format(new Date(earlier.createdAt))}
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      className={styles.linkButton}
+                      type="button"
+                      disabled={progress !== ""}
+                      onClick={() => setStaged((current) => current.filter((item) => item !== file))}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className={`${styles.rowButtons} ${styles.noteActions}`}>
+              <button className={styles.primaryButton} type="button" disabled={progress !== ""} onClick={uploadStaged}>
+                {progress ? "Uploading…" : `Upload ${staged.length} file${staged.length === 1 ? "" : "s"}`}
+              </button>
+              <button className={styles.secondaryButton} type="button" disabled={progress !== ""} onClick={() => setStaged([])}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         {progress && <p className={styles.muted} role="status">{progress}</p>}
       </div>
+
+      {uploadedNames && (
+        <div className={styles.uploadSuccess} ref={successBox} role="status">
+          <span className={styles.uploadSuccessIcon} aria-hidden="true">✓</span>
+          <div>
+            <strong>
+              {uploadedNames.length === 1 ? "The file has been uploaded" : `${uploadedNames.length} files have been uploaded`}
+              {mode === "client" ? " and sent to EzPath." : mode === "admin" && !uploadLabels.category ? " to To review." : "."}
+            </strong>
+            <ul className={styles.stagedList}>
+              {uploadedNames.map((name, index) => (
+                <li key={`${name}-${index}`}>{name}</li>
+              ))}
+            </ul>
+          </div>
+          <button className={styles.linkButton} type="button" onClick={() => setUploadedNames(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {notice && <p className={styles.success} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
