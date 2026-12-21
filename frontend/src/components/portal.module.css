@@ -1616,3 +1616,52 @@ fieldset.field {
   border-color: var(--focus-border);
   color: var(--accent);
 }
+
+/* Credentials: key / value table */
+.keyValueCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.keyValueCell code {
+  min-width: 140px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 14px;
+}
+
+.keyValue {
+  user-select: all;
+  color: var(--text-strong);
+}
+
+.keyValueCell .secondaryButton {
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+.keyForm {
+  margin: 10px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.keyFormGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 700px) {
+  .keyFormGrid {
+    grid-template-columns: 1fr;
+  }
+}
