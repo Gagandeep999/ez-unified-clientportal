@@ -212,7 +212,6 @@ export interface ListMyWorkspacesData {
     workspace: {
       id: UUIDString;
       name: string;
-      workspaceCode: string;
       status: string;
     } & Workspace_Key;
   })[];

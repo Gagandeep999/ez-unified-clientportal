@@ -1554,3 +1554,65 @@ fieldset.field {
   margin: 6px 0 14px;
   font-size: 14px;
 }
+
+.clientSearch {
+  width: min(420px, 100%);
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.clientSearch:focus {
+  border-color: var(--focus-border);
+  outline: none;
+}
+
+@media (max-width: 700px) {
+  .clientSearch {
+    width: 100%;
+    font-size: 16px;
+  }
+}
+
+.archivedBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--badge-muted-bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.recentClients {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 4px 0 10px;
+}
+
+.recentChip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.recentChip:hover {
+  border-color: var(--focus-border);
+  color: var(--accent);
+}

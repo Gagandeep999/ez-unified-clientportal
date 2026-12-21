@@ -8,7 +8,9 @@ export async function GET(request: Request) {
   try {
     const staff = await requireStaff(request);
     const { data } = await adminListOpenFollowUps(adminDataConnect());
-    const followUps = data.clientNotes.filter((note) => canAccessWorkspace(staff, note.workspace.id));
+    const followUps = data.clientNotes.filter(
+      (note) => note.workspace.status === "ACTIVE" && canAccessWorkspace(staff, note.workspace.id),
+    );
     return Response.json({ followUps });
   } catch (error) {
     return jsonError(error);

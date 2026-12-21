@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const staff = await requireStaff(request);
     const { data } = await adminListDocumentsToReview(adminDataConnect());
     const documents = data.workspaceDocuments.filter((document) =>
-      canAccessWorkspace(staff, document.workspace.id),
+      document.workspace.status === "ACTIVE" && canAccessWorkspace(staff, document.workspace.id),
     );
     return Response.json({ documents });
   } catch (error) {

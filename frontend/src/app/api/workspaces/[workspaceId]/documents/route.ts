@@ -59,7 +59,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const { data: workspaceData } = await getWorkspaceForServer(dataConnect, { id: workspaceId });
-    if (!workspaceData.workspace || workspaceData.workspace.status !== "ACTIVE") {
+    // Staff can still file documents for an archived client.
+    if (!workspaceData.workspace || (!isAdmin && workspaceData.workspace.status !== "ACTIVE")) {
       throw new ApiError(404, "not_found", "Workspace not found.");
     }
 

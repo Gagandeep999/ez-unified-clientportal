@@ -923,3 +923,10 @@ function deleteLedgerTransactions(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.deleteLedgerTransactions = deleteLedgerTransactions;
 
+function setWorkspaceStatus(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetWorkspaceStatus', inputVars, inputOpts);
+}
+exports.setWorkspaceStatus = setWorkspaceStatus;
+

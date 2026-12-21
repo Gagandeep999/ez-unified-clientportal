@@ -69,8 +69,9 @@ export async function requireWorkspaceAccess(request: Request, workspaceId: stri
       userId: caller.uid,
     });
     const membership = data.workspaceMembership;
-    // Clients get access only after accepting an invitation.
-    if (!membership?.isActive || !membership.acceptedAt) {
+    // Clients get access only after accepting an invitation, and not to
+    // archived clients.
+    if (!membership?.isActive || !membership.acceptedAt || membership.workspace.status !== "ACTIVE") {
       throw new ApiError(404, "not_found", "Workspace not found.");
     }
     policy = {

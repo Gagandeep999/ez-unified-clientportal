@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PortalApiError, portalApi, sendInvitationEmail } from "@/lib/api";
 import { todayYmd } from "@/lib/filingCatalog";
+import { getFirebaseAuth } from "@/lib/firebase";
+import { readPreference, readRecentClients, type RecentClient, writePreference } from "@/lib/recentClients";
 import { type AccessRequestRow, AccessRequestsList } from "./TeamAccess";
 import styles from "./portal.module.css";
 import { suggestWorkspaceCode } from "./workspaceCode";
@@ -32,7 +35,50 @@ type WorkspaceRow = {
     user: { id: string; email: string; displayName: string; isActive: boolean };
   }[];
   workspaceInvitations_on_workspace: Invitation[];
+  people_on_workspace: { firstName: string; lastName: string; preferredName: string | null }[];
+  companies_on_workspace: { name: string; corporationNumber: string | null }[];
+  staffAssignments_on_workspace: { user: { id: string; displayName: string } }[];
 };
+
+/** Lowercase, without accents, so "Quebec" finds "Québec". */
+function fold(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/**
+ * What a search term matched in a client: its own name/code/contact, or one
+ * of its people or businesses (shown under the name so it's clear why it's
+ * listed).
+ */
+function searchMatch(workspace: WorkspaceRow, term: string): { matches: boolean; via?: string } {
+  if (!term) return { matches: true };
+  const own = [
+    workspace.name,
+    workspace.workspaceCode,
+    workspace.contactEmail ?? "",
+    workspace.contactPhone ?? "",
+    ...workspace.workspaceMemberships_on_workspace.map((m) => `${m.user.email} ${m.user.displayName}`),
+  ];
+  if (own.some((value) => fold(value).includes(term))) return { matches: true };
+  const person = workspace.people_on_workspace.find((p) =>
+    fold(`${p.firstName} ${p.lastName} ${p.preferredName ?? ""}`).includes(term),
+  );
+  if (person) return { matches: true, via: `${person.preferredName ?? person.firstName} ${person.lastName}` };
+  const company = workspace.companies_on_workspace.find((c) =>
+    fold(`${c.name} ${c.corporationNumber ?? ""}`).includes(term),
+  );
+  if (company) return { matches: true, via: company.name };
+  return { matches: false };
+}
+
+const ACCESS_FILTERS: { value: string; label: string; kinds: AccessState["kind"][] }[] = [
+  { value: "", label: "Any access", kinds: [] },
+  { value: "active", label: "Active", kinds: ["active"] },
+  { value: "invited", label: "Invited", kinds: ["invited"] },
+  { value: "attention", label: "Expired or cancelled", kinds: ["expired", "cancelled"] },
+  { value: "none", label: "Not invited", kinds: ["none"] },
+  { value: "deactivated", label: "Deactivated", kinds: ["deactivated"] },
+];
 
 type AccessState =
   | { kind: "active"; email: string; userId: string }
@@ -117,6 +163,14 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
   const [loadError, setLoadError] = useState("");
   const [toReviewCount, setToReviewCount] = useState<number | null>(null);
   const [overdueCount, setOverdueCount] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [accessFilter, setAccessFilter] = useState("");
+  const [managerFilter, setManagerFilter] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [sort, setSort] = useState("name");
+  const [recent, setRecent] = useState<RecentClient[]>([]);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   const [accessRequests, setAccessRequests] = useState<AccessRequestRow[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -176,6 +230,70 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
       .catch(() => setOverdueCount(null));
     if (isAdmin) void Promise.resolve().then(loadAccessRequests);
   }, [load, loadAccessRequests, isAdmin]);
+
+  // Sort choice and recently opened clients live in this browser.
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      setSort(readPreference("client-sort", "name"));
+      const uid = getFirebaseAuth().currentUser?.uid;
+      if (uid) setRecent(readRecentClients(uid));
+    });
+  }, []);
+
+  // "/" jumps to the search box, like most web apps.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+      if (event.key === "/" && !typing) {
+        event.preventDefault();
+        searchInput.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const managers = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const workspace of workspaces ?? []) {
+      for (const row of workspace.staffAssignments_on_workspace ?? []) byId.set(row.user.id, row.user.displayName);
+    }
+    return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [workspaces]);
+
+  const searchTerm = fold(search.trim());
+  const shownWorkspaces = (workspaces ?? [])
+    .map((workspace) => ({ workspace, match: searchMatch(workspace, searchTerm) }))
+    .filter(({ workspace, match }) => {
+      if (!match.matches) return false;
+      if ((workspace.status === "ARCHIVED") !== showArchived) return false;
+      const filter = ACCESS_FILTERS.find((option) => option.value === accessFilter);
+      if (filter && filter.kinds.length > 0 && !filter.kinds.includes(accessState(workspace).kind)) return false;
+      if (managerFilter === "_none") return (workspace.staffAssignments_on_workspace ?? []).length === 0;
+      if (managerFilter) return (workspace.staffAssignments_on_workspace ?? []).some((row) => row.user.id === managerFilter);
+      return true;
+    });
+  const openedAt = new Map(recent.map((row) => [row.id, row.openedAt]));
+  shownWorkspaces.sort((a, b) => {
+    if (sort === "recent") {
+      const difference = (openedAt.get(b.workspace.id) ?? 0) - (openedAt.get(a.workspace.id) ?? 0);
+      if (difference !== 0) return difference;
+    } else if (sort === "newest") {
+      return b.workspace.createdAt.localeCompare(a.workspace.createdAt);
+    } else if (sort === "code") {
+      return a.workspace.workspaceCode.localeCompare(b.workspace.workspaceCode);
+    }
+    return a.workspace.name.localeCompare(b.workspace.name);
+  });
+  const viaById = new Map(shownWorkspaces.map(({ workspace, match }) => [workspace.id, match.via]));
+  const archivedCount = (workspaces ?? []).filter((workspace) => workspace.status === "ARCHIVED").length;
+  const poolSize = showArchived ? archivedCount : (workspaces ?? []).length - archivedCount;
+  const byId = new Map((workspaces ?? []).map((workspace) => [workspace.id, workspace]));
+  const recentLinks = recent
+    .map((row) => byId.get(row.id))
+    .filter((workspace): workspace is WorkspaceRow => Boolean(workspace) && workspace!.status === "ACTIVE")
+    .slice(0, 6);
 
   const takenCodes = useMemo(
     () => new Set((workspaces ?? []).map((w) => w.workspaceCode.toUpperCase())),
@@ -775,6 +893,96 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
               : "No clients are assigned to you yet. Ask an EzPath administrator."}
           </p>
         ) : workspaces ? (
+          <>
+          <div className={styles.libraryToolbar}>
+            <label className={styles.inlineField}>
+              <span>Search</span>
+              <input
+                ref={searchInput}
+                className={styles.clientSearch}
+                type="search"
+                placeholder="Name, code, email, person or business  ( / )"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSearch("");
+                  if (e.key === "Enter" && shownWorkspaces.length === 1) {
+                    router.push(`/clients/${shownWorkspaces[0].workspace.id}`);
+                  }
+                }}
+              />
+            </label>
+            <label className={styles.inlineField}>
+              <span>Access</span>
+              <select value={accessFilter} onChange={(e) => setAccessFilter(e.target.value)}>
+                {ACCESS_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.inlineField}>
+              <span>Sort</span>
+              <select
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value);
+                  writePreference("client-sort", e.target.value);
+                }}
+              >
+                <option value="name">Name A–Z</option>
+                <option value="recent">Recently opened</option>
+                <option value="newest">Newest first</option>
+                <option value="code">Code</option>
+              </select>
+            </label>
+            {isAdmin && managers.length > 0 && (
+              <label className={styles.inlineField}>
+                <span>Manager</span>
+                <select value={managerFilter} onChange={(e) => setManagerFilter(e.target.value)}>
+                  <option value="">Anyone</option>
+                  <option value="_none">No manager</option>
+                  {managers.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {recentLinks.length > 0 && !search && !showArchived && (
+            <div className={styles.recentClients}>
+              <span className={styles.subtle}>Recently opened:</span>
+              {recentLinks.map((workspace) => (
+                <Link key={workspace.id} className={styles.recentChip} href={`/clients/${workspace.id}`}>
+                  {workspace.name}
+                </Link>
+              ))}
+            </div>
+          )}
+          <p className={styles.subtle}>
+            {showArchived ? "Archived clients · " : ""}
+            {shownWorkspaces.length === poolSize
+              ? `${poolSize} client${poolSize === 1 ? "" : "s"}`
+              : `${shownWorkspaces.length} of ${poolSize} clients`}
+            {archivedCount > 0 && (
+              <>
+                {" · "}
+                <button
+                  className={styles.linkButton}
+                  type="button"
+                  onClick={() => setShowArchived(!showArchived)}
+                >
+                  {showArchived ? "Back to active clients" : `Show archived (${archivedCount})`}
+                </button>
+              </>
+            )}
+          </p>
+          {shownWorkspaces.length === 0 ? (
+            <p className={styles.emptyText}>No clients match. Press Esc to clear the search.</p>
+          ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
@@ -787,7 +995,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                 </tr>
               </thead>
               <tbody>
-                {workspaces.map((workspace) => {
+                {shownWorkspaces.map(({ workspace }) => {
                   const state = accessState(workspace);
                   return (
                     <tr key={workspace.id}>
@@ -798,6 +1006,9 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                         <Link className={styles.clientLink} href={`/clients/${workspace.id}`}>
                           <strong>{workspace.name}</strong>
                         </Link>
+                        {viaById.get(workspace.id) && (
+                          <div className={styles.subtle}>Includes {viaById.get(workspace.id)}</div>
+                        )}
                         <div className={styles.subtle}>
                           Added {dateFormat.format(new Date(workspace.createdAt))}
                         </div>
@@ -994,6 +1205,8 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
               </tbody>
             </table>
           </div>
+          )}
+          </>
         ) : null}
       </div>
     </>

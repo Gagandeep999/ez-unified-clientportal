@@ -18,7 +18,6 @@ type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
 type ClientWorkspace = {
   id: string;
   name: string;
-  workspaceCode: string;
   people_on_workspace: {
     id: string;
     firstName: string;
@@ -452,7 +451,6 @@ export function ClientHome({ email, uid }: { email: string; uid: string }) {
           <p className={styles.eyebrow}>CLIENT PORTAL</p>
           <h1 id="welcome-heading" className={styles.title}>
             {current ? current.workspace.name : "Welcome"}
-            {current && <span className={styles.code}> {current.workspace.workspaceCode}</span>}
           </h1>
           <p className={styles.muted}>
             Signed in as <strong>{email}</strong>

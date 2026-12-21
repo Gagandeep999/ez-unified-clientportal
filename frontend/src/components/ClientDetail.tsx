@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { portalApi } from "@/lib/api";
+import { getFirebaseAuth } from "@/lib/firebase";
+import { recordRecentClient } from "@/lib/recentClients";
 import { businessFolder } from "@/lib/documentFolders";
 import { dueState, formatDate, periodLabel, todayYmd } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
@@ -322,6 +324,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   const [deleteError, setDeleteError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [confirmArchive, setConfirmArchive] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -331,6 +334,8 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       }>(`/api/admin/workspaces/${workspaceId}`);
       setWorkspace(result.workspace);
       setViewer(result.viewer);
+      const uid = getFirebaseAuth().currentUser?.uid;
+      if (uid) recordRecentClient(uid, workspaceId);
       setLoadError("");
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Couldn’t load this client.");
@@ -363,6 +368,24 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     setEditing(null);
     setDeleting(null);
     writeHash(view, next);
+  }
+
+  async function setArchived(archive: boolean) {
+    setBusy(true);
+    setNotice("");
+    try {
+      await portalApi(`/api/admin/workspaces/${workspaceId}/status`, {
+        method: "POST",
+        body: { status: archive ? "ARCHIVED" : "ACTIVE" },
+      });
+      setConfirmArchive(false);
+      setNotice(archive ? "Client archived." : "Client reactivated.");
+      await load();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Couldn’t change the client’s status.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function recordChanged(message: string) {
@@ -1278,10 +1301,45 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           </p>
           {workspace.address && <p className={styles.subtle}>{workspace.address}</p>}
         </div>
-        <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "profile" })}>
-          Edit client
-        </button>
+        <div className={styles.rowButtons}>
+          <button className={styles.secondaryButton} type="button" onClick={() => startEdit({ kind: "profile" })}>
+            Edit client
+          </button>
+          {viewer.isAdmin && workspace.status === "ACTIVE" && (
+            <button className={styles.secondaryButton} type="button" onClick={() => setConfirmArchive(true)}>
+              Archive client
+            </button>
+          )}
+        </div>
       </div>
+
+      {workspace.status === "ARCHIVED" && (
+        <div className={styles.archivedBanner} role="status">
+          <span>
+            <strong>Archived.</strong> Hidden from your lists, Deadlines and To review; the client’s
+            logins can’t open it. All records are kept.
+          </span>
+          {viewer.isAdmin && (
+            <button className={styles.linkButton} type="button" disabled={busy} onClick={() => void setArchived(false)}>
+              Reactivate
+            </button>
+          )}
+        </div>
+      )}
+      {confirmArchive && (
+        <div className={styles.inlineConfirm}>
+          <span>
+            Archive {workspace.name}? It disappears from lists, Deadlines and To review, and their
+            logins lose access. Nothing is deleted and you can reactivate it anytime.
+          </span>
+          <button className={styles.dangerLink} type="button" disabled={busy} onClick={() => void setArchived(true)}>
+            {busy ? "Archiving…" : "Yes, archive"}
+          </button>
+          <button className={styles.linkButton} type="button" onClick={() => setConfirmArchive(false)}>
+            Keep active
+          </button>
+        </div>
+      )}
 
       {editing?.kind === "profile" && (
         <RecordForm

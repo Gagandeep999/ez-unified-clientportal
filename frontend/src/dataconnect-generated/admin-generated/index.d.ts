@@ -339,6 +339,7 @@ export interface AdminListDocumentsToReviewData {
       id: UUIDString;
       name: string;
       workspaceCode: string;
+      status: string;
     } & Workspace_Key;
     uploadedBy: {
       id: string;
@@ -379,6 +380,7 @@ export interface AdminListOpenFilingsData {
       id: UUIDString;
       name: string;
       workspaceCode: string;
+      status: string;
     } & Workspace_Key;
     company?: {
       id: UUIDString;
@@ -403,6 +405,7 @@ export interface AdminListOpenFollowUpsData {
       id: UUIDString;
       name: string;
       workspaceCode: string;
+      status: string;
     } & Workspace_Key;
     company?: {
       id: UUIDString;
@@ -546,6 +549,21 @@ export interface AdminListWorkspacesData {
       acceptedAt?: TimestampString | null;
       createdAt: TimestampString;
     } & WorkspaceInvitation_Key)[];
+    people_on_workspace: ({
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    })[];
+    companies_on_workspace: ({
+      name: string;
+      corporationNumber?: string | null;
+    })[];
+    staffAssignments_on_workspace: ({
+      user: {
+        id: string;
+        displayName: string;
+      } & UserProfile_Key;
+    })[];
   } & Workspace_Key)[];
 }
 
@@ -623,7 +641,6 @@ export interface ClientGetWorkspaceDetailData {
   workspace?: {
     id: UUIDString;
     name: string;
-    workspaceCode: string;
     status: string;
     contactEmail?: string | null;
     contactPhone?: string | null;
@@ -1571,6 +1588,9 @@ export interface GetMembershipForServerData {
     acceptedAt?: TimestampString | null;
     access: MemberAccess;
     scope?: string[] | null;
+    workspace: {
+      status: string;
+    };
   };
 }
 
@@ -2161,6 +2181,19 @@ export interface SetPersonPiiVariables {
   hasDateOfBirth: boolean;
   piiKeyVersion?: string | null;
   adminId: string;
+}
+
+export interface SetWorkspaceStatusData {
+  workspace_update?: Workspace_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface SetWorkspaceStatusVariables {
+  id: UUIDString;
+  entityId: string;
+  status: string;
+  adminId: string;
+  action: string;
 }
 
 export interface StaffAssignment_Key {
@@ -3053,4 +3086,9 @@ export function updateLedgerTransactionDetails(vars: UpdateLedgerTransactionDeta
 export function deleteLedgerTransactions(dc: DataConnect, vars: DeleteLedgerTransactionsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerTransactionsData>>;
 /** Generated Node Admin SDK operation action function for the 'DeleteLedgerTransactions' Mutation. Allow users to pass in custom DataConnect instances. */
 export function deleteLedgerTransactions(vars: DeleteLedgerTransactionsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteLedgerTransactionsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetWorkspaceStatus' Mutation. Allow users to execute without passing in DataConnect. */
+export function setWorkspaceStatus(dc: DataConnect, vars: SetWorkspaceStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetWorkspaceStatusData>>;
+/** Generated Node Admin SDK operation action function for the 'SetWorkspaceStatus' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setWorkspaceStatus(vars: SetWorkspaceStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetWorkspaceStatusData>>;
 

@@ -93,6 +93,22 @@ query AdminListWorkspaces @auth(level: NO_ACCESS) {
       acceptedAt
       createdAt
     }
+    # For search on the Clients page.
+    people_on_workspace {
+      firstName
+      lastName
+      preferredName
+    }
+    companies_on_workspace {
+      name
+      corporationNumber
+    }
+    staffAssignments_on_workspace {
+      user {
+        id
+        displayName
+      }
+    }
   }
 }
 
@@ -253,6 +269,9 @@ query GetMembershipForServer($workspaceId: UUID!, $userId: String!)
     acceptedAt
     access
     scope
+    workspace {
+      status
+    }
   }
 }
 
@@ -611,7 +630,6 @@ query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
   workspace(id: $id) {
     id
     name
-    workspaceCode
     status
     contactEmail
     contactPhone
@@ -1362,6 +1380,7 @@ query AdminListDocumentsToReview @auth(level: NO_ACCESS) {
       id
       name
       workspaceCode
+      status
     }
     uploadedBy {
       id
@@ -1583,6 +1602,7 @@ query AdminListOpenFilings @auth(level: NO_ACCESS) {
       id
       name
       workspaceCode
+      status
     }
     company {
       id
@@ -1876,6 +1896,7 @@ query AdminListOpenFollowUps @auth(level: NO_ACCESS) {
       id
       name
       workspaceCode
+      status
     }
     company {
       id
@@ -2986,6 +3007,26 @@ mutation DeleteLedgerTransactions(
       entityType: "LedgerTransaction"
       entityId: "bulk"
       metadata: $metadata
+    }
+  )
+}
+
+# Archive (status ARCHIVED) or reactivate (ACTIVE) a client.
+mutation SetWorkspaceStatus(
+  $id: UUID!
+  $entityId: String!
+  $status: String!
+  $adminId: String!
+  $action: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspace_update(id: $id, data: { status: $status, updatedAt_expr: "request.time" })
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $id
+      action: $action
+      entityType: "Workspace"
+      entityId: $entityId
     }
   )
 }

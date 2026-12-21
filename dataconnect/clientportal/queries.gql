@@ -22,13 +22,14 @@ query ListMyWorkspaces @auth(level: USER_EMAIL_VERIFIED) {
       # Only after the client accepted an invitation (not merely created).
       acceptedAt: { isNull: false }
       user: { isActive: { eq: true } }
+      # Archived clients are hidden from their logins.
+      workspace: { status: { eq: "ACTIVE" } }
     }
   ) {
     role
     workspace {
       id
       name
-      workspaceCode
       status
     }
   }

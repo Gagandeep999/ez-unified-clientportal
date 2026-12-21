@@ -8,7 +8,10 @@ export async function GET(request: Request) {
   try {
     const staff = await requireStaff(request);
     const { data } = await adminListOpenFilings(adminDataConnect());
-    const filings = data.filingObligations.filter((filing) => canAccessWorkspace(staff, filing.workspace.id));
+    // Archived clients drop off Deadlines.
+    const filings = data.filingObligations.filter(
+      (filing) => filing.workspace.status === "ACTIVE" && canAccessWorkspace(staff, filing.workspace.id),
+    );
     return Response.json({ filings });
   } catch (error) {
     return jsonError(error);
