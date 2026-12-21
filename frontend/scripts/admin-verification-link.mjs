@@ -5,7 +5,7 @@
 import { getAuth } from "firebase-admin/auth";
 import { initializeApp } from "firebase-admin/app";
 
-const expectedProjectId = "ezpath-unified-dev";
+const allowedProjectIds = ["ezpath-unified-dev", "ezpath-unified-prd"];
 
 function requiredEnvironmentValue(name) {
   const value = process.env[name]?.trim();
@@ -17,9 +17,9 @@ function requiredEnvironmentValue(name) {
 
 async function main() {
   const projectId = requiredEnvironmentValue("FIREBASE_PROJECT_ID");
-  if (projectId !== expectedProjectId) {
+  if (!allowedProjectIds.includes(projectId)) {
     throw new Error(
-      `This script is restricted to ${expectedProjectId}; received ${projectId}.`,
+      `This script is restricted to ${allowedProjectIds.join(" or ")}; received ${projectId}.`,
     );
   }
 

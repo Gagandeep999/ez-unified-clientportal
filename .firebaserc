@@ -1,6 +1,7 @@
 {
   "projects": {
     "default": "ezpath-unified-dev",
-    "dev": "ezpath-unified-dev"
+    "dev": "ezpath-unified-dev",
+    "prd": "ezpath-unified-prd"
   }
 }
