@@ -12,6 +12,7 @@ import {
   AUTHORIZATION_AUTHORITIES,
   AUTHORIZATION_TYPES,
   BUSINESS_TYPE_LABELS,
+  COMPANY_ROLE_LABELS,
   COMPANY_STATUS_LABELS,
   REGISTRATION_AUTHORITIES,
   REGISTRATION_TYPES,
@@ -25,6 +26,7 @@ import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
 import { FollowUpBadge, type NoteRow, NotesPanel } from "./NotesPanel";
 import { LedgerPanel } from "./LedgerPanel";
 import { PersonPii } from "./PersonPii";
+import { type CompanyRoleRow, CompanyRolesPanel } from "./CompanyRolesPanel";
 import { AuditLog } from "./AuditLog";
 import { type AccessRequestRow, AccessRequestsList, AdminMembersPanel, entitiesFor } from "./TeamAccess";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
@@ -65,6 +67,7 @@ type Company = {
   address: string | null;
   companyRegistrations_on_company: Registration[];
   companyAuthorizations_on_company: Authorization[];
+  companyRoles_on_company: CompanyRoleRow[];
   filingObligations_on_company: FilingRow[];
 };
 
@@ -79,6 +82,7 @@ type Person = {
   isActive: boolean;
   sinLast3: string | null;
   hasDateOfBirth: boolean;
+  filesPersonalTaxes: boolean;
   filingObligations_on_person: FilingRow[];
 };
 
@@ -118,6 +122,12 @@ const personFields: FieldDef[] = [
   },
   { name: "contactEmail", label: "Email", type: "email", maxLength: 254 },
   { name: "contactPhone", label: "Phone", type: "tel", maxLength: 40 },
+  {
+    name: "filesPersonalTaxes",
+    label: "EzPath does their personal taxes (untick for an owner or director who is only a contact)",
+    type: "checkbox",
+    wide: true,
+  },
 ];
 
 function businessFields(people: Person[]): FieldDef[] {
@@ -137,7 +147,7 @@ function businessFields(people: Person[]): FieldDef[] {
         { value: "", label: "No owner on file" },
         ...people.map((person) => ({ value: person.id, label: personName(person) })),
       ],
-      hint: "For sole proprietorships and rentals: the filer whose personal return includes it.",
+      hint: "Sole proprietorships and rentals: whose personal return includes it. For corporations, use Owners & directors.",
     },
     {
       name: "corporationNumber",
@@ -214,6 +224,7 @@ const OVERVIEW_TABS = ["summary", "notes", "credentials", "documents", "activity
 const PERSON_TABS = ["profile", "filings", "transactions", "credentials", "notes", "documents"] as const;
 const COMPANY_TABS = [
   "profile",
+  "owners",
   "registrations",
   "filings",
   "transactions",
@@ -226,6 +237,7 @@ const COMPANY_TABS = [
 const TAB_LABELS: Record<string, string> = {
   summary: "Summary",
   profile: "Profile",
+  owners: "Owners & directors",
   registrations: "Registrations",
   filings: "Filings",
   transactions: "Transactions",
@@ -629,7 +641,8 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 >
                   <strong>{personName(person)}</strong>
                   <span className={styles.subtle}>
-                    Personal · {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
+                    {person.filesPersonalTaxes ? "Personal taxes" : "Contact"} ·{" "}
+                    {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
                     {!person.isActive && " · Inactive"}
                   </span>
                   <NextFiling filings={person.filingObligations_on_person} />
@@ -652,7 +665,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
               ))}
               {people.length === 0 && companies.length === 0 && (
                 <p className={styles.emptyText}>
-                  Nobody yet. Add a personal tax filer or a business from the list on the left.
+                  Nobody yet. Add a person or a business from the list on the left.
                 </p>
               )}
             </div>
@@ -694,13 +707,18 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           <div>
             <h2>{personName(person)}</h2>
             <p className={styles.subtle}>
-              Personal tax filer · {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
+              {person.filesPersonalTaxes ? "Personal tax client" : "Contact (no personal taxes)"} ·{" "}
+              {RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}
             </p>
           </div>
           {!person.isActive && <span className={`${styles.badge} ${styles.badgeMuted}`}>Inactive</span>}
         </div>
         <Tabs
-          tabs={PERSON_TABS}
+          tabs={
+            person.filesPersonalTaxes || person.filingObligations_on_person.length > 0
+              ? PERSON_TABS
+              : PERSON_TABS.filter((name) => name !== "filings" && name !== "transactions")
+          }
           current={tab}
           onChange={changeTab}
           alerts={{ filings: filingAlerts }}
@@ -714,7 +732,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           (editing?.kind === "person" ? (
             <RecordForm
               title={`Edit ${personName(person)}`}
-              fields={[...personFields, { name: "isActive", label: "Active (uncheck if EzPath no longer does their taxes)", type: "checkbox", wide: true }]}
+              fields={[...personFields, { name: "isActive", label: "Active (uncheck when they’re no longer part of this client)", type: "checkbox", wide: true }]}
               initial={{
                 firstName: person.firstName,
                 lastName: person.lastName,
@@ -723,8 +741,9 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 contactEmail: text(person.contactEmail),
                 contactPhone: text(person.contactPhone),
                 isActive: person.isActive,
+                filesPersonalTaxes: person.filesPersonalTaxes,
               }}
-              submitLabel="Save filer"
+              submitLabel="Save person"
               onCancel={() => setEditing(null)}
               onSubmit={async (values) => {
                 await save(`/api/admin/people/${person.id}`, "PATCH", values, "Person saved.");
@@ -737,8 +756,31 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
                 <dd>{person.firstName} {person.lastName}</dd>
                 <dt>Preferred name</dt>
                 <dd>{person.preferredName ?? "—"}</dd>
+                <dt>Personal taxes</dt>
+                <dd>{person.filesPersonalTaxes ? "Done by EzPath" : "Not done by EzPath (contact only)"}</dd>
                 <dt>Relationship</dt>
                 <dd>{RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}</dd>
+                <dt>Roles in businesses</dt>
+                <dd>
+                  {(() => {
+                    const held = companies.flatMap((company) =>
+                      company.companyRoles_on_company
+                        .filter((role) => role.person.id === person.id && !role.endDate)
+                        .map((role) => ({ company, role })),
+                    );
+                    if (held.length === 0) return "—";
+                    return held.map(({ company, role }) => (
+                      <div key={role.id}>
+                        <button className={styles.linkButton} type="button" onClick={() => go({ kind: "company", id: company.id }, "owners")}>
+                          {company.name}
+                        </button>{" "}
+                        {COMPANY_ROLE_LABELS[role.role] ?? role.role}
+                        {role.title ? ` (${role.title})` : ""}
+                        {role.ownershipPercent !== null ? ` · ${role.ownershipPercent}%` : ""}
+                      </div>
+                    ));
+                  })()}
+                </dd>
                 <dt>Email</dt>
                 <dd>{person.contactEmail ?? "—"}</dd>
                 <dt>Phone</dt>
@@ -846,6 +888,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           onChange={changeTab}
           alerts={{ filings: overdueCount(company.filingObligations_on_company) }}
           counts={{
+            owners: company.companyRoles_on_company.filter((role) => !role.endDate).length,
             registrations: company.companyRegistrations_on_company.length,
             filings: activeFilings(company.filingObligations_on_company).length,
             credentials: countFor(credentials, "company", company.id),
@@ -1059,6 +1102,16 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           />
         )}
 
+        {tab === "owners" && (
+          <CompanyRolesPanel
+            companyId={company.id}
+            roles={company.companyRoles_on_company}
+            people={people}
+            legacyOwnerId={company.owner?.id ?? null}
+            onChanged={recordChanged}
+            onAddPerson={() => go({ kind: "add-person" })}
+          />
+        )}
         {tab === "authorizations" && (
           <>
             <div className={styles.sectionActions}>
@@ -1244,11 +1297,15 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
   } else if (view.kind === "add-person") {
     panel = (
       <RecordForm
-        title="Add personal tax filer"
-        description="Each person EzPath files a personal return for: the client, a spouse or a dependant."
+        title="Add person"
+        description="Someone EzPath does personal taxes for (the client, a spouse, a dependant), or a contact such as a corporation’s owner or director. Untick “personal taxes” for contacts."
         fields={personFields}
-        initial={people.length === 0 ? primaryPrefill : { relationship: "SPOUSE" }}
-        submitLabel="Add filer"
+        initial={
+          people.length === 0
+            ? { ...primaryPrefill, filesPersonalTaxes: true }
+            : { relationship: "SPOUSE", filesPersonalTaxes: true }
+        }
+        submitLabel="Add person"
         onCancel={() => go({ kind: "overview" })}
         onSubmit={async (values) => {
           const result = await save(`/api/admin/workspaces/${workspace!.id}/people`, "POST", values, "Person added.");
@@ -1377,7 +1434,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
           >
             <option value="overview">Overview</option>
             {people.length > 0 && (
-              <optgroup label="Personal tax filers">
+              <optgroup label="People">
                 {people.map((person) => (
                   <option key={person.id} value={`person:${person.id}`}>
                     {personName(person)}
@@ -1397,7 +1454,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
               </optgroup>
             )}
             <optgroup label="More">
-              <option value="add-person">+ Add filer</option>
+              <option value="add-person">+ Add person</option>
               <option value="add-company">+ Add business</option>
               <option value="access">Portal access</option>
             </optgroup>
@@ -1413,7 +1470,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             Overview
           </button>
 
-          <p className={styles.sideNavGroup}>Personal tax filers</p>
+          <p className={styles.sideNavGroup}>People</p>
           {people.map((person) => (
             <button
               key={person.id}
@@ -1434,7 +1491,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             className={`${styles.sideNavAdd} ${isSelected("add-person") ? styles.sideNavItemActive : ""}`}
             onClick={() => go({ kind: "add-person" })}
           >
-            + Add filer
+            + Add person
           </button>
 
           <p className={styles.sideNavGroup}>Businesses</p>

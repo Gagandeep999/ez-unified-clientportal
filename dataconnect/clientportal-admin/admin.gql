@@ -472,6 +472,7 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       isActive
       sinLast3
       hasDateOfBirth
+      filesPersonalTaxes
       filingObligations_on_person(orderBy: { nextDueDate: ASC }) {
         id
         reportCode
@@ -520,6 +521,18 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
         registeredAt
         expiresAt
         notes
+      }
+      companyRoles_on_company(orderBy: { createdAt: ASC }) {
+        id
+        role
+        title
+        ownershipPercent
+        startDate
+        endDate
+        notes
+        person {
+          id
+        }
       }
       companyAuthorizations_on_company(orderBy: { authorityName: ASC }) {
         id
@@ -640,6 +653,7 @@ query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       lastName
       preferredName
       relationship
+      filesPersonalTaxes
       filingObligations_on_person(
         where: { isActive: { eq: true } }
         orderBy: { nextDueDate: ASC }
@@ -672,6 +686,15 @@ query ClientGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       contactEmail
       contactPhone
       address
+      companyRoles_on_company(where: { endDate: { isNull: true } }, orderBy: { createdAt: ASC }) {
+        id
+        role
+        title
+        ownershipPercent
+        person {
+          id
+        }
+      }
       companyRegistrations_on_company(orderBy: { authority: ASC }) {
         id
         authority
@@ -786,6 +809,7 @@ mutation CreatePerson(
   $relationship: PersonRelationship!
   $contactEmail: String
   $contactPhone: String
+  $filesPersonalTaxes: Boolean! = true
   $adminId: String!
 ) @auth(level: NO_ACCESS) @transaction {
   person_insert(
@@ -798,6 +822,7 @@ mutation CreatePerson(
       relationship: $relationship
       contactEmail: $contactEmail
       contactPhone: $contactPhone
+      filesPersonalTaxes: $filesPersonalTaxes
     }
   )
   auditEvent_insert(
@@ -822,6 +847,7 @@ mutation UpdatePerson(
   $contactEmail: String
   $contactPhone: String
   $isActive: Boolean!
+  $filesPersonalTaxes: Boolean! = true
   $adminId: String!
 ) @auth(level: NO_ACCESS) @transaction {
   person_update(
@@ -834,6 +860,7 @@ mutation UpdatePerson(
       contactEmail: $contactEmail
       contactPhone: $contactPhone
       isActive: $isActive
+      filesPersonalTaxes: $filesPersonalTaxes
       updatedAt_expr: "request.time"
     }
   )
@@ -966,6 +993,7 @@ mutation DeleteCompany(
 ) @auth(level: NO_ACCESS) @transaction {
   companyRegistration_deleteMany(where: { companyId: { eq: $id } })
   companyAuthorization_deleteMany(where: { companyId: { eq: $id } })
+  companyRole_deleteMany(where: { companyId: { eq: $id } })
   company_delete(id: $id)
   auditEvent_insert(
     data: {
@@ -3026,6 +3054,109 @@ mutation SetWorkspaceStatus(
       workspaceId: $id
       action: $action
       entityType: "Workspace"
+      entityId: $entityId
+    }
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Owners & directors
+# ---------------------------------------------------------------------------
+
+query GetCompanyRoleForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  companyRole(id: $id) {
+    id
+    workspace {
+      id
+    }
+  }
+}
+
+mutation CreateCompanyRole(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $companyId: UUID!
+  $personId: UUID!
+  $role: CompanyRoleType!
+  $title: String
+  $ownershipPercent: Float
+  $startDate: Date
+  $endDate: Date
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyRole_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      companyId: $companyId
+      personId: $personId
+      role: $role
+      title: $title
+      ownershipPercent: $ownershipPercent
+      startDate: $startDate
+      endDate: $endDate
+      notes: $notes
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "company_role.create"
+      entityType: "CompanyRole"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation UpdateCompanyRole(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $personId: UUID!
+  $role: CompanyRoleType!
+  $title: String
+  $ownershipPercent: Float
+  $startDate: Date
+  $endDate: Date
+  $notes: String
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  companyRole_update(
+    id: $id
+    data: {
+      personId: $personId
+      role: $role
+      title: $title
+      ownershipPercent: $ownershipPercent
+      startDate: $startDate
+      endDate: $endDate
+      notes: $notes
+      updatedAt_expr: "request.time"
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "company_role.update"
+      entityType: "CompanyRole"
+      entityId: $entityId
+    }
+  )
+}
+
+mutation DeleteCompanyRole($id: UUID!, $entityId: String!, $workspaceId: UUID!, $adminId: String!)
+@auth(level: NO_ACCESS) @transaction {
+  companyRole_delete(id: $id)
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "company_role.delete"
+      entityType: "CompanyRole"
       entityId: $entityId
     }
   )

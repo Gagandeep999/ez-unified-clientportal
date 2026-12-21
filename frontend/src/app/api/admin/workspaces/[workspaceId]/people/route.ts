@@ -31,6 +31,7 @@ export async function POST(
       relationship: person.relationship,
       contactEmail: person.contactEmail,
       contactPhone: person.contactPhone,
+      filesPersonalTaxes: person.filesPersonalTaxes,
       adminId: admin.uid,
     });
     return Response.json({ id }, { status: 201 });

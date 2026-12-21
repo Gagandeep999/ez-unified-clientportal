@@ -47,6 +47,7 @@ export function parsePerson(body: Record<string, unknown>) {
     contactEmail: optionalEmail(body.contactEmail, "Email"),
     contactPhone: optionalString(body.contactPhone, "Phone", 40),
     isActive: optionalBoolean(body.isActive, "Active", true),
+    filesPersonalTaxes: optionalBoolean(body.filesPersonalTaxes, "Personal taxes", true),
   };
 }
 
@@ -129,6 +130,40 @@ export async function assertOwnerInWorkspace(ownerId: string | null, workspaceId
   if (!ownerId) return;
   const { data } = await getPersonForServer(adminDataConnect(), { id: ownerId });
   if (!data.person || !sameId(data.person.workspace.id, workspaceId)) {
-    throw new ApiError(400, "invalid_field", "The owner must be one of this client’s personal tax filers.");
+    throw new ApiError(400, "invalid_field", "Choose one of this client’s people.");
   }
+}
+
+const COMPANY_ROLES = ["SHAREHOLDER", "DIRECTOR", "OFFICER", "SIGNING_AUTHORITY", "PARTNER"] as const;
+
+/** A person's role in a business (Owners & directors). */
+export function parseCompanyRole(body: Record<string, unknown>) {
+  const role = String(body.role ?? "") as (typeof COMPANY_ROLES)[number];
+  if (!(COMPANY_ROLES as readonly string[]).includes(role)) {
+    throw new ApiError(400, "invalid_field", "Choose a role.");
+  }
+  const personId = requiredString(body.personId, "Person", 40);
+  if (!isUuid(personId)) throw new ApiError(400, "invalid_field", "Choose a person.");
+  let ownershipPercent: number | null = null;
+  if (body.ownershipPercent !== undefined && body.ownershipPercent !== null && body.ownershipPercent !== "") {
+    ownershipPercent = Number(body.ownershipPercent);
+    if (!Number.isFinite(ownershipPercent) || ownershipPercent <= 0 || ownershipPercent > 100) {
+      throw new ApiError(400, "invalid_field", "Ownership must be between 0 and 100%.");
+    }
+    ownershipPercent = Math.round(ownershipPercent * 100) / 100;
+  }
+  const startDate = optionalDate(body.startDate, "Start date");
+  const endDate = optionalDate(body.endDate, "End date");
+  if (startDate && endDate && endDate < startDate) {
+    throw new ApiError(400, "invalid_field", "The end date can’t be before the start date.");
+  }
+  return {
+    personId,
+    role,
+    title: optionalString(body.title, "Title", 80),
+    ownershipPercent,
+    startDate,
+    endDate,
+    notes: optionalString(body.notes, "Notes", 500),
+  };
 }

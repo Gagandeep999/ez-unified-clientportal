@@ -173,7 +173,7 @@ export function DocumentLabelFields({
             </optgroup>
           )}
           {options.people.length > 0 && (
-            <optgroup label="Personal tax filers">
+            <optgroup label="People">
               {options.people.map((option) => (
                 <option key={option.id} value={`person:${option.id}`}>
                   {option.label}

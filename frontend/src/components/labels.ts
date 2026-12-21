@@ -61,3 +61,11 @@ export const ACCESS_DESCRIPTIONS: Record<string, string> = {
   VIEW_UPLOAD: "Sees documents and filings, and can send files.",
   UPLOAD_ONLY: "Can send files and sees only what they uploaded.",
 };
+
+export const COMPANY_ROLE_LABELS: Record<string, string> = {
+  SHAREHOLDER: "Shareholder",
+  DIRECTOR: "Director",
+  OFFICER: "Officer",
+  SIGNING_AUTHORITY: "Signing authority",
+  PARTNER: "Partner",
+};

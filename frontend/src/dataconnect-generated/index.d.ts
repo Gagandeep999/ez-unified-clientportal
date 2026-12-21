@@ -78,6 +78,11 @@ export interface CompanyRegistration_Key {
   __typename?: 'CompanyRegistration_Key';
 }
 
+export interface CompanyRole_Key {
+  id: UUIDString;
+  __typename?: 'CompanyRole_Key';
+}
+
 export interface Company_Key {
   id: UUIDString;
   __typename?: 'Company_Key';

@@ -19,6 +19,13 @@ export enum BusinessType {
   PARTNERSHIP = "PARTNERSHIP",
   RENTAL_PROPERTY = "RENTAL_PROPERTY",
 }
+export enum CompanyRoleType {
+  SHAREHOLDER = "SHAREHOLDER",
+  DIRECTOR = "DIRECTOR",
+  OFFICER = "OFFICER",
+  SIGNING_AUTHORITY = "SIGNING_AUTHORITY",
+  PARTNER = "PARTNER",
+}
 export enum DocumentCategory {
   BANK_STATEMENT = "BANK_STATEMENT",
   GST_QST_RETURN = "GST_QST_RETURN",
@@ -138,6 +145,7 @@ export interface AdminGetWorkspaceDetailData {
       isActive: boolean;
       sinLast3?: string | null;
       hasDateOfBirth: boolean;
+      filesPersonalTaxes: boolean;
       filingObligations_on_person: ({
         id: UUIDString;
         reportCode: string;
@@ -187,6 +195,18 @@ export interface AdminGetWorkspaceDetailData {
         expiresAt?: DateString | null;
         notes?: string | null;
       } & CompanyRegistration_Key)[];
+      companyRoles_on_company: ({
+        id: UUIDString;
+        role: CompanyRoleType;
+        title?: string | null;
+        ownershipPercent?: number | null;
+        startDate?: DateString | null;
+        endDate?: DateString | null;
+        notes?: string | null;
+        person: {
+          id: UUIDString;
+        } & Person_Key;
+      } & CompanyRole_Key)[];
       companyAuthorizations_on_company: ({
         id: UUIDString;
         authorityName: string;
@@ -651,6 +671,7 @@ export interface ClientGetWorkspaceDetailData {
       lastName: string;
       preferredName?: string | null;
       relationship: PersonRelationship;
+      filesPersonalTaxes: boolean;
       filingObligations_on_person: ({
         id: UUIDString;
         reportCode: string;
@@ -680,6 +701,15 @@ export interface ClientGetWorkspaceDetailData {
       contactEmail?: string | null;
       contactPhone?: string | null;
       address?: string | null;
+      companyRoles_on_company: ({
+        id: UUIDString;
+        role: CompanyRoleType;
+        title?: string | null;
+        ownershipPercent?: number | null;
+        person: {
+          id: UUIDString;
+        } & Person_Key;
+      } & CompanyRole_Key)[];
       companyRegistrations_on_company: ({
         id: UUIDString;
         authority: string;
@@ -793,6 +823,11 @@ export interface CompanyRegistration_Key {
   __typename?: 'CompanyRegistration_Key';
 }
 
+export interface CompanyRole_Key {
+  id: UUIDString;
+  __typename?: 'CompanyRole_Key';
+}
+
 export interface Company_Key {
   id: UUIDString;
   __typename?: 'Company_Key';
@@ -882,6 +917,26 @@ export interface CreateClientWorkspaceVariables {
 export interface CreateCompanyData {
   company_insert: Company_Key;
   auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateCompanyRoleData {
+  companyRole_insert: CompanyRole_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateCompanyRoleVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  companyId: UUIDString;
+  personId: UUIDString;
+  role: CompanyRoleType;
+  title?: string | null;
+  ownershipPercent?: number | null;
+  startDate?: DateString | null;
+  endDate?: DateString | null;
+  notes?: string | null;
+  adminId: string;
 }
 
 export interface CreateCompanyVariables {
@@ -988,6 +1043,7 @@ export interface CreatePersonVariables {
   relationship: PersonRelationship;
   contactEmail?: string | null;
   contactPhone?: string | null;
+  filesPersonalTaxes?: boolean;
   adminId: string;
 }
 
@@ -1081,8 +1137,21 @@ export interface DeleteClientNoteVariables {
 export interface DeleteCompanyData {
   companyRegistration_deleteMany: number;
   companyAuthorization_deleteMany: number;
+  companyRole_deleteMany: number;
   company_delete?: Company_Key | null;
   auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteCompanyRoleData {
+  companyRole_delete?: CompanyRole_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface DeleteCompanyRoleVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  adminId: string;
 }
 
 export interface DeleteCompanyVariables {
@@ -1338,6 +1407,19 @@ export interface GetCompanyForServerData {
 }
 
 export interface GetCompanyForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetCompanyRoleForServerData {
+  companyRole?: {
+    id: UUIDString;
+    workspace: {
+      id: UUIDString;
+    } & Workspace_Key;
+  } & CompanyRole_Key;
+}
+
+export interface GetCompanyRoleForServerVariables {
   id: UUIDString;
 }
 
@@ -2273,6 +2355,25 @@ export interface UpdateCompanyData {
   auditEvent_insert: AuditEvent_Key;
 }
 
+export interface UpdateCompanyRoleData {
+  companyRole_update?: CompanyRole_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface UpdateCompanyRoleVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  personId: UUIDString;
+  role: CompanyRoleType;
+  title?: string | null;
+  ownershipPercent?: number | null;
+  startDate?: DateString | null;
+  endDate?: DateString | null;
+  notes?: string | null;
+  adminId: string;
+}
+
 export interface UpdateCompanyVariables {
   id: UUIDString;
   entityId: string;
@@ -2384,6 +2485,7 @@ export interface UpdatePersonVariables {
   contactEmail?: string | null;
   contactPhone?: string | null;
   isActive: boolean;
+  filesPersonalTaxes?: boolean;
   adminId: string;
 }
 
@@ -3091,4 +3193,24 @@ export function deleteLedgerTransactions(vars: DeleteLedgerTransactionsVariables
 export function setWorkspaceStatus(dc: DataConnect, vars: SetWorkspaceStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetWorkspaceStatusData>>;
 /** Generated Node Admin SDK operation action function for the 'SetWorkspaceStatus' Mutation. Allow users to pass in custom DataConnect instances. */
 export function setWorkspaceStatus(vars: SetWorkspaceStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetWorkspaceStatusData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetCompanyRoleForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getCompanyRoleForServer(dc: DataConnect, vars: GetCompanyRoleForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCompanyRoleForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetCompanyRoleForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getCompanyRoleForServer(vars: GetCompanyRoleForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetCompanyRoleForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateCompanyRole' Mutation. Allow users to execute without passing in DataConnect. */
+export function createCompanyRole(dc: DataConnect, vars: CreateCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateCompanyRoleData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateCompanyRole' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createCompanyRole(vars: CreateCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateCompanyRoleData>>;
+
+/** Generated Node Admin SDK operation action function for the 'UpdateCompanyRole' Mutation. Allow users to execute without passing in DataConnect. */
+export function updateCompanyRole(dc: DataConnect, vars: UpdateCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateCompanyRoleData>>;
+/** Generated Node Admin SDK operation action function for the 'UpdateCompanyRole' Mutation. Allow users to pass in custom DataConnect instances. */
+export function updateCompanyRole(vars: UpdateCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<UpdateCompanyRoleData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteCompanyRole' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteCompanyRole(dc: DataConnect, vars: DeleteCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCompanyRoleData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteCompanyRole' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteCompanyRole(vars: DeleteCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCompanyRoleData>>;
 

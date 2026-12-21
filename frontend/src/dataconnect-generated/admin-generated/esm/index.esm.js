@@ -14,6 +14,14 @@ export const BusinessType = {
   RENTAL_PROPERTY: "RENTAL_PROPERTY",
 }
 
+export const CompanyRoleType = {
+  SHAREHOLDER: "SHAREHOLDER",
+  DIRECTOR: "DIRECTOR",
+  OFFICER: "OFFICER",
+  SIGNING_AUTHORITY: "SIGNING_AUTHORITY",
+  PARTNER: "PARTNER",
+}
+
 export const DocumentCategory = {
   BANK_STATEMENT: "BANK_STATEMENT",
   GST_QST_RETURN: "GST_QST_RETURN",
@@ -798,5 +806,29 @@ export function setWorkspaceStatus(dcOrVarsOrOptions, varsOrOptions, options) {
   const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
   return dcInstance.executeMutation('SetWorkspaceStatus', inputVars, inputOpts);
+}
+
+export function getCompanyRoleForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetCompanyRoleForServer', inputVars, inputOpts);
+}
+
+export function createCompanyRole(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateCompanyRole', inputVars, inputOpts);
+}
+
+export function updateCompanyRole(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('UpdateCompanyRole', inputVars, inputOpts);
+}
+
+export function deleteCompanyRole(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('DeleteCompanyRole', inputVars, inputOpts);
 }
 

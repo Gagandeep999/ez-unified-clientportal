@@ -9,7 +9,13 @@ import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { LedgerPanel } from "./LedgerPanel";
 import { type FilingRow, FilingsPanel } from "./FilingsPanel";
-import { BUSINESS_TYPE_LABELS, COMPANY_STATUS_LABELS, RELATIONSHIP_LABELS, personName } from "./labels";
+import {
+  BUSINESS_TYPE_LABELS,
+  COMPANY_ROLE_LABELS,
+  COMPANY_STATUS_LABELS,
+  RELATIONSHIP_LABELS,
+  personName,
+} from "./labels";
 import styles from "./portal.module.css";
 import { ClientTeamPanel, entitiesFor } from "./TeamAccess";
 
@@ -24,6 +30,7 @@ type ClientWorkspace = {
     lastName: string;
     preferredName: string | null;
     relationship: string;
+    filesPersonalTaxes: boolean;
     filingObligations_on_person: FilingRow[];
   }[];
   companies_on_workspace: {
@@ -45,6 +52,13 @@ type ClientWorkspace = {
       registrationNumber: string | null;
     }[];
     filingObligations_on_company: FilingRow[];
+    companyRoles_on_company: {
+      id: string;
+      role: string;
+      title: string | null;
+      ownershipPercent: number | null;
+      person: { id: string };
+    }[];
   }[];
 };
 
@@ -122,7 +136,9 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const needed = filings.filter(({ filing }) => filing.status === "WAITING_ON_CLIENT");
   const books = [
     ...companies.map((company) => ({ key: `company:${company.id}`, label: company.name })),
-    ...people.map((person) => ({ key: `person:${person.id}`, label: `${personName(person)} (personal)` })),
+    ...people
+      .filter((person) => person.filesPersonalTaxes)
+      .map((person) => ({ key: `person:${person.id}`, label: `${personName(person)} (personal)` })),
   ];
   const currentBook = books.some((option) => option.key === bookKey) ? bookKey : (books[0]?.key ?? "");
   // Upload-only logins just send files.
@@ -314,9 +330,9 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
       {tab === "info" && (
         <>
           <div className={styles.card}>
-            <h2>Personal taxes</h2>
+            <h2>People</h2>
             {people.length === 0 ? (
-              <p className={styles.muted}>EzPath doesn’t file personal returns for you yet.</p>
+              <p className={styles.muted}>No one is listed yet.</p>
             ) : (
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
@@ -324,6 +340,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                     <tr>
                       <th>Name</th>
                       <th>Relationship</th>
+                      <th>Personal taxes with EzPath</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -331,6 +348,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                       <tr key={person.id}>
                         <td>{personName(person)}</td>
                         <td>{RELATIONSHIP_LABELS[person.relationship] ?? person.relationship}</td>
+                        <td>{person.filesPersonalTaxes ? "Yes" : "No"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -376,6 +394,24 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                   </>
                 )}
               </dl>
+              {company.companyRoles_on_company.some((role) => people.some((person) => person.id === role.person.id)) && (
+                <>
+                  <h3 className={styles.panelHeading}>Owners & directors</h3>
+                  <ul className={styles.plainList}>
+                    {company.companyRoles_on_company.map((role) => {
+                      const person = people.find((row) => row.id === role.person.id);
+                      if (!person) return null;
+                      return (
+                        <li key={role.id}>
+                          <strong>{personName(person)}</strong> · {COMPANY_ROLE_LABELS[role.role] ?? role.role}
+                          {role.title ? ` (${role.title})` : ""}
+                          {role.ownershipPercent !== null ? ` · ${role.ownershipPercent}%` : ""}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
               {company.companyRegistrations_on_company.length > 0 && (
                 <>
                   <h3 className={styles.panelHeading}>Registrations</h3>

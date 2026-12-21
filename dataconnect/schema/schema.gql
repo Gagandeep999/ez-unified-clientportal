@@ -78,6 +78,15 @@ enum PersonRelationship {
   OTHER
 }
 
+# A person's role in a business (Owners & directors).
+enum CompanyRoleType {
+  SHAREHOLDER
+  DIRECTOR
+  OFFICER
+  SIGNING_AUTHORITY
+  PARTNER
+}
+
 enum BusinessType {
   CORPORATION
   SOLE_PROPRIETORSHIP
@@ -217,6 +226,9 @@ type Person @table {
   dateOfBirthCiphertext: String
   sinCiphertext: String
   piiKeyVersion: String
+  # False for contacts only (e.g. the owner of a corporation whose personal
+  # taxes EzPath doesn't do).
+  filesPersonalTaxes: Boolean! @default(value: true)
   # Shown masked (••• ••• 123) without decrypting.
   sinLast3: String
   hasDateOfBirth: Boolean! @default(value: false)
@@ -247,6 +259,24 @@ type Company @table {
   contactEmail: String
   contactPhone: String
   address: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# A person's role in a business: shareholder (with %), director, officer…
+# Several people per business; a person can have roles in several.
+type CompanyRole @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  company: Company!
+  person: Person!
+  role: CompanyRoleType!
+  # e.g. "President", "Secretary"
+  title: String
+  ownershipPercent: Float
+  startDate: Date
+  endDate: Date
+  notes: String
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
 }
