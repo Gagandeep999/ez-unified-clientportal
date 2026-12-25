@@ -17,6 +17,8 @@ import {
   personName,
 } from "./labels";
 import styles from "./portal.module.css";
+import { Skeleton } from "./Skeleton";
+import { TabIcon } from "./TabIcons";
 import { ClientTeamPanel, entitiesFor } from "./TeamAccess";
 
 type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
@@ -122,7 +124,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
     return <p className={styles.error}>We couldn’t load your workspace. Refresh the page to try again.</p>;
   }
   if (!detail) {
-    return <p className={styles.muted} role="status">Loading your workspace…</p>;
+    return <Skeleton label="Loading your workspace…" cards={3} />;
   }
 
   const { people_on_workspace: people, companies_on_workspace: companies } = detail;
@@ -148,7 +150,8 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
 
   return (
     <>
-      <div className={styles.tabBar} role="tablist">
+      {/* On phones this becomes an app-style tab bar fixed to the bottom. */}
+      <div className={`${styles.tabBar} ${styles.clientTabs}`} role="tablist">
         {tabs.map((option) => (
           <button
             key={option.key}
@@ -159,11 +162,15 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             onClick={() => {
               setTab(option.key);
               setUploadFor(null);
+              window.scrollTo({ top: 0 });
             }}
           >
-            {option.label}
+            <span className={styles.tabIcon}>
+              <TabIcon name={option.key} />
+            </span>
+            <span className={styles.tabLabel}>{option.label}</span>
             {option.key === "home" && needed.length > 0 && (
-              <span className={`${styles.badge} ${styles.badgeWarn}`}>{needed.length}</span>
+              <span className={`${styles.badge} ${styles.badgeWarn} ${styles.tabBadge}`}>{needed.length}</span>
             )}
           </button>
         ))}
@@ -181,16 +188,20 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                   const period = periodLabel(filing.frequency, filing.nextPeriodEnd);
                   return (
                     <li key={filing.id}>
-                      <span>
-                        <strong>{who}</strong> · {filing.reportName} for {period}
+                      <span className={styles.neededIcon} aria-hidden="true">
+                        <TabIcon name="documents" />
+                      </span>
+                      <span className={styles.neededText}>
+                        <strong>
+                          {filing.reportName} · {period}
+                        </strong>
                         <span className={styles.subtle}>
-                          {" "}
-                          · please send your documents · filing due {formatDate(filing.nextDueDate)}
-                        </span>{" "}
+                          {who} · please send your documents · filing due {formatDate(filing.nextDueDate)}
+                        </span>
                         <DueBadge dueDate={filing.nextDueDate} />
                       </span>
                       <button
-                        className={styles.primaryButton}
+                        className={`${styles.primaryButton} ${styles.compactButton}`}
                         type="button"
                         onClick={() => {
                           setUploadFor({
@@ -495,6 +506,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
           )}
         </>
       )}
+      <div className={styles.tabBarSpacer} aria-hidden="true" />
     </>
   );
 }
@@ -552,7 +564,7 @@ export function ClientHome({ email, uid }: { email: string; uid: string }) {
           We couldn’t load your workspace. Refresh the page to try again.
         </p>
       ) : memberships === null ? (
-        <p className={styles.muted} role="status">Loading your workspace…</p>
+        <Skeleton label="Loading your workspace…" cards={3} />
       ) : !current ? (
         <div className={styles.card}>
           <h2>No workspace yet</h2>

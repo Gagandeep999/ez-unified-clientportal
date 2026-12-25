@@ -8,6 +8,7 @@ import { DueBadge, MarkFiledForm, StatusSelect } from "./FilingsPanel";
 import { FollowUpBadge } from "./NotesPanel";
 import { personName } from "./labels";
 import styles from "./portal.module.css";
+import { Skeleton } from "./Skeleton";
 
 type OpenFiling = {
   id: string;
@@ -241,7 +242,7 @@ export function DeadlinesBoard() {
       </div>
 
       {!filings ? (
-        <p className={styles.muted} role="status">Loading deadlines…</p>
+        <Skeleton label="Loading deadlines…" cards={2} />
       ) : filings.length === 0 ? (
         <div className={styles.card}>
           <p className={styles.muted}>

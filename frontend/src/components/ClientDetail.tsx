@@ -20,6 +20,7 @@ import {
   personName,
 } from "./labels";
 import styles from "./portal.module.css";
+import { Skeleton } from "./Skeleton";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
@@ -469,7 +470,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
     );
   }
   if (!workspace) {
-    return <p className={styles.muted} role="status">Loading client…</p>;
+    return <Skeleton label="Loading client…" cards={3} />;
   }
 
   const people = workspace.people_on_workspace;

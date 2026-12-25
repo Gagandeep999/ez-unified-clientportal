@@ -228,7 +228,9 @@ export function AttentionCard({
                 <span className={`${styles.badge} ${TONE_CLASS[item.tone]}`}>{item.badge}</span>
                 <span className={styles.attentionText}>
                   <strong>{item.client}</strong>
-                  {item.about && <span className={styles.subtle}> · {item.about}</span>}
+                  {item.about && item.about !== item.client && (
+                    <span className={styles.subtle}> · {item.about}</span>
+                  )}
                   <span className={styles.attentionProblem}>{item.problem}</span>
                 </span>
                 <span className={styles.attentionAction}>{item.action}</span>

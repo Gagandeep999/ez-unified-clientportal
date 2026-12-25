@@ -29,6 +29,7 @@ import {
 import { FileDocumentForm } from "./FileDocumentForm";
 import { personName } from "./labels";
 import styles from "./portal.module.css";
+import { Skeleton } from "./Skeleton";
 
 type DocumentRow = {
   id: string;
@@ -922,7 +923,7 @@ export function DocumentsPanel({
           </div>
         </div>
       ) : documents === null ? (
-        <p className={styles.emptyText} role="status">Loading documents…</p>
+        <Skeleton label="Loading documents…" cards={1} />
       ) : visible.length === 0 ? (
         <p className={styles.emptyText}>
           {documents.length > 0

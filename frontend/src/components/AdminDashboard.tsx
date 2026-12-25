@@ -12,6 +12,7 @@ import { DueBadge } from "./FilingsPanel";
 import { MoreMenu } from "./MoreMenu";
 import { type AccessRequestRow, AccessRequestsList } from "./TeamAccess";
 import styles from "./portal.module.css";
+import { Skeleton } from "./Skeleton";
 import { suggestWorkspaceCode } from "./workspaceCode";
 
 type Invitation = {
@@ -937,7 +938,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
 
       <div className={styles.card}>
         {workspaces === null && !loadError ? (
-          <p className={styles.muted} role="status">Loading clients…</p>
+          <Skeleton label="Loading clients…" cards={2} />
         ) : workspaces && workspaces.length === 0 ? (
           <p className={styles.muted}>
             {isAdmin

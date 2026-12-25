@@ -1904,3 +1904,398 @@ fieldset.field {
 .neededList li:first-child {
   border-top: 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* Shared pieces used on every screen size                            */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Skeleton placeholders while a screen loads */
+.skeletonCard {
+  display: grid;
+  gap: 12px;
+}
+
+.skeletonLine {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--divider-subtle) 0%, var(--divider) 40%, var(--divider-subtle) 80%);
+  background-size: 300% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonTitle {
+  width: 45%;
+  height: 18px;
+}
+
+.skeletonShort {
+  width: 65%;
+}
+
+@keyframes skeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonLine {
+    animation: none;
+  }
+}
+
+/* Client tabs: icons only appear in the phone tab bar */
+.tabIcon {
+  display: none;
+}
+
+.tabBarSpacer {
+  display: none;
+}
+
+/* "We need from you" rows: icon, what's needed, one button */
+.neededList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: initial;
+  gap: 12px 14px;
+}
+
+.neededIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--badge-info-bg);
+  color: var(--badge-info-text);
+}
+
+.neededText {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.neededText .subtle {
+  margin-top: 0;
+  font-size: 13px;
+}
+
+.compactButton {
+  min-height: 38px;
+  margin-top: 0;
+  padding: 0 16px;
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones: app-like look (softer cards, bottom tab bar, sheets)       */
+
+@media (max-width: 700px) {
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .primaryButton:active:not(:disabled),
+  .secondaryButton:active:not(:disabled),
+  .entityCard:active,
+  .moreMenuList > a:active,
+  .moreMenuList > button:active {
+    transform: scale(0.97);
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    transition: transform 120ms ease, background 140ms ease;
+    border-radius: 12px;
+  }
+
+  .eyebrow {
+    margin-bottom: 4px;
+    font-size: 10px;
+  }
+
+  .title {
+    margin-bottom: 2px;
+    font-size: 28px;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+  }
+
+  .pageHeader .muted {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* Cards: no hard outline, rounded corners and a soft lift */
+  .card {
+    margin-top: 14px;
+    padding: 18px;
+    border-color: transparent;
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgb(15 25 50 / 6%), 0 8px 24px rgb(15 25 50 / 6%);
+  }
+
+  .card h2 {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  .attentionCard {
+    border-color: transparent;
+    background:
+      linear-gradient(180deg, var(--badge-info-bg), var(--surface) 120px),
+      var(--surface);
+    box-shadow: inset 0 0 0 1px var(--review-border), 0 8px 24px rgb(15 25 50 / 7%);
+  }
+
+  /* Inner tiles: radius = card radius minus its padding gap, so corners nest */
+  .neededList li {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-top: 10px;
+    padding: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--divider-subtle), 0 2px 6px rgb(15 25 50 / 7%);
+  }
+
+  .neededList li:first-child {
+    margin-top: 4px;
+  }
+
+  .neededList .compactButton {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .alertTile,
+  .entityCard {
+    border-radius: 14px;
+  }
+
+  /* Tables as cards: first cell is the title, the rest are quieter details */
+  .table tr {
+    padding: 14px 0;
+  }
+
+  .table td:first-child {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .table td:not(:first-child):not(.rowActions) {
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+
+  /* Staff tabs: scrolling pills instead of underlined tabs */
+  .tabBar:not(.clientTabs) {
+    gap: 8px;
+    padding: 2px 14px 4px;
+    border-bottom: 0;
+  }
+
+  .tabBar:not(.clientTabs) .tab {
+    margin-bottom: 0;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: var(--text-secondary);
+  }
+
+  .tabBar:not(.clientTabs) .tabActive {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .tabBar:not(.clientTabs) .tabActive .tabCount {
+    background: rgb(255 255 255 / 22%);
+    color: #fff;
+  }
+
+  /* Client tabs: fixed bottom bar with icons, like a phone app */
+  .clientTabs {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0;
+    margin: 0;
+    padding: 6px max(6px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right));
+    overflow: visible;
+    border-top: 1px solid var(--divider);
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    backdrop-filter: saturate(180%) blur(18px);
+  }
+
+  .clientTabs .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 6px 2px 4px;
+    border: 0;
+    border-radius: 12px;
+    color: var(--text-subtle);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .clientTabs .tabIcon {
+    display: grid;
+    width: 46px;
+    height: 28px;
+    place-items: center;
+    border-radius: 999px;
+    transition: background 160ms ease;
+  }
+
+  .clientTabs .tabActive,
+  .clientTabs .tabActive:hover {
+    color: var(--accent);
+  }
+
+  .clientTabs .tabActive .tabIcon {
+    background: var(--badge-info-bg);
+  }
+
+  .clientTabs .tabLabel {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clientTabs .tabBadge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    min-width: 18px;
+    padding: 1px 5px;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .tabBarSpacer {
+    display: block;
+    height: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  /* "⋯" menus open as a bottom sheet */
+  .moreMenu[open] > summary::before {
+    content: "";
+    position: fixed;
+    z-index: 49;
+    inset: 0;
+    background: rgb(10 16 30 / 38%);
+    cursor: default;
+  }
+
+  .moreMenuList {
+    top: auto !important;
+    right: 8px !important;
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    left: 8px;
+    min-width: 0;
+    padding: 8px;
+    border: 0;
+    border-radius: 20px;
+    box-shadow: 0 -8px 40px rgb(10 16 30 / 25%);
+    animation: sheetUp 180ms ease-out;
+  }
+
+  .moreMenuList > a,
+  .moreMenuList > button {
+    min-height: 50px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .moreMenuList > a + a,
+  .moreMenuList > button + button,
+  .moreMenuList > a + button,
+  .moreMenuList > button + a {
+    border-top: 1px solid var(--divider-subtle);
+    border-radius: 0;
+  }
+
+  .attentionList li {
+    padding: 14px 0;
+  }
+
+  /* Header buttons: a tidy two-column grid instead of ragged wrapping */
+  .pageHeader > .rowButtons {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pageHeader > .rowButtons > *,
+  .pageHeader > .rowButtons > .moreMenu > summary {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .pageHeader > .rowButtons > .moreMenu {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .pageHeader > .rowButtons > .primaryButton {
+    grid-column: 1 / -1;
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .uploadFor {
+    border-radius: 14px;
+  }
+
+  .uploadBox {
+    border-radius: 16px;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

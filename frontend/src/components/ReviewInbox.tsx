@@ -9,6 +9,7 @@ import type { LabelOptions } from "./DocumentLabelFields";
 import { FileDocumentForm } from "./FileDocumentForm";
 import { personName } from "./labels";
 import styles from "./portal.module.css";
+import { Skeleton } from "./Skeleton";
 
 type InboxDocument = {
   id: string;
@@ -123,7 +124,7 @@ export function ReviewInbox() {
 
       <div className={styles.card}>
         {documents === null ? (
-          <p className={styles.muted} role="status">Loading…</p>
+          <Skeleton cards={2} />
         ) : documents.length === 0 ? (
           <p className={styles.muted}>Nothing to review. You’re all caught up.</p>
         ) : (
