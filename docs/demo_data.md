@@ -1,26 +1,28 @@
-# Demo client data: Maple & Rye Bakery
+# Demo client data: Q-Branch Gadgets (spy theme)
 
-Everything here is invented. Sample files are in `docs/samples/demo/`.
-Phone numbers use the 555-01xx range, which is reserved for fiction;
-people's emails use example.com, which can't receive mail.
+Everything here is invented, with nods to the spy films rather than their
+actual characters. Sample files are in `docs/samples/demo/` (watermarked
+SAMPLE). Phone numbers use the 555-01xx range reserved for fiction; people's
+emails use example.com, which can't receive mail.
 
 ## Client (Edit client)
 
 | Field | Value |
 |---|---|
-| Client name | Maple & Rye Bakery |
-| Code | DMO (already set) |
-| Contact email | demo@ezpathconsulting.com (already set) |
-| Phone | 514-555-0142 |
-| Address | 1475 Rue des Érables, Laval, QC H7X 0A0 |
+| Client name | Q-Branch Gadgets |
+| Code | DMO |
+| Contact email | demo@ezpathconsulting.com |
+| Phone | 514-555-0107 |
+| Address | 707 Rue des Agents-Secrets, Laval, QC H7X 0A7 |
 
 ## People
 
-| | Sophie Tremblay | Daniel Okafor | Marc Roy |
+| | James Bondurant | Penny Moneyworth | Vesper Lindqvist |
 |---|---|---|---|
-| Relationship | Primary | Other | Spouse / partner (of Sophie) |
-| Email | sophie.tremblay@example.com | daniel.okafor@example.com | marc.roy@example.com |
-| Phone | 514-555-0167 | 514-555-0188 | 514-555-0119 |
+| Preferred name | James | Penny | Vesper |
+| Relationship | Primary | Other (business partner) | Spouse / partner (of James) |
+| Email | james.bondurant@example.com | penny.moneyworth@example.com | vesper.lindqvist@example.com |
+| Phone | 514-555-0107 | 514-555-0170 | 514-555-0177 |
 | EzPath does personal taxes | Yes | Yes | Yes |
 | SIN / date of birth | leave blank | leave blank | leave blank |
 
@@ -28,43 +30,43 @@ people's emails use example.com, which can't receive mail.
 
 | Field | Value |
 |---|---|
-| Name | Maple & Rye Bakery Inc. |
+| Name | Q-Branch Gadgets Inc. |
 | Type | Corporation |
-| Industry | Bakery and café |
+| Industry | Specialty gadgets and gear |
 | Fiscal year end | December |
-| Corporation number | 1179342685 |
-| Email / phone | bonjour@example.com · 514-555-0142 |
-| Address | 1475 Rue des Érables, Laval, QC H7X 0A0 |
+| Corporation number | 1170070071 |
+| Email / phone | hq@example.com · 514-555-0107 |
+| Address | 707 Rue des Agents-Secrets, Laval, QC H7X 0A7 |
 
 Registrations (made-up numbers):
 
 | Authority | Type | Number |
 |---|---|---|
-| CRA | Business number (BN) | 741362985 |
-| CRA | GST/HST account (RT) | 741362985 RT0001 |
-| CRA | Payroll account (RP) | 741362985 RP0001 |
-| CRA | Corporate income tax (RC) | 741362985 RC0001 |
-| Revenu Québec | QST account (TQ) | 1226789541 TQ0001 |
-| Revenu Québec | Identification number (IC) | 1226789541 |
-| Registraire des entreprises (REQ) | NEQ | 1179342685 |
+| CRA | Business number (BN) | 870070071 |
+| CRA | GST/HST account (RT) | 870070071 RT0001 |
+| CRA | Payroll account (RP) | 870070071 RP0001 |
+| CRA | Corporate income tax (RC) | 870070071 RC0001 |
+| Revenu Québec | QST account (TQ) | 1200700707 TQ0001 |
+| Revenu Québec | Identification number (IC) | 1200700707 |
+| Registraire des entreprises (REQ) | NEQ | 1170070071 |
 
 Owners & directors:
 
 | Person | Role | Title | Ownership |
 |---|---|---|---|
-| Sophie Tremblay | Shareholder | | 60% |
-| Sophie Tremblay | Director | President | |
-| Daniel Okafor | Shareholder | | 40% |
-| Daniel Okafor | Director | Secretary | |
+| James Bondurant | Shareholder | | 70% |
+| James Bondurant | Director | President | |
+| Penny Moneyworth | Shareholder | | 30% |
+| Penny Moneyworth | Director | Secretary-Treasurer | |
 
 ## Filings
 
-Status matters: **Waiting on client** is what puts an item under the client's
-"We need from you". Tip: add GST/QST starting at Q3 2026, then **Mark filed**
-(confirmation `QST-2026-Q3-48213`, filed Oct 30, 2026) so it moves to Q4
+**Waiting on client** is what puts an item under the client's "We need
+from you". Tip: add GST/QST starting at Q3 2026, then **Mark filed**
+(confirmation `QST-2026-Q3-00707`, filed Oct 30, 2026) so it moves to Q4
 and shows a filed history.
 
-Business (Maple & Rye Bakery Inc.):
+Business (Q-Branch Gadgets Inc.):
 
 | Filing | Frequency | Next period | Status |
 |---|---|---|---|
@@ -82,40 +84,41 @@ People:
 
 | Person | Filing | Period | Status |
 |---|---|---|---|
-| Sophie Tremblay | T1 personal | 2026 | Waiting on client |
-| Sophie Tremblay | TP-1 Québec | 2026 | Waiting on client |
-| Daniel Okafor | T1 + TP-1 | 2026 | Not started |
-| Marc Roy | T1 + TP-1 | 2026 | Not started |
+| James Bondurant | T1 personal | 2026 | Waiting on client |
+| James Bondurant | TP-1 Québec | 2026 | Waiting on client |
+| Penny Moneyworth | T1 + TP-1 | 2026 | Not started |
+| Vesper Lindqvist | T1 + TP-1 | 2026 | Not started |
 
 ## Documents (upload as staff, visible to the client)
 
 | File | Type | Belongs to | Year / period |
 |---|---|---|---|
-| 2025 Financial statements - Maple and Rye Bakery.pdf | Financial statement | Business | 2025 |
+| 2025 Financial statements - Q-Branch Gadgets.pdf | Financial statement | Business | 2025 |
 | 2025 Corporate tax summary - T2 and CO-17.pdf | Corporate tax | Business | 2025 |
 | GST-QST return Q3 2026 - summary.pdf | GST/QST return | Business | 2026 Q3 |
 | Engagement letter 2026 - signed.pdf | Signed document | Business | 2026 |
-| 2025 Personal tax summary - Sophie Tremblay.pdf | Return summary | Sophie Tremblay | 2025 |
+| 2025 Personal tax summary - James Bondurant.pdf | Return summary | James Bondurant | 2025 |
 
 ## Transactions
 
-Import `demo-maple-rye-chequing-2026Q4.csv` into the business's book
-(Oct 1 to Dec 22, 2026; 88 rows; account name "Desjardins chequing 0412").
-Categorize most rows and leave a handful uncategorized so the progress bar
-looks real. Suggested categories:
+Import `demo-qbranch-chequing-2026Q4.csv` into the business's book
+(Oct 1 to Dec 22, 2026; 77 rows; account name "Chequing 0070").
+Categorize most rows; leave a few uncategorized. Suggested categories:
 
 | Description contains | Category |
 |---|---|
-| SQUARE CANADA, TRAITEUR | Sales |
-| MEUNERIE, LAITERIE | Cost of goods sold (ingredients) |
-| EMBALLAGES, COSTCO | Supplies and packaging |
+| STRIPE, DOUBLE-O AGENCY | Sales |
+| GADGET PARTS, LASER OPTICS | Cost of goods sold (components) |
 | PAIE | Wages |
 | ARC/CRA, REVENU QUEBEC - REMISE | Payroll remittances |
 | REVENU QUEBEC - TPS/TVQ | Sales tax payments |
 | LOYER | Rent |
-| HYDRO-QUEBEC, ENERGIR, BELL | Utilities and telecom |
-| INTACT | Insurance |
-| RBC VISA | Credit card payment |
+| HYDRO-QUEBEC, BELL | Utilities and telecom |
+| ASSURANCE | Insurance |
+| SHAKEN NOT STIRRED, TUXEDO | Meals and entertainment / Uniforms |
+| VOL, HOTEL | Travel |
+| COURRIER | Shipping |
+| VISA AFFAIRES | Credit card payment |
 | FRAIS DE SERVICE | Bank fees |
 
 Staff-only items (notes, credentials) aren't visible in the demo, so skip them.
