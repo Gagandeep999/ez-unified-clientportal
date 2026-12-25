@@ -134,6 +134,13 @@ export interface AdminGetWorkspaceDetailData {
     contactPhone?: string | null;
     address?: string | null;
     createdAt: TimestampString;
+    workspaceInvitations_on_workspace: ({
+      id: UUIDString;
+      email: string;
+      status: WorkspaceInvitationStatus;
+      expiresAt: TimestampString;
+      createdAt: TimestampString;
+    } & WorkspaceInvitation_Key)[];
     people_on_workspace: ({
       id: UUIDString;
       firstName: string;

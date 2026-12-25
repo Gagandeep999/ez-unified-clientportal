@@ -36,7 +36,30 @@ export type MemberRow = {
   scope: string[];
   isActive: boolean;
   acceptedAt: string | null;
+  /**
+   * Staff view only: for a login not accepted yet, whether an invitation
+   * was actually sent. Creating a client makes the login before any email.
+   */
+  invite?: InviteState;
 };
+
+export type InviteState = "invited" | "expired" | "cancelled" | "none";
+
+/** The latest invitation for this email decides what a not-yet-accepted login shows. */
+export function inviteStateFor(
+  email: string,
+  invitations: { email: string; status: string; expiresAt: string; createdAt: string }[],
+): InviteState {
+  const latest = invitations
+    .filter((row) => row.email.toLowerCase() === email.toLowerCase())
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!latest) return "none";
+  if (latest.status === "PENDING") {
+    return new Date(latest.expiresAt).getTime() > Date.now() ? "invited" : "expired";
+  }
+  if (latest.status === "EXPIRED") return "expired";
+  return "cancelled";
+}
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
 const norm = (key: string) => key.replace(/-/g, "").toLowerCase();
@@ -130,7 +153,18 @@ function AccessSelect({
 
 function StatusBadge({ member }: { member: MemberRow }) {
   if (!member.isActive) return <span className={`${styles.badge} ${styles.badgeMuted}`}>Removed</span>;
-  if (!member.acceptedAt) return <span className={`${styles.badge} ${styles.badgeInfo}`}>Invited</span>;
+  if (!member.acceptedAt) {
+    switch (member.invite) {
+      case "none":
+        return <span className={styles.badge}>Not invited yet</span>;
+      case "expired":
+        return <span className={`${styles.badge} ${styles.badgeWarn}`}>Invite expired</span>;
+      case "cancelled":
+        return <span className={`${styles.badge} ${styles.badgeWarn}`}>Invite cancelled</span>;
+      default:
+        return <span className={`${styles.badge} ${styles.badgeInfo}`}>Invited</span>;
+    }
+  }
   return <span className={`${styles.badge} ${styles.badgeGood}`}>Active</span>;
 }
 

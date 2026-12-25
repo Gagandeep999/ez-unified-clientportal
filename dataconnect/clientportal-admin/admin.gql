@@ -461,6 +461,14 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
     contactPhone
     address
     createdAt
+    # So the client page can tell "invited" from "login created, nothing sent".
+    workspaceInvitations_on_workspace(orderBy: { createdAt: DESC }, limit: 10) {
+      id
+      email
+      status
+      expiresAt
+      createdAt
+    }
     people_on_workspace(orderBy: { createdAt: ASC }) {
       id
       firstName

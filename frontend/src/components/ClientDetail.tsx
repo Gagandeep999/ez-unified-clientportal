@@ -29,7 +29,7 @@ import { LedgerPanel } from "./LedgerPanel";
 import { PersonPii } from "./PersonPii";
 import { type CompanyRoleRow, CompanyRolesPanel } from "./CompanyRolesPanel";
 import { AuditLog } from "./AuditLog";
-import { type AccessRequestRow, AccessRequestsList, AdminMembersPanel, entitiesFor } from "./TeamAccess";
+import { type AccessRequestRow, AccessRequestsList, AdminMembersPanel, entitiesFor, inviteStateFor } from "./TeamAccess";
 import { type FieldDef, type FormValues, RecordForm } from "./RecordForm";
 
 type Registration = {
@@ -107,6 +107,7 @@ type WorkspaceDetail = {
     scope: string[] | null;
     user: { id: string; email: string; displayName: string; isActive: boolean };
   }[];
+  workspaceInvitations_on_workspace: { id: string; email: string; status: string; expiresAt: string; createdAt: string }[];
   workspaceAccessRequests_on_workspace: AccessRequestRow[];
   staffAssignments_on_workspace: { user: { id: string; email: string; displayName: string; isActive: boolean } }[];
 };
@@ -1240,6 +1241,9 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
       scope: member.scope ?? [],
       isActive: member.isActive && member.user.isActive,
       acceptedAt: member.acceptedAt,
+      invite: member.acceptedAt
+        ? undefined
+        : inviteStateFor(member.user.email, workspace!.workspaceInvitations_on_workspace ?? []),
     }));
     return (
       <>
@@ -1335,13 +1339,16 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
 
   const isSelected = (kind: View["kind"], id?: string) =>
     view.kind === kind && (!id || ("id" in view && view.id === id));
+  const INVITE_LABELS = { invited: "Invited", expired: "Invite expired", cancelled: "Invite cancelled", none: "Not invited" };
   const accessLabel = !activeMembership
     ? "Not invited"
     : !activeMembership.user.isActive
       ? "Deactivated"
       : activeMembership.acceptedAt
         ? "Active"
-        : "Invited";
+        : INVITE_LABELS[
+            inviteStateFor(activeMembership.user.email, workspace.workspaceInvitations_on_workspace ?? [])
+          ];
 
   return (
     <>
