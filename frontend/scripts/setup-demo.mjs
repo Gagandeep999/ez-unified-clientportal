@@ -45,7 +45,12 @@ async function main() {
   const auth = getAuth(app);
   const dataConnect = getDataConnect(connectorConfig);
 
-  const authUser = await auth.getUserByEmail(email).catch(() => null);
+  // Only "not found" means the client hasn't been created; anything else
+  // (credentials, permissions, wrong project) is shown as it is.
+  const authUser = await auth.getUserByEmail(email).catch((error) => {
+    if (error?.code === "auth/user-not-found") return null;
+    throw error;
+  });
   if (!authUser) {
     throw new Error(
       `No login for ${email} yet. In the portal, Add client with code ${DEMO_CODE} and contact email ${email}, then run this again.`,
