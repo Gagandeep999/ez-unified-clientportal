@@ -108,6 +108,9 @@ export async function PUT(request: Request, { params }: RouteContext) {
     const oldEmail = requiredEmail(body.oldEmail, "Current email");
     const newEmail = requiredEmail(body.newEmail, "New email");
     const contactName = optionalString(body.contactName, "Contact name", 200);
+    if (newEmail === oldEmail) {
+      throw new ApiError(400, "same_email", `${newEmail} is already this client’s contact email, so there’s nothing to change.`);
+    }
     const { dataConnect, profile: oldProfile, role } = await loadPendingInvitee(
       workspaceId,
       oldEmail,

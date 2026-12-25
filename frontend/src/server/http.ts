@@ -25,10 +25,20 @@ export function jsonError(error: unknown) {
     .replace(/=\([^)]*\)/g, "=(…)")
     .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
     .slice(0, 500);
-  console.error("Unhandled API error", code ?? "", redacted);
+  // A short reference ties what the person sees to the server log line.
+  const reference = Math.random().toString(36).slice(2, 8).toUpperCase();
+  console.error("Unhandled API error", `ref=${reference}`, code ?? "", redacted);
+  const duplicate = /duplicate key|unique constraint|already exists/i.test(message);
   return Response.json(
-    { error: { code: "internal", message: "Something went wrong. Please try again." } },
-    { status: 500 },
+    {
+      error: {
+        code: duplicate ? "conflict" : "internal",
+        message: duplicate
+          ? `That conflicts with something that already exists, so nothing was saved. (Ref ${reference})`
+          : `Something went wrong on our side, so it wasn’t saved. Try again. If it keeps happening, report it with reference ${reference}.`,
+      },
+    },
+    { status: duplicate ? 409 : 500 },
   );
 }
 

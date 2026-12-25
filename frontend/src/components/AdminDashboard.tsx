@@ -498,6 +498,13 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
       setChangeEmail({ ...changeEmail, error: "The two email addresses don’t match." });
       return;
     }
+    if (newEmail === changeEmail.oldEmail.trim().toLowerCase()) {
+      setChangeEmail({
+        ...changeEmail,
+        error: `${newEmail} is already the contact email. Type a different address, or Cancel to keep it.`,
+      });
+      return;
+    }
     setNotice("");
     setLoadError("");
     setRowBusyId(changeEmail.workspace.id);
