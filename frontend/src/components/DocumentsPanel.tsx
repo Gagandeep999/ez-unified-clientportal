@@ -92,9 +92,10 @@ function uploadedByEzPath(document: DocumentRow) {
 function statusBadge(document: DocumentRow, mode: "client" | "admin") {
   if (mode === "client") {
     if (uploadedByEzPath(document)) return { label: "From EzPath", tone: styles.badgeInfo };
+    // Clients see that a file arrived, so they don't send it again.
     return document.state === "FILED"
-      ? { label: "Received", tone: styles.badgeGood }
-      : { label: "Sent", tone: styles.badgeInfo };
+      ? { label: "Received · organized", tone: styles.badgeGood }
+      : { label: "Received · in review", tone: styles.badgeInfo };
   }
   if (document.state === "FILED") return { label: "Organized", tone: styles.badgeGood };
   return { label: "To review", tone: styles.badgeWarn };
@@ -283,7 +284,22 @@ export function DocumentsPanel({
     for (const document of documents ?? []) {
       let node = root;
       node.total += 1;
-      for (const segment of documentFolders(document, code)) {
+      // A To-review file that already says whose it is sits in that
+      // business's or person's folder, so it shows on their page too.
+      const segments = documentFolders(document, code);
+      if (document.state !== "FILED" && (document.company || document.person)) {
+        const company = document.company
+          ? options.companies.find((option) => option.id === document.company?.id)
+          : undefined;
+        const ownerFolder = document.company
+          ? businessFolder({ name: document.company.name, localFolderName: company?.localFolderName })
+          : personFolder({ firstName: document.person!.firstName, lastName: document.person!.lastName });
+        segments.unshift({
+          name: ownerFolder,
+          context: { belongsTo: document.company ? `company:${document.company.id}` : `person:${document.person!.id}` },
+        });
+      }
+      for (const segment of segments) {
         node = ensure(node, segment.name, segment.context);
         node.total += 1;
       }
@@ -441,7 +457,7 @@ export function DocumentsPanel({
       mode === "admin"
         ? uploadLabels.category
           ? labelsToFields(uploadLabels)
-          : { visibility: uploadLabels.visibility }
+          : { visibility: uploadLabels.visibility, belongsTo: uploadLabels.belongsTo }
         : uploadFor
           ? { suggestedYear: String(uploadFor.year) }
           : {};

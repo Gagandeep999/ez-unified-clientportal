@@ -21,6 +21,14 @@ import {
 } from "@/server/documents";
 import { canSeeDocument, requireWorkspaceAccess } from "@/server/workspaceAccess";
 
+/** "company:<id>" or "person:<id>" from the upload form; anything else means general. */
+function parseBelongsTo(value: FormDataEntryValue | null): { personId: string | null; companyId: string | null } {
+  const text = typeof value === "string" ? value : "";
+  if (text.startsWith("company:")) return { personId: null, companyId: text.slice(8) };
+  if (text.startsWith("person:")) return { personId: text.slice(7), companyId: null };
+  return { personId: null, companyId: null };
+}
+
 type RouteContext = { params: Promise<{ workspaceId: string }> };
 
 /** Lists documents: everything for staff, client-visible only for clients. */
@@ -92,6 +100,12 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (labels) {
       await assertLabelsInWorkspace(labels, workspaceId);
     }
+    // Staff uploads left in To review can still say whose they are
+    // ("company:<id>" / "person:<id>"), so they show on that page.
+    const owner = !labels && isAdmin ? parseBelongsTo(form.get("belongsTo")) : { personId: null, companyId: null };
+    if (owner.personId || owner.companyId) {
+      await assertLabelsInWorkspace({ ...owner } as Parameters<typeof assertLabelsInWorkspace>[0], workspaceId);
+    }
 
     const documentId = randomUUID();
     const storagePath = documentStoragePath(workspaceId, documentId);
@@ -137,6 +151,8 @@ export async function POST(request: Request, { params }: RouteContext) {
           visibility,
           suggestedCategory,
           suggestedYear,
+          personId: owner.personId,
+          companyId: owner.companyId,
         });
       }
     } catch (error) {

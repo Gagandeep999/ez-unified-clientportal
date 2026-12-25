@@ -22,6 +22,9 @@ type InboxDocument = {
   suggestedYear: number | null;
   workspace: { id: string; name: string; workspaceCode: string };
   uploadedBy: { id: string; email: string; platformRole: string };
+  /** Set when staff uploaded it from a business's or person's page. */
+  company?: { id: string; name: string } | null;
+  person?: { id: string; firstName: string; lastName: string; preferredName: string | null } | null;
 };
 
 type WorkspaceOptionsResponse = {

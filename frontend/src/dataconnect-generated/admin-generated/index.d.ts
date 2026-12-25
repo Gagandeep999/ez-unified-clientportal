@@ -373,6 +373,16 @@ export interface AdminListDocumentsToReviewData {
       email: string;
       platformRole: PlatformRole;
     } & UserProfile_Key;
+    company?: {
+      id: UUIDString;
+      name: string;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    } & Person_Key;
   } & WorkspaceDocument_Key)[];
 }
 
@@ -1870,6 +1880,8 @@ export interface InsertWorkspaceDocumentVariables {
   visibility: DocumentVisibility;
   suggestedCategory?: DocumentCategory | null;
   suggestedYear?: number | null;
+  personId?: UUIDString | null;
+  companyId?: UUIDString | null;
 }
 
 export interface LedgerCategoryEvent_Key {

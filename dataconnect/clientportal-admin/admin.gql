@@ -1214,6 +1214,10 @@ mutation InsertWorkspaceDocument(
   $visibility: DocumentVisibility!
   $suggestedCategory: DocumentCategory
   $suggestedYear: Int
+  # Staff uploading from a business's or person's page: keep who it's for,
+  # even though the folder is chosen later.
+  $personId: UUID
+  $companyId: UUID
 ) @auth(level: NO_ACCESS) @transaction {
   workspaceDocument_insert(
     data: {
@@ -1229,6 +1233,8 @@ mutation InsertWorkspaceDocument(
       state: TO_REVIEW
       suggestedCategory: $suggestedCategory
       suggestedYear: $suggestedYear
+      personId: $personId
+      companyId: $companyId
     }
   )
   auditEvent_insert(
@@ -1422,6 +1428,16 @@ query AdminListDocumentsToReview @auth(level: NO_ACCESS) {
       id
       email
       platformRole
+    }
+    company {
+      id
+      name
+    }
+    person {
+      id
+      firstName
+      lastName
+      preferredName
     }
   }
 }
