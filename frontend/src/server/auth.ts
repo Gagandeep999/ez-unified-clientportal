@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getUserProfileForServer, listStaffAssignmentsForUser } from "@dataconnect/admin-generated";
+import { isReadRequest } from "./demo";
 import { adminAuth, adminDataConnect } from "./firebaseAdmin";
 import { ApiError } from "./http";
 
@@ -9,6 +10,8 @@ export type VerifiedCaller = {
   email: string;
   /** When the user last entered their password (seconds since epoch). */
   authTime: number;
+  /** The shared demo login: read-only everywhere. */
+  isDemo: boolean;
 };
 
 /** Verifies the Firebase ID token in the Authorization header. */
@@ -30,7 +33,14 @@ export async function requireVerifiedUser(request: Request): Promise<VerifiedCal
     throw new ApiError(403, "email_not_verified", "Verify your email before continuing.");
   }
 
-  return { uid: decoded.uid, email: decoded.email.toLowerCase(), authTime: decoded.auth_time };
+  // The shared marketing demo can look but never change anything. Checked
+  // here so every route is covered, including ones added later.
+  const isDemo = decoded.demo === true;
+  if (isDemo && !isReadRequest(request)) {
+    throw new ApiError(403, "demo_read_only", "This is a demo account, so uploads and changes are turned off.");
+  }
+
+  return { uid: decoded.uid, email: decoded.email.toLowerCase(), authTime: decoded.auth_time, isDemo };
 }
 
 /** Verified caller whose database profile is an active PLATFORM_ADMIN. */

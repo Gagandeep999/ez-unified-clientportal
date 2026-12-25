@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { openDocument, portalApi } from "@/lib/api";
 import { formatDate, periodLabel } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
+import { useIsDemoAccount } from "@/lib/demo";
 import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { LedgerPanel } from "./LedgerPanel";
@@ -92,6 +93,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const [tab, setTab] = useState<Tab>("home");
   const [bookKey, setBookKey] = useState("");
   const [uploadFor, setUploadFor] = useState<{ label: string; year: number } | null>(null);
+  const isDemo = useIsDemoAccount();
 
   useEffect(() => {
     let active = true;
@@ -150,6 +152,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
 
   return (
     <>
+      {isDemo && (
+        <div className={styles.demoBanner} role="note">
+          <strong>You’re exploring a demo.</strong> Everything here is sample data. Look around
+          freely; uploads and changes are turned off.
+        </div>
+      )}
+
       {/* On phones this becomes an app-style tab bar fixed to the bottom. */}
       <div className={`${styles.tabBar} ${styles.clientTabs}`} role="tablist">
         {tabs.map((option) => (
@@ -309,6 +318,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             currentUserId={uid}
             uploadFor={uploadFor}
             onClearUploadFor={() => setUploadFor(null)}
+            readOnly={isDemo}
           />
         </div>
       )}

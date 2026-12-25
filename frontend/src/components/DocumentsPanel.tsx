@@ -129,6 +129,7 @@ export function DocumentsPanel({
   workspaceCode,
   uploadFor = null,
   onClearUploadFor,
+  readOnly = false,
 }: {
   workspaceId: string;
   mode: "client" | "admin";
@@ -141,6 +142,8 @@ export function DocumentsPanel({
   /** Client mode: what EzPath asked for, so the upload carries its year. */
   uploadFor?: { label: string; year: number } | null;
   onClearUploadFor?: () => void;
+  /** Demo account: browse and open only. */
+  readOnly?: boolean;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   // A business's or person's own Documents tab shows and uploads only theirs.
@@ -528,8 +531,8 @@ export function DocumentsPanel({
         ? String(document.suggestedYear)
         : "");
     const canDelete =
-      mode === "admin" ||
-      (document.uploadedBy.id === currentUserId && document.state === "TO_REVIEW");
+      !readOnly &&
+      (mode === "admin" || (document.uploadedBy.id === currentUserId && document.state === "TO_REVIEW"));
     return (
       <Fragment key={document.id}>
         <tr>
@@ -631,6 +634,14 @@ export function DocumentsPanel({
 
   return (
     <div>
+      {readOnly ? (
+        <div className={styles.uploadFor}>
+          <span>
+            This is a demo account, so uploading is turned off. In a real account, this is where you
+            send EzPath your statements, slips and receipts.
+          </span>
+        </div>
+      ) : (
       <div className={styles.uploadBox} ref={uploadBox}>
         {mode === "admin" && (
           <DocumentLabelFields
@@ -726,6 +737,7 @@ export function DocumentsPanel({
         )}
         {progress && <p className={styles.muted} role="status">{progress}</p>}
       </div>
+      )}
 
       {uploadedNames && (
         <div className={styles.uploadSuccess} ref={successBox} role="status">
