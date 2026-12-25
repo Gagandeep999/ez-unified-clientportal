@@ -98,6 +98,8 @@ const SENSITIVE = new Set([
   "staff.deactivate",
 ]);
 
+const PAGE = 50;
+
 const timestamp = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short" });
 
 /** Who did what and when, for one client or everyone. */
@@ -107,6 +109,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
   const [search, setSearch] = useState("");
   const [who, setWho] = useState("");
   const [onlySensitive, setOnlySensitive] = useState(false);
+  const [shown, setShown] = useState(PAGE);
 
   const load = useCallback(async () => {
     try {
@@ -179,7 +182,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
               </tr>
             </thead>
             <tbody>
-              {visible.map((event) => (
+              {visible.slice(0, shown).map((event) => (
                 <tr key={event.id}>
                   <td className={styles.subtle}>{timestamp.format(new Date(event.createdAt))}</td>
                   <td>
@@ -206,7 +209,14 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
           </table>
         </div>
       )}
-      <p className={styles.subtle}>Showing the latest {events?.length ?? 0} events.</p>
+      {visible.length > shown && (
+        <button className={styles.secondaryButton} type="button" onClick={() => setShown(shown + PAGE)}>
+          Show more ({visible.length - shown} left)
+        </button>
+      )}
+      <p className={styles.subtle}>
+        Showing {Math.min(shown, visible.length)} of the latest {events?.length ?? 0} events.
+      </p>
     </>
   );
 }

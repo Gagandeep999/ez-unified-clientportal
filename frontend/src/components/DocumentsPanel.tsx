@@ -126,6 +126,8 @@ export function DocumentsPanel({
   personId,
   showExport = false,
   workspaceCode,
+  uploadFor = null,
+  onClearUploadFor,
 }: {
   workspaceId: string;
   mode: "client" | "admin";
@@ -135,6 +137,9 @@ export function DocumentsPanel({
   personId?: string;
   showExport?: boolean;
   workspaceCode?: string;
+  /** Client mode: what EzPath asked for, so the upload carries its year. */
+  uploadFor?: { label: string; year: number } | null;
+  onClearUploadFor?: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   // A business's or person's own Documents tab shows and uploads only theirs.
@@ -433,7 +438,9 @@ export function DocumentsPanel({
         ? uploadLabels.category
           ? labelsToFields(uploadLabels)
           : { visibility: uploadLabels.visibility }
-        : {};
+        : uploadFor
+          ? { suggestedYear: String(uploadFor.year) }
+          : {};
     const failures: string[] = [];
     const done: string[] = [];
     for (const [index, file] of files.entries()) {
@@ -635,6 +642,18 @@ export function DocumentsPanel({
               uploadLabels.category ? { filename: "<file name>", workspaceCode } : undefined
             }
           />
+        )}
+        {mode === "client" && uploadFor && (
+          <div className={styles.uploadFor}>
+            <span>
+              Uploading for <strong>{uploadFor.label}</strong>
+            </span>
+            {onClearUploadFor && (
+              <button className={styles.linkButton} type="button" onClick={onClearUploadFor}>
+                Upload something else
+              </button>
+            )}
+          </div>
         )}
         {mode === "client" && (
           <p className={styles.muted}>

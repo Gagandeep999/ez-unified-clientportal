@@ -74,6 +74,7 @@ export function LedgerPanel({
   const [noteId, setNoteId] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmUndoId, setConfirmUndoId] = useState<string | null>(null);
 
   const base = `/api/workspaces/${workspaceId}/ledger`;
   const load = useCallback(async () => {
@@ -262,20 +263,34 @@ export function LedgerPanel({
                     {row.skippedCount ? `, ${row.skippedCount} skipped` : ""} · {dateFormat.format(new Date(row.createdAt))} ·{" "}
                     {row.uploadedBy.email}
                   </span>
-                  <button
-                    className={styles.dangerLink}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      if (!window.confirm(`Undo this import? Its ${row.rowCount} transactions and their categories are removed.`)) return;
-                      void act(async () => {
-                        await portalApi(`${base}/imports/${row.id}?book=${encodeURIComponent(book)}`, { method: "DELETE" });
-                        return "Import undone.";
-                      });
-                    }}
-                  >
-                    Undo import
-                  </button>
+                  {confirmUndoId === row.id ? (
+                    <span className={styles.confirmBox}>
+                      <span>
+                        Remove its {row.rowCount} transactions and their categories?
+                      </span>
+                      <button
+                        className={styles.dangerLink}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setConfirmUndoId(null);
+                          void act(async () => {
+                            await portalApi(`${base}/imports/${row.id}?book=${encodeURIComponent(book)}`, { method: "DELETE" });
+                            return "Import undone.";
+                          });
+                        }}
+                      >
+                        Yes, undo import
+                      </button>
+                      <button className={styles.linkButton} type="button" onClick={() => setConfirmUndoId(null)}>
+                        Keep
+                      </button>
+                    </span>
+                  ) : (
+                    <button className={styles.dangerLink} type="button" disabled={busy} onClick={() => setConfirmUndoId(row.id)}>
+                      Undo import
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

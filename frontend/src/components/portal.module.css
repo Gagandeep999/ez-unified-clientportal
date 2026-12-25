@@ -1731,3 +1731,176 @@ fieldset.field {
   font-size: 18px;
   font-weight: 700;
 }
+
+/* "⋯" and "More ▾" menus */
+.moreMenu {
+  position: relative;
+  display: inline-block;
+}
+
+.moreMenuSummary,
+.moreMenuSummaryButton {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.moreMenuSummary::-webkit-details-marker,
+.moreMenuSummaryButton::-webkit-details-marker {
+  display: none;
+}
+
+.moreMenuSummary {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.moreMenuSummary:hover,
+.moreMenu[open] > .moreMenuSummary {
+  background: var(--surface-hover);
+}
+
+.moreMenuSummaryButton {
+  display: inline-grid;
+  place-items: center;
+}
+
+.moreMenuList {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgb(15 25 50 / 16%);
+}
+
+.moreMenuList > a,
+.moreMenuList > button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.moreMenuList > a:hover,
+.moreMenuList > button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.moreMenuList > .menuDanger {
+  color: var(--danger);
+}
+
+/* Needs attention */
+.attentionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.attentionList {
+  margin: 10px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.attentionList li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--divider-subtle);
+  font-size: 14px;
+}
+
+.attentionList li:first-child {
+  border-top: 0;
+}
+
+.attentionList .badge {
+  justify-self: start;
+}
+
+.attentionProblem {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+.attentionAction,
+.attentionActions {
+  display: inline-flex;
+  gap: 14px;
+  justify-content: flex-end;
+}
+
+.nextDueName {
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .attentionList li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .attentionList .badge {
+    grid-column: 1 / -1;
+  }
+}
+
+/* "Uploading for" hint on the client's Documents tab */
+.uploadFor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--review-border);
+  border-radius: 10px;
+  background: var(--review-bg);
+  font-size: 14px;
+}
+
+.neededList {
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.neededList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.neededList li:first-child {
+  border-top: 0;
+}

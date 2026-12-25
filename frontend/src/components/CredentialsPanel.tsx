@@ -80,6 +80,7 @@ function KeyForm({
   scope,
   about,
   onSaved,
+  onSavedKeepOpen,
   onCancel,
 }: {
   workspaceId: string;
@@ -87,6 +88,8 @@ function KeyForm({
   scope: Scope;
   about: About[];
   onSaved: (message: string) => Promise<void>;
+  /** New keys only: save and leave the form open for the next one. */
+  onSavedKeepOpen?: (message: string) => Promise<void>;
   onCancel: () => void;
 }) {
   const idPrefix = useId();
@@ -98,6 +101,10 @@ function KeyForm({
   const [isActive, setIsActive] = useState(credential?.isActive ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Adding several keys for one agency (user ID, password, security
+  // answer...) is common: keep the agency and "For", clear the rest.
+  const [addAnother, setAddAnother] = useState(false);
+  const labelInput = useRef<HTMLInputElement>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,6 +118,15 @@ function KeyForm({
         await portalApi(`/api/admin/credentials/${credential.id}`, { method: "PATCH", body });
       } else {
         await portalApi(`/api/admin/workspaces/${workspaceId}/credentials`, { method: "POST", body });
+        if (addAnother && onSavedKeepOpen) {
+          await onSavedKeepOpen(`${label} added. Add the next key for ${agency || "this agency"}.`);
+          setLabel("");
+          setSecret("");
+          setNotes("");
+          setBusy(false);
+          labelInput.current?.focus();
+          return;
+        }
       }
       await onSaved(credential ? `${label} saved.` : `${label} added.`);
     } catch (saveError) {
@@ -141,6 +157,7 @@ function KeyForm({
           <span>Key name *</span>
           <input
             id={`${idPrefix}-label`}
+            ref={labelInput}
             required
             maxLength={160}
             list={`${idPrefix}-labels`}
@@ -195,6 +212,12 @@ function KeyForm({
           </label>
         )}
       </div>
+      {!credential && onSavedKeepOpen && (
+        <label className={styles.checkboxField}>
+          <input type="checkbox" checked={addAnother} onChange={(e) => setAddAnother(e.target.checked)} />
+          <span>Add another key for the same agency after this one</span>
+        </label>
+      )}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={`${styles.rowButtons} ${styles.noteActions}`}>
         <button className={styles.primaryButton} type="submit" disabled={busy}>
@@ -460,7 +483,14 @@ export function CredentialsPanel({
         </div>
       )}
       {adding ? (
-        <KeyForm workspaceId={workspaceId} scope={scope} about={about} onSaved={changed} onCancel={() => setAdding(false)} />
+        <KeyForm
+          workspaceId={workspaceId}
+          scope={scope}
+          about={about}
+          onSaved={changed}
+          onSavedKeepOpen={onChanged}
+          onCancel={() => setAdding(false)}
+        />
       ) : (
         <button
           className={styles.secondaryButton}

@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PortalApiError, portalApi, sendInvitationEmail } from "@/lib/api";
-import { todayYmd } from "@/lib/filingCatalog";
+import { formatDate, todayYmd } from "@/lib/filingCatalog";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { readPreference, readRecentClients, type RecentClient, writePreference } from "@/lib/recentClients";
+import { AttentionCard, type DocumentToReview, type OpenFiling, type OpenFollowUp } from "./AttentionCard";
+import { DueBadge } from "./FilingsPanel";
+import { MoreMenu } from "./MoreMenu";
 import { type AccessRequestRow, AccessRequestsList } from "./TeamAccess";
 import styles from "./portal.module.css";
 import { suggestWorkspaceCode } from "./workspaceCode";
@@ -161,8 +164,9 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
   const isAdmin = role === "PLATFORM_ADMIN";
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[] | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [toReviewCount, setToReviewCount] = useState<number | null>(null);
-  const [overdueCount, setOverdueCount] = useState<number | null>(null);
+  const [openFilings, setOpenFilings] = useState<OpenFiling[] | null>(null);
+  const [toReview, setToReview] = useState<DocumentToReview[] | null>(null);
+  const [followUps, setFollowUps] = useState<OpenFollowUp[]>([]);
   const [search, setSearch] = useState("");
   const [accessFilter, setAccessFilter] = useState("");
   const [managerFilter, setManagerFilter] = useState("");
@@ -216,20 +220,42 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
     }
   }, []);
 
+  const loadFollowUps = useCallback(async () => {
+    try {
+      const result = await portalApi<{ followUps: OpenFollowUp[] }>("/api/admin/follow-ups");
+      setFollowUps(result.followUps);
+    } catch {
+      setFollowUps([]);
+    }
+  }, []);
+
   useEffect(() => {
     // Defer the initial load so state updates happen after the effect runs.
     void Promise.resolve().then(load);
-    void portalApi<{ documents: unknown[] }>("/api/admin/documents/to-review")
-      .then((result) => setToReviewCount(result.documents.length))
-      .catch(() => setToReviewCount(null));
-    void portalApi<{ filings: { nextDueDate: string }[] }>("/api/admin/filings")
-      .then((result) => {
-        const today = todayYmd();
-        setOverdueCount(result.filings.filter((filing) => filing.nextDueDate < today).length);
-      })
-      .catch(() => setOverdueCount(null));
+    void portalApi<{ documents: DocumentToReview[] }>("/api/admin/documents/to-review")
+      .then((result) => setToReview(result.documents))
+      .catch(() => setToReview(null));
+    void portalApi<{ filings: OpenFiling[] }>("/api/admin/filings")
+      .then((result) => setOpenFilings(result.filings))
+      .catch(() => setOpenFilings(null));
+    void Promise.resolve().then(loadFollowUps);
     if (isAdmin) void Promise.resolve().then(loadAccessRequests);
-  }, [load, loadAccessRequests, isAdmin]);
+  }, [load, loadAccessRequests, loadFollowUps, isAdmin]);
+
+  const toReviewCount = toReview ? toReview.length : null;
+  const overdueCount = useMemo(() => {
+    if (!openFilings) return null;
+    const today = todayYmd();
+    return openFilings.filter((filing) => filing.nextDueDate < today).length;
+  }, [openFilings]);
+  // Soonest open filing per client, for the Next due column (the API sorts by due date).
+  const nextDue = useMemo(() => {
+    const byWorkspace = new Map<string, OpenFiling>();
+    for (const filing of openFilings ?? []) {
+      if (!byWorkspace.has(filing.workspace.id)) byWorkspace.set(filing.workspace.id, filing);
+    }
+    return byWorkspace;
+  }, [openFilings]);
 
   // Sort choice and recently opened clients live in this browser.
   useEffect(() => {
@@ -511,6 +537,21 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
     }
   }
 
+  function startChangeEmail(workspace: WorkspaceRow, state: AccessState) {
+    if (!state.email) return;
+    setNotice("");
+    setConfirmCancelId(null);
+    setDeleting(null);
+    setChangeEmail({
+      workspace,
+      sendInvite: state.kind !== "none",
+      oldEmail: state.email,
+      newEmail: "",
+      confirmEmail: "",
+      error: "",
+    });
+  }
+
   return (
     <>
       <div className={styles.pageHeader}>
@@ -534,20 +575,12 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
           >
             Deadlines{overdueCount ? ` (${overdueCount} overdue)` : ""}
           </Link>
-          <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/learning">
-            Learning notes
-          </Link>
-          <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/audit">
-            Activity log
-          </Link>
-          <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/transaction-settings">
-            Transaction settings
-          </Link>
-          {isAdmin && (
-            <Link className={`${styles.secondaryButton} ${styles.buttonLink}`} href="/staff">
-              Staff
-            </Link>
-          )}
+          <MoreMenu label="More pages" buttonText="More ▾" variant="button">
+            <Link href="/learning">Learning notes</Link>
+            <Link href="/audit">Activity log</Link>
+            <Link href="/transaction-settings">Transaction settings</Link>
+            {isAdmin && <Link href="/staff">Staff</Link>}
+          </MoreMenu>
           {isAdmin && !showForm && (
             <button
               className={styles.primaryButton}
@@ -574,8 +607,26 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
         </p>
       )}
 
+      {!showForm && workspaces && (
+        <AttentionCard
+          filings={(openFilings ?? []).filter((filing) => filing.workspace.status !== "ARCHIVED")}
+          documents={toReview ?? []}
+          followUps={followUps}
+          accessRequestCount={isAdmin ? accessRequests.length : 0}
+          onFollowUpDone={async (note) => {
+            try {
+              await portalApi(`/api/admin/notes/${note.id}`, { method: "PATCH", body: { isDone: true } });
+              setNotice(`Follow-up for ${note.workspace.name} marked done.`);
+              await loadFollowUps();
+            } catch (error) {
+              setLoadError(error instanceof Error ? error.message : "Couldn’t update the follow-up.");
+            }
+          }}
+        />
+      )}
+
       {isAdmin && accessRequests.length > 0 && (
-        <div className={`${styles.card} ${styles.attentionCard}`}>
+        <div id="access-requests" className={`${styles.card} ${styles.attentionCard}`}>
           <h2>Access requests ({accessRequests.length})</h2>
           <p className={styles.muted}>
             Clients asking to give someone else a login. Nothing is sent until you approve.
@@ -990,7 +1041,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                 <tr>
                   <th>Code</th>
                   <th>Client</th>
-                  <th>Contact</th>
+                  <th>Next due</th>
                   <th>Portal access</th>
                   <th aria-label="Actions" />
                 </tr>
@@ -1011,14 +1062,22 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                           <div className={styles.subtle}>Includes {viaById.get(workspace.id)}</div>
                         )}
                         <div className={styles.subtle}>
-                          Added {dateFormat.format(new Date(workspace.createdAt))}
+                          {[state.email ?? workspace.contactEmail, workspace.contactPhone].filter(Boolean).join(" · ") ||
+                            "No contact details"}
                         </div>
                       </td>
                       <td>
-                        {state.email ?? "—"}
-                        {workspace.contactPhone && (
-                          <div className={styles.subtle}>{workspace.contactPhone}</div>
-                        )}
+                        {(() => {
+                          const filing = nextDue.get(workspace.id);
+                          if (!filing) return <span className={styles.subtle}>—</span>;
+                          return (
+                            <>
+                              <span className={styles.nextDueName}>{filing.reportName}</span>
+                              <div className={styles.subtle}>{formatDate(filing.nextDueDate)}</div>
+                              <DueBadge dueDate={filing.nextDueDate} />
+                            </>
+                          );
+                        })()}
                       </td>
                       <td>
                         <AccessBadge state={state} />
@@ -1146,51 +1205,50 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                                 {rowBusyId === workspace.id ? "Sending…" : "Resend invite"}
                               </button>
                             )}
-                            {state.email && (
+                            {state.kind === "cancelled" && state.email && (
                               <button
                                 className={styles.linkButton}
                                 type="button"
                                 disabled={rowBusyId !== null}
-                                onClick={() => {
-                                  setNotice("");
-                                  setConfirmCancelId(null);
-                                  setDeleting(null);
-                                  setChangeEmail({
-                                    workspace,
-                                    sendInvite: state.kind !== "none",
-                                    oldEmail: state.email as string,
-                                    newEmail: "",
-                                    confirmEmail: "",
-                                    error: "",
-                                  });
-                                }}
+                                onClick={() => startChangeEmail(workspace, state)}
                               >
-                                {state.kind === "cancelled" ? "Invite again" : "Change email"}
+                                Invite again
                               </button>
                             )}
-                            {(state.kind === "invited" || state.kind === "expired") && (
+                            <MoreMenu label={`More actions for ${workspace.name}`}>
+                              {state.email && state.kind !== "cancelled" && (
+                                <button
+                                  type="button"
+                                  disabled={rowBusyId !== null}
+                                  onClick={() => startChangeEmail(workspace, state)}
+                                >
+                                  Change email
+                                </button>
+                              )}
+                              {(state.kind === "invited" || state.kind === "expired") && (
+                                <button
+                                  className={styles.menuDanger}
+                                  type="button"
+                                  disabled={rowBusyId !== null}
+                                  onClick={() => setConfirmCancelId(workspace.id)}
+                                >
+                                  Cancel invite
+                                </button>
+                              )}
                               <button
-                                className={styles.dangerLink}
+                                className={styles.menuDanger}
                                 type="button"
                                 disabled={rowBusyId !== null}
-                                onClick={() => setConfirmCancelId(workspace.id)}
+                                onClick={() => {
+                                  setNotice("");
+                                  setChangeEmail(null);
+                                  setConfirmCancelId(null);
+                                  setDeleting({ workspace, typedCode: "", error: "" });
+                                }}
                               >
-                                Cancel invite
+                                Delete client…
                               </button>
-                            )}
-                            <button
-                              className={styles.dangerLink}
-                              type="button"
-                              disabled={rowBusyId !== null}
-                              onClick={() => {
-                                setNotice("");
-                                setChangeEmail(null);
-                                setConfirmCancelId(null);
-                                setDeleting({ workspace, typedCode: "", error: "" });
-                              }}
-                            >
-                              Delete client
-                            </button>
+                            </MoreMenu>
                           </div>
                         )}
                         </>

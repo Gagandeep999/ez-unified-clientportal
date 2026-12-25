@@ -8,7 +8,7 @@ import { MONTH_LONG } from "@/lib/fiscal";
 import { getFirebaseDataConnect } from "@/lib/firebase";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { LedgerPanel } from "./LedgerPanel";
-import { type FilingRow, FilingsPanel } from "./FilingsPanel";
+import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
 import {
   BUSINESS_TYPE_LABELS,
   COMPANY_ROLE_LABELS,
@@ -89,6 +89,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
   const [bookKey, setBookKey] = useState("");
+  const [uploadFor, setUploadFor] = useState<{ label: string; year: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -155,7 +156,10 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             role="tab"
             aria-selected={tab === option.key}
             className={`${styles.tab} ${tab === option.key ? styles.tabActive : ""}`}
-            onClick={() => setTab(option.key)}
+            onClick={() => {
+              setTab(option.key);
+              setUploadFor(null);
+            }}
           >
             {option.label}
             {option.key === "home" && needed.length > 0 && (
@@ -172,18 +176,47 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             {needed.length === 0 ? (
               <p className={styles.muted}>Nothing right now. We’ll let you know here when we need something.</p>
             ) : (
-              <ul className={styles.plainList}>
-                {needed.map(({ filing, who }) => (
-                  <li key={filing.id}>
-                    <strong>{who}</strong> · {filing.reportName} for{" "}
-                    {periodLabel(filing.frequency, filing.nextPeriodEnd)}: please send your documents.
-                  </li>
-                ))}
+              <ul className={styles.neededList}>
+                {needed.map(({ filing, who }) => {
+                  const period = periodLabel(filing.frequency, filing.nextPeriodEnd);
+                  return (
+                    <li key={filing.id}>
+                      <span>
+                        <strong>{who}</strong> · {filing.reportName} for {period}
+                        <span className={styles.subtle}>
+                          {" "}
+                          · please send your documents · filing due {formatDate(filing.nextDueDate)}
+                        </span>{" "}
+                        <DueBadge dueDate={filing.nextDueDate} />
+                      </span>
+                      <button
+                        className={styles.primaryButton}
+                        type="button"
+                        onClick={() => {
+                          setUploadFor({
+                            label: `${who} · ${filing.reportName} for ${period}`,
+                            year: Number(filing.nextPeriodEnd.slice(0, 4)),
+                          });
+                          setTab("documents");
+                        }}
+                      >
+                        Upload
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <div className={styles.actions}>
-              <button className={styles.primaryButton} type="button" onClick={() => setTab("documents")}>
-                Upload documents
+              <button
+                className={needed.length ? styles.secondaryButton : styles.primaryButton}
+                type="button"
+                onClick={() => {
+                  setUploadFor(null);
+                  setTab("documents");
+                }}
+              >
+                {needed.length ? "Upload something else" : "Upload documents"}
               </button>
             </div>
           </div>
@@ -210,7 +243,9 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                         <td>{filing.reportName}</td>
                         <td>{who}</td>
                         <td>{periodLabel(filing.frequency, filing.nextPeriodEnd)}</td>
-                        <td>{formatDate(filing.nextDueDate)}</td>
+                        <td>
+                          {formatDate(filing.nextDueDate)} <DueBadge dueDate={filing.nextDueDate} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -257,7 +292,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
 
       {tab === "documents" && (
         <div className={styles.card}>
-          <DocumentsPanel workspaceId={workspaceId} mode="client" currentUserId={uid} />
+          <DocumentsPanel
+            workspaceId={workspaceId}
+            mode="client"
+            currentUserId={uid}
+            uploadFor={uploadFor}
+            onClearUploadFor={() => setUploadFor(null)}
+          />
         </div>
       )}
 
