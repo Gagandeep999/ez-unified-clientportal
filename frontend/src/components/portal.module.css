@@ -2007,11 +2007,6 @@ fieldset.field {
 /* Phones: app-like look (softer cards, bottom tab bar, sheets)       */
 
 @media (max-width: 700px) {
-  button,
-  a {
-    -webkit-tap-highlight-color: transparent;
-  }
-
   .primaryButton:active:not(:disabled),
   .secondaryButton:active:not(:disabled),
   .entityCard:active,
