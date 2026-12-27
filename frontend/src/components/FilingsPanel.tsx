@@ -583,7 +583,7 @@ export function FilingsPanel({
                 const lastClosed = filing.filingPeriods_on_obligation[0];
                 return (
                   <Fragment key={filing.id}>
-                    <tr>
+                    <tr className={showHistory ? styles.filingRowOpen : undefined}>
                       <td>
                         <strong>{filing.reportName}</strong>
                         <div className={styles.subtle}>
@@ -601,12 +601,10 @@ export function FilingsPanel({
                       </td>
                       <td>
                         {active ? (
-                          <>
-                            {formatDate(filing.nextDueDate)}
-                            <div>
-                              <DueBadge dueDate={filing.nextDueDate} />
-                            </div>
-                          </>
+                          <div className={styles.dueLine}>
+                            <div>{formatDate(filing.nextDueDate)}</div>
+                            <DueBadge dueDate={filing.nextDueDate} />
+                          </div>
                         ) : (
                           <span className={`${styles.badge} ${styles.badgeMuted}`}>Inactive</span>
                         )}
@@ -625,6 +623,8 @@ export function FilingsPanel({
                         )}
                       </td>
                       <td className={styles.rowActions}>
+                        {/* Clients only get a History link when there is something to show. */}
+                        {(isAdmin || filing.filingPeriods_on_obligation.length > 0) && (
                         <div className={styles.rowButtons}>
                           {isAdmin && active && (
                             <button
@@ -639,7 +639,12 @@ export function FilingsPanel({
                               Mark filed
                             </button>
                           )}
-                          <button className={styles.linkButton} type="button" onClick={() => toggleHistory(filing.id)}>
+                          <button
+                            className={styles.linkButton}
+                            type="button"
+                            aria-expanded={showHistory}
+                            onClick={() => toggleHistory(filing.id)}
+                          >
                             {showHistory ? "Hide history" : `History (${filing.filingPeriods_on_obligation.length})`}
                           </button>
                           {isAdmin && (
@@ -668,6 +673,7 @@ export function FilingsPanel({
                             </>
                           )}
                         </div>
+                        )}
                         {deletingId === filing.id && (
                           <div className={styles.inlineConfirm}>
                             <span>

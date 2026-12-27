@@ -7,6 +7,7 @@ import { formatDate, periodLabel } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
 import { useIsDemoAccount } from "@/lib/demo";
 import { getFirebaseDataConnect } from "@/lib/firebase";
+import { INLINE_PREVIEW_TYPES } from "./documentCategories";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { LedgerPanel } from "./LedgerPanel";
 import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
@@ -70,6 +71,7 @@ type Me = { access: string; isClientAdministrator: boolean; scoped: boolean };
 type RecentDocument = {
   id: string;
   displayFilename: string;
+  contentType: string;
   createdAt: string;
   uploadedBy: { platformRole?: string };
 };
@@ -289,16 +291,21 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                 {recent.map((document) => (
                   <li key={document.id} className={styles.recentRow}>
                     <span>
-                      <strong>{document.displayFilename}</strong>{" "}
+                      <button
+                        className={`${styles.fileName} ${styles.fileLink}`}
+                        type="button"
+                        onClick={() =>
+                          void openDocument(
+                            document.id,
+                            document.displayFilename,
+                            INLINE_PREVIEW_TYPES.has(document.contentType),
+                          )
+                        }
+                      >
+                        {document.displayFilename}
+                      </button>{" "}
                       <span className={styles.subtle}>{dateFormat.format(new Date(document.createdAt))}</span>
                     </span>
-                    <button
-                      className={styles.linkButton}
-                      type="button"
-                      onClick={() => void openDocument(document.id, document.displayFilename, true)}
-                    >
-                      View
-                    </button>
                   </li>
                 ))}
               </ul>
@@ -365,7 +372,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             <p className={styles.muted}>Transactions will appear here once EzPath imports your statements.</p>
           ) : (
             <>
-              <div className={styles.cardHeader}>
+              <div className={`${styles.cardHeader} ${styles.bookHeader}`}>
                 <h2>Transactions</h2>
                 {books.length > 1 && (
                   <label className={styles.inlineField}>

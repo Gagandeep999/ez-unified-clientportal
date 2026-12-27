@@ -935,9 +935,17 @@
   font-size: 13px;
 }
 
+.table .filingRowOpen td {
+  border-bottom: 0;
+}
+
 .filingSubRow td {
   padding-top: 0;
-  background: var(--code-bg);
+}
+
+.filingSubRow .historyList {
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid var(--divider);
 }
 
 .historyList {
@@ -2305,4 +2313,283 @@ fieldset.field {
   color: var(--text);
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ */
+/* Client documents: the file name opens it, the icon saves a copy     */
+
+.fileLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+}
+
+.fileLink:hover {
+  text-decoration: underline;
+}
+
+.iconButton {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--surface-hover);
+}
+
+.clientDocs .rowButtons {
+  align-items: center;
+}
+
+/* Transactions and filings rows */
+.phoneOnly,
+.ledgerFilterToggle {
+  display: none;
+}
+
+.ledgerTotals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.taxField {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ledgerNoteWide {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
+}
+
+@media (max-width: 700px) {
+  .phoneOnly {
+    display: inline;
+  }
+
+  .dueLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+
+  .table .filingRowOpen {
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+
+  .table .filingSubRow {
+    padding-top: 0;
+  }
+
+  /* "For" picker: its own full-width line, so long names never run off screen */
+  .bookHeader {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 8px;
+  }
+
+  .bookHeader select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bookHeader .inlineField {
+    flex-wrap: nowrap;
+  }
+
+  /* Documents: name on the left, download on the right */
+  .table.clientDocs tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+
+  .table.clientDocs td,
+  .table.clientDocs th {
+    width: auto;
+    grid-column: 1 / -1;
+  }
+
+  .table.clientDocs td:first-child {
+    grid-column: 1;
+  }
+
+  .table.clientDocs td.rowActions {
+    grid-column: 2;
+    grid-row: 1;
+    padding-top: 0;
+  }
+
+  .table.clientDocs td.docConfirmCell {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .docConfirm {
+    justify-content: flex-start;
+  }
+
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Filters: search and one button; the rest unfolds */
+  .ledgerFilters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+  }
+
+  .ledgerFilters .inlineField {
+    display: grid;
+    gap: 4px;
+  }
+
+  .ledgerFilters .inlineField select,
+  .ledgerFilters .inlineField input {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+  }
+
+  .ledgerSearch {
+    order: -2;
+  }
+
+  .ledgerFilters .ledgerFilterToggle {
+    display: block;
+    order: -1;
+  }
+
+  .ledgerFilters .ledgerFilter {
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  .ledgerFiltersOpen .ledgerFilter {
+    display: grid;
+  }
+
+  /* One transaction = one compact card */
+  .table.ledgerTable tr {
+    display: grid;
+    grid-template-areas:
+      "name amount"
+      "meta meta"
+      "category category"
+      "tax note";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .table.ledgerTable.ledgerSelecting tr {
+    grid-template-areas:
+      "pick name amount"
+      ". meta meta"
+      "category category category"
+      "tax tax note";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .table.ledgerTable td {
+    width: auto;
+    padding: 0;
+  }
+
+  .table.ledgerTable td.ledgerDate {
+    display: none;
+  }
+
+  .table.ledgerTable td.ledgerMain {
+    display: contents;
+  }
+
+  .table.ledgerTable td.ledgerPick {
+    grid-area: pick;
+  }
+
+  .ledgerPick input,
+  .taxField input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ledgerName {
+    grid-area: name;
+    color: var(--text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .ledgerMeta {
+    grid-area: meta;
+    margin-top: 0;
+  }
+
+  .table.ledgerTable td.amountCell:not(:first-child) {
+    grid-area: amount;
+    color: var(--text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .table.ledgerTable td.ledgerCategory {
+    grid-area: category;
+    padding: 6px 0 2px;
+  }
+
+  .ledgerCategory .categorySelect {
+    min-height: 44px;
+  }
+
+  .table.ledgerTable td.ledgerTax {
+    grid-area: tax;
+  }
+
+  .taxField {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .ledgerNote {
+    grid-area: note;
+    min-height: 44px;
+  }
+
+  .ledgerNoteWide {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    justify-content: flex-start;
+  }
+
+  /* Sit above the client's fixed tab bar instead of behind it */
+  .bulkBarClient {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
 }

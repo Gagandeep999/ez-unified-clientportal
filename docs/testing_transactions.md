@@ -50,7 +50,7 @@ withdrawals and deposits in separate columns).
    and progress 1 of 8.
 2. Tick both CLIENT PAYMENT rows → bulk bar → Set category **Revenue** →
    **Apply**. Expected: "2 transactions updated."
-3. Tick **Tax incl.** on COSTCO; add a note "Office supplies and snacks".
+3. Tick **Sales tax included** on COSTCO; add a note "Office supplies and snacks".
 
 ## 6. Rules
 
@@ -63,7 +63,8 @@ withdrawals and deposits in separate columns).
 ## 7. The client categorizes (window B)
 
 1. **Transactions** tab. Expected: GG Business transactions, no Import,
-   Categories, Rules or history buttons, no Export/Delete in the bulk bar.
+   Categories, Rules or history buttons. No selection checkboxes until
+   **Select several** is clicked; then no Export/Delete in the bulk bar.
 2. Categorize BELL CANADA → Telephone, add a note on MONTHLY ACCOUNT FEE.
 3. Window A, refresh: the client's category and note are there.
 

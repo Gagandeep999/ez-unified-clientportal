@@ -144,7 +144,10 @@ html {
 html,
 body {
   max-width: 100vw;
+  /* clip, not hidden: hidden would stop sticky bars from sticking.
+     hidden first is the fallback for browsers without clip (iOS 15 and older). */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {

@@ -84,6 +84,14 @@ function sortedChildren(node: FolderNode) {
 }
 const CATEGORY_ORDER = FOLDERS.map((folder) => folder.category);
 
+function DownloadIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
+    </svg>
+  );
+}
+
 function uploadedByEzPath(document: DocumentRow) {
   return document.uploadedBy.platformRole === "PLATFORM_ADMIN" || document.uploadedBy.platformRole === "MANAGER";
 }
@@ -400,7 +408,12 @@ export function DocumentsPanel({
             ) : (
               <span className={styles.treeToggle} />
             )}
-            <button type="button" className={styles.treeName} onClick={() => openFolder(child.path)}>
+            <button
+              type="button"
+              className={styles.treeName}
+              aria-current={isCurrent ? "true" : undefined}
+              onClick={() => openFolder(child.path)}
+            >
               📁 {child.name}
             </button>
             <span className={styles.treeCount}>{child.total || ""}</span>
@@ -519,6 +532,7 @@ export function DocumentsPanel({
   }
 
   const columns = mode === "admin" ? 5 : 3;
+  const tableTone = mode === "client" ? styles.clientDocs : "";
   const rootLabel = mode === "admin" ? "All folders" : "My documents";
   const recentDocuments = [...(documents ?? [])]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -553,7 +567,17 @@ export function DocumentsPanel({
       <Fragment key={document.id}>
         <tr>
           <td>
-            <strong className={styles.fileName}>{document.displayFilename}</strong>
+            {mode === "client" ? (
+              <button
+                className={`${styles.fileName} ${styles.fileLink}`}
+                type="button"
+                onClick={() => handleOpen(document, INLINE_PREVIEW_TYPES.has(document.contentType))}
+              >
+                {document.displayFilename}
+              </button>
+            ) : (
+              <strong className={styles.fileName}>{document.displayFilename}</strong>
+            )}
             <div className={styles.subtle}>
               {dateFormat.format(new Date(document.createdAt))} ·{" "}
               {formatBytes(document.sizeBytes)}
@@ -581,9 +605,9 @@ export function DocumentsPanel({
               {uploadedByEzPath(document) ? "EzPath" : document.uploadedBy.email}
             </td>
           )}
-          <td className={styles.rowActions}>
+          <td className={`${styles.rowActions} ${confirmDeleteId === document.id ? styles.docConfirmCell : ""}`}>
             {confirmDeleteId === document.id ? (
-              <div className={styles.confirmBox}>
+              <div className={`${styles.confirmBox} ${styles.docConfirm}`}>
                 <span>Remove this file?</span>
                 <button
                   className={styles.dangerLink}
@@ -608,17 +632,30 @@ export function DocumentsPanel({
                     {document.state === "FILED" ? "Edit" : "Organize"}
                   </button>
                 )}
-                {INLINE_PREVIEW_TYPES.has(document.contentType) && (
+                {mode === "admin" && INLINE_PREVIEW_TYPES.has(document.contentType) && (
                   <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
                     View
                   </button>
                 )}
-                <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, false)}>
-                  Download
-                </button>
+                {mode === "admin" && (
+                  <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, false)}>
+                    Download
+                  </button>
+                )}
                 {canDelete && (
                   <button className={styles.dangerLink} type="button" onClick={() => setConfirmDeleteId(document.id)}>
                     Remove
+                  </button>
+                )}
+                {mode === "client" && (
+                  <button
+                    className={styles.iconButton}
+                    type="button"
+                    title="Download"
+                    aria-label={`Download ${document.displayFilename}`}
+                    onClick={() => handleOpen(document, false)}
+                  >
+                    <DownloadIcon />
                   </button>
                 )}
               </div>
@@ -869,6 +906,8 @@ export function DocumentsPanel({
           </nav>
 
           <div className={styles.folderPane}>
+            {/* Clients see where they are in the folder list; the path is for staff. */}
+            {mode === "admin" && (
             <div className={styles.folderHeader}>
               <nav className={styles.breadcrumb} aria-label="Current folder">
                 {rootPath.length === 0 && (
@@ -887,7 +926,7 @@ export function DocumentsPanel({
                   ),
                 )}
               </nav>
-              {mode === "admin" && currentPath.length > 0 && (
+              {currentPath.length > 0 && (
                 <div className={styles.rowButtons}>
                   {currentNode.name !== "_ToReview" && (
                     <button className={styles.linkButton} type="button" onClick={() => uploadHere(currentNode)}>
@@ -907,12 +946,13 @@ export function DocumentsPanel({
                 </div>
               )}
             </div>
+            )}
 
             {mode === "client" && currentPath.length === 0 && recentDocuments.length > 0 && (
               <div className={styles.recentBlock}>
                 <h3 className={styles.recentTitle}>Recent</h3>
                 <div className={styles.tableWrap}>
-                  <table className={styles.table}>
+                  <table className={`${styles.table} ${tableTone}`}>
                     <tbody>{recentDocuments.map(renderDocument)}</tbody>
                   </table>
                 </div>
@@ -937,7 +977,7 @@ export function DocumentsPanel({
 
             {currentNode.files.length > 0 ? (
               <div className={styles.tableWrap}>
-                <table className={styles.table}>
+                <table className={`${styles.table} ${tableTone}`}>
                   <tbody>{[...currentNode.files].sort((a, b) => a.displayFilename.localeCompare(b.displayFilename)).map(renderDocument)}</tbody>
                 </table>
               </div>
@@ -962,7 +1002,7 @@ export function DocumentsPanel({
         </p>
       ) : (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${tableTone}`}>
             <tbody>
               {visible.map((group) => (
                 <Fragment key={group.key}>
