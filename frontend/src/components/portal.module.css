@@ -2593,3 +2593,11 @@ fieldset.field {
     bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }
+
+.bulkTax {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+}

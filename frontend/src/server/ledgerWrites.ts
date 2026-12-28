@@ -135,3 +135,16 @@ export async function categorizeLedgerTransactions(variables: {
     { variables },
   );
 }
+
+/** Sets "sales tax included" on several transactions at once. */
+export async function setLedgerTaxIncluded(ids: string[], taxIncluded: boolean) {
+  await adminDataConnect().executeGraphql(
+    `mutation SetLedgerTaxIncluded($ids: [UUID!]!, $taxIncluded: Boolean!) @transaction {
+      ledgerTransaction_updateMany(
+        where: { id: { in: $ids } }
+        data: { taxIncluded: $taxIncluded, updatedAt_expr: "request.time" }
+      )
+    }`,
+    { variables: { ids, taxIncluded } },
+  );
+}

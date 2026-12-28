@@ -73,9 +73,6 @@ export function LedgerPanel({
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // Clients rarely edit in bulk, so their selection checkboxes stay hidden until asked for.
-  const [selectMode, setSelectMode] = useState(false);
-  const selecting = isStaff || selectMode;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [bulkCategory, setBulkCategory] = useState("");
   const [busy, setBusy] = useState(false);
@@ -149,6 +146,15 @@ export function LedgerPanel({
         body: { book, ids, categoryId },
       });
       return ids.length === 1 ? "Saved." : `${result.updated} transactions updated.`;
+    });
+
+  const setTaxIncluded = (ids: string[], taxIncluded: boolean) =>
+    act(async () => {
+      const result = await portalApi<{ updated: number }>(`${base}/tax-included`, {
+        method: "POST",
+        body: { book, ids, taxIncluded },
+      });
+      return `${result.updated} transaction${result.updated === 1 ? "" : "s"} updated.`;
     });
 
   async function exportSelected() {
@@ -387,19 +393,6 @@ export function LedgerPanel({
             <p className={styles.subtle}>
               {filtered.length} shown · in {formatMoney(totals.in)} · out {formatMoney(-totals.out)}
             </p>
-            {!isStaff && (
-              <button
-                className={styles.linkButton}
-                type="button"
-                aria-pressed={selectMode}
-                onClick={() => {
-                  setSelectMode(!selectMode);
-                  setSelected(new Set());
-                }}
-              >
-                {selectMode ? "Done selecting" : "Select several"}
-              </button>
-            )}
           </div>
 
           {categories.length === 0 && (
@@ -413,28 +406,26 @@ export function LedgerPanel({
           )}
 
           <div className={styles.tableWrap}>
-            <table className={`${styles.table} ${styles.ledgerTable} ${selecting ? styles.ledgerSelecting : ""}`}>
+            <table className={`${styles.table} ${styles.ledgerTable} ${styles.ledgerSelecting}`}>
               <thead>
                 <tr>
-                  {selecting && (
-                    <th>
-                      <input
-                        type="checkbox"
-                        aria-label="Select all shown"
-                        checked={visible.length > 0 && visible.every((row) => selected.has(row.id))}
-                        onChange={(e) =>
-                          setSelected((current) => {
-                            const next = new Set(current);
-                            for (const row of visible) {
-                              if (e.target.checked) next.add(row.id);
-                              else next.delete(row.id);
-                            }
-                            return next;
-                          })
-                        }
-                      />
-                    </th>
-                  )}
+                  <th>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all shown"
+                      checked={visible.length > 0 && visible.every((row) => selected.has(row.id))}
+                      onChange={(e) =>
+                        setSelected((current) => {
+                          const next = new Set(current);
+                          for (const row of visible) {
+                            if (e.target.checked) next.add(row.id);
+                            else next.delete(row.id);
+                          }
+                          return next;
+                        })
+                      }
+                    />
+                  </th>
                   <th>Date</th>
                   <th>Description</th>
                   <th>Amount</th>
@@ -445,16 +436,14 @@ export function LedgerPanel({
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.id}>
-                    {selecting && (
-                      <td className={styles.ledgerPick}>
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${row.description}`}
-                          checked={selected.has(row.id)}
-                          onChange={(e) => toggle(row.id, e.target.checked)}
-                        />
-                      </td>
-                    )}
+                    <td className={styles.ledgerPick}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${row.description}`}
+                        checked={selected.has(row.id)}
+                        onChange={(e) => toggle(row.id, e.target.checked)}
+                      />
+                    </td>
                     <td className={`${styles.subtle} ${styles.ledgerDate}`}>{row.transactionDate}</td>
                     <td className={styles.ledgerMain}>
                       <div className={styles.ledgerName}>{row.description}</div>
@@ -560,6 +549,15 @@ export function LedgerPanel({
               <button className={styles.linkButton} type="button" disabled={busy} onClick={() => void setCategory([...selected], bulkCategory || null)}>
                 Apply
               </button>
+              <span className={styles.bulkTax}>
+                <span>Sales tax included:</span>
+                <button className={styles.linkButton} type="button" disabled={busy} onClick={() => void setTaxIncluded([...selected], true)}>
+                  Yes
+                </button>
+                <button className={styles.linkButton} type="button" disabled={busy} onClick={() => void setTaxIncluded([...selected], false)}>
+                  No
+                </button>
+              </span>
               {isStaff && (
                 <>
                   <button className={styles.linkButton} type="button" disabled={busy} onClick={exportSelected}>
