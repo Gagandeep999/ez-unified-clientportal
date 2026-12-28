@@ -61,6 +61,7 @@ query GetWorkspaceForServer($id: UUID!) @auth(level: NO_ACCESS) {
     name
     workspaceCode
     status
+    contactEmail
   }
 }
 
@@ -191,7 +192,8 @@ mutation CreateClientWorkspace(
 }
 
 # Revokes any pending invitation for this email in the workspace and issues a
-# fresh one (used by "Resend invite").
+# fresh one (used by "Resend invite", and "Invite again" after a cancel, which
+# also switches the not-yet-accepted membership back on).
 mutation ReissueWorkspaceInvitation(
   $workspaceId: UUID!
   $inviteEmail: String!
@@ -209,6 +211,10 @@ mutation ReissueWorkspaceInvitation(
       status: { eq: PENDING }
     }
     data: { status: REVOKED, revokedAt_expr: "request.time" }
+  )
+  workspaceMembership_update(
+    key: { workspaceId: $workspaceId, userId: $userId }
+    data: { isActive: true }
   )
   workspaceInvitation_insert(
     data: {

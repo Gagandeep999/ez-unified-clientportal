@@ -66,7 +66,7 @@ async function loadPendingInvitee(workspaceId: string, email: string, requireAct
     throw new ApiError(409, "invalid_role", "Only client invitations can be changed here.");
   }
 
-  return { dataConnect, profile, role };
+  return { dataConnect, profile, role, membership, workspace: workspaceData.workspace };
 }
 
 /** Invite / resend: revokes any pending invitation and issues a fresh one. */
@@ -76,7 +76,16 @@ export async function POST(request: Request, { params }: RouteContext) {
     const { workspaceId } = await params;
     const body = await readJson(request);
     const inviteEmail = requiredEmail(body.email, "Email");
-    const { dataConnect, profile, role } = await loadPendingInvitee(workspaceId, inviteEmail, true);
+    const { dataConnect, profile, role, membership, workspace } = await loadPendingInvitee(
+      workspaceId,
+      inviteEmail,
+      false,
+    );
+    // A cancelled invitation can be sent again, but only to the client's
+    // current contact (not an address that was replaced or removed).
+    if (!membership.isActive && workspace.contactEmail?.toLowerCase() !== inviteEmail) {
+      throw new ApiError(404, "not_found", "That person isn't invited to this client.");
+    }
 
     const invitationId = randomUUID();
     await reissueWorkspaceInvitation(dataConnect, {

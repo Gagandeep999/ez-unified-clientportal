@@ -1801,6 +1801,7 @@ export interface GetWorkspaceForServerData {
     name: string;
     workspaceCode: string;
     status: string;
+    contactEmail?: string | null;
   } & Workspace_Key;
 }
 
@@ -2147,6 +2148,7 @@ export interface RecordFilingPeriodVariables {
 
 export interface ReissueWorkspaceInvitationData {
   workspaceInvitation_updateMany: number;
+  workspaceMembership_update?: WorkspaceMembership_Key | null;
   workspaceInvitation_insert: WorkspaceInvitation_Key;
   auditEvent_insert: AuditEvent_Key;
 }

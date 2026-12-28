@@ -1165,7 +1165,9 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                               Keep
                             </button>
                           </div>
-                        ) : state.kind === "none" && state.email && confirmInviteId === workspace.id ? (
+                        ) : (state.kind === "none" || state.kind === "cancelled") &&
+                          state.email &&
+                          confirmInviteId === workspace.id ? (
                           <div className={styles.confirmBox}>
                             <span>
                               Send the invitation to <strong>{state.email}</strong>?
@@ -1218,13 +1220,17 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
                                 className={styles.linkButton}
                                 type="button"
                                 disabled={rowBusyId !== null}
-                                onClick={() => startChangeEmail(workspace, state)}
+                                onClick={() => {
+                                  setNotice("");
+                                  setConfirmCancelId(null);
+                                  setConfirmInviteId(workspace.id);
+                                }}
                               >
                                 Invite again
                               </button>
                             )}
                             <MoreMenu label={`More actions for ${workspace.name}`}>
-                              {state.email && state.kind !== "cancelled" && (
+                              {state.email && (
                                 <button
                                   type="button"
                                   disabled={rowBusyId !== null}
