@@ -17,7 +17,8 @@ import {
   periodText,
   personFolder,
 } from "@/lib/documentFolders";
-import { formatBytes, INLINE_PREVIEW_TYPES, UPLOAD_ACCEPT, yearOptions } from "./documentCategories";
+import { canPreview, formatBytes, TEXT_PREVIEW_TYPES, UPLOAD_ACCEPT, yearOptions } from "./documentCategories";
+import { useTextPreview } from "./TextPreview";
 import {
   defaultPart,
   DocumentLabelFields,
@@ -155,6 +156,7 @@ export function DocumentsPanel({
   readOnly?: boolean;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const textPreview = useTextPreview();
   // A business's or person's own Documents tab shows and uploads only theirs.
   const scope = companyId ? `company:${companyId}` : personId ? `person:${personId}` : "";
   const [documents, setDocuments] = useState<DocumentRow[] | null>(null);
@@ -497,6 +499,11 @@ export function DocumentsPanel({
 
   async function handleOpen(document: DocumentRow, inline: boolean) {
     setError("");
+    // CSV and .txt open in the portal's own preview; browsers would download them.
+    if (inline && TEXT_PREVIEW_TYPES.has(document.contentType)) {
+      textPreview.show(document);
+      return;
+    }
     try {
       await openDocument(document.id, document.displayFilename, inline);
     } catch (openError) {
@@ -566,12 +573,12 @@ export function DocumentsPanel({
     return (
       <Fragment key={document.id}>
         <tr>
-          <td>
+          <td className={styles.fileCell}>
             {mode === "client" ? (
               <button
                 className={`${styles.fileName} ${styles.fileLink}`}
                 type="button"
-                onClick={() => handleOpen(document, INLINE_PREVIEW_TYPES.has(document.contentType))}
+                onClick={() => handleOpen(document, canPreview(document.contentType))}
               >
                 {document.displayFilename}
               </button>
@@ -632,7 +639,7 @@ export function DocumentsPanel({
                     {document.state === "FILED" ? "Edit" : "Organize"}
                   </button>
                 )}
-                {mode === "admin" && INLINE_PREVIEW_TYPES.has(document.contentType) && (
+                {mode === "admin" && canPreview(document.contentType) && (
                   <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
                     View
                   </button>
@@ -1018,6 +1025,7 @@ export function DocumentsPanel({
           </table>
         </div>
       )}
+      {textPreview.element}
     </div>
   );
 }

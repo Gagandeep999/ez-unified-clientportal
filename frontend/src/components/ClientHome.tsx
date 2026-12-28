@@ -7,7 +7,7 @@ import { formatDate, periodLabel } from "@/lib/filingCatalog";
 import { MONTH_LONG } from "@/lib/fiscal";
 import { useIsDemoAccount } from "@/lib/demo";
 import { getFirebaseDataConnect } from "@/lib/firebase";
-import { INLINE_PREVIEW_TYPES } from "./documentCategories";
+import { INLINE_PREVIEW_TYPES, TEXT_PREVIEW_TYPES } from "./documentCategories";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { LedgerPanel } from "./LedgerPanel";
 import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
@@ -21,6 +21,7 @@ import {
 import styles from "./portal.module.css";
 import { Skeleton } from "./Skeleton";
 import { TabIcon } from "./TabIcons";
+import { useTextPreview } from "./TextPreview";
 import { ClientTeamPanel, entitiesFor } from "./TeamAccess";
 
 type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
@@ -96,6 +97,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const [bookKey, setBookKey] = useState("");
   const [uploadFor, setUploadFor] = useState<{ label: string; year: number } | null>(null);
   const isDemo = useIsDemoAccount();
+  const textPreview = useTextPreview();
 
   useEffect(() => {
     let active = true;
@@ -295,11 +297,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
                         className={`${styles.fileName} ${styles.fileLink}`}
                         type="button"
                         onClick={() =>
-                          void openDocument(
-                            document.id,
-                            document.displayFilename,
-                            INLINE_PREVIEW_TYPES.has(document.contentType),
-                          )
+                          TEXT_PREVIEW_TYPES.has(document.contentType)
+                            ? textPreview.show(document)
+                            : void openDocument(
+                                document.id,
+                                document.displayFilename,
+                                INLINE_PREVIEW_TYPES.has(document.contentType),
+                              )
                         }
                       >
                         {document.displayFilename}
@@ -529,6 +533,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
           )}
         </>
       )}
+      {textPreview.element}
       <div className={styles.tabBarSpacer} aria-hidden="true" />
     </>
   );

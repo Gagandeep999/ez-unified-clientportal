@@ -8,6 +8,14 @@ export const INLINE_PREVIEW_TYPES = new Set([
   "image/webp",
 ]);
 
+/** Shown inside the portal (a table for CSV, plain text for .txt). */
+export const TEXT_PREVIEW_TYPES = new Set(["text/csv", "text/plain"]);
+
+/** Whether the portal can show this file without downloading it. */
+export function canPreview(contentType: string) {
+  return INLINE_PREVIEW_TYPES.has(contentType) || TEXT_PREVIEW_TYPES.has(contentType);
+}
+
 export const UPLOAD_ACCEPT =
   ".pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.tif,.tiff,.csv,.txt,.xls,.xlsx,.doc,.docx";
 

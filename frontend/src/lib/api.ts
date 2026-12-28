@@ -119,6 +119,16 @@ export async function uploadDocument(
  * Fetches a document with the user's token and either opens it in a new tab
  * (PDFs and images) or saves it with its file name.
  */
+/** A text document's contents (CSV, .txt) for the in-portal preview. */
+export async function fetchDocumentText(documentId: string) {
+  const response = await fetch(`/api/documents/${documentId}`, { headers: await authHeader(), cache: "no-store" });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: { message: string } } | null;
+    throw new Error(payload?.error?.message ?? "Couldn’t open the document.");
+  }
+  return response.text();
+}
+
 export async function openDocument(documentId: string, filename: string, inline: boolean) {
   // Open the tab first (synchronously) so pop-up blockers allow it.
   const previewWindow = inline ? window.open("", "_blank") : null;

@@ -2638,3 +2638,82 @@ fieldset.field {
     min-height: 40px;
   }
 }
+
+/* CSV / text preview */
+.previewDialog {
+  width: min(1100px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgb(10 16 30 / 35%);
+}
+
+.previewDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.previewDialog::backdrop {
+  background: rgb(10 16 30 / 50%);
+}
+
+.previewDialog > .subtle {
+  margin: 0;
+  padding: 8px 18px 14px;
+}
+
+.previewHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.previewBody {
+  min-height: 120px;
+  overflow: auto;
+  padding: 0 18px 12px;
+}
+
+.previewTable {
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.previewTable th,
+.previewTable td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--divider-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.previewTable th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+.previewText {
+  margin: 12px 0 0;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Admin file lists: keep long names readable instead of a one-word column */
+@media (min-width: 701px) {
+  .fileCell {
+    min-width: 240px;
+  }
+}

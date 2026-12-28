@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { openDocument, portalApi } from "@/lib/api";
 import { folderLabel } from "@/lib/documentFolders";
-import { formatBytes, INLINE_PREVIEW_TYPES } from "./documentCategories";
+import { canPreview, formatBytes, TEXT_PREVIEW_TYPES } from "./documentCategories";
+import { useTextPreview } from "./TextPreview";
 import type { LabelOptions } from "./DocumentLabelFields";
 import { FileDocumentForm } from "./FileDocumentForm";
 import { personName } from "./labels";
@@ -44,6 +45,7 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeS
 
 /** Every unfiled document across all clients, oldest first. */
 export function ReviewInbox() {
+  const textPreview = useTextPreview();
   const [documents, setDocuments] = useState<InboxDocument[] | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -99,6 +101,10 @@ export function ReviewInbox() {
 
   async function handleOpen(document: InboxDocument, inline: boolean) {
     setError("");
+    if (inline && TEXT_PREVIEW_TYPES.has(document.contentType)) {
+      textPreview.show(document);
+      return;
+    }
     try {
       await openDocument(document.id, document.displayFilename, inline);
     } catch (openError) {
@@ -180,7 +186,7 @@ export function ReviewInbox() {
                           >
                             Organize
                           </button>
-                          {INLINE_PREVIEW_TYPES.has(document.contentType) && (
+                          {canPreview(document.contentType) && (
                             <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
                               View
                             </button>
@@ -215,6 +221,7 @@ export function ReviewInbox() {
           </div>
         )}
       </div>
+      {textPreview.element}
     </>
   );
 }
