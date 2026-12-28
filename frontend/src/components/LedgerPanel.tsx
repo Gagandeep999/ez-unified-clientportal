@@ -55,7 +55,7 @@ export function LedgerPanel({
   /** "company:<id>" or "person:<id>". */
   book: string;
   mode: "admin" | "client";
-  /** Client view: the client's administrator may add, rename and hide categories. */
+  /** Client view: the client's administrator manages categories and rules too. */
   canManageCategories?: boolean;
 }) {
   const idPrefix = useId();
@@ -225,6 +225,9 @@ export function LedgerPanel({
             <button className={styles.linkButton} type="button" onClick={() => setPanel(panel === "categories" ? null : "categories")}>
               Categories ({activeCategories.length})
             </button>
+            <button className={styles.linkButton} type="button" onClick={() => setPanel(panel === "rules" ? null : "rules")}>
+              Rules ({data?.rules.length ?? 0})
+            </button>
           </div>
         )}
         {isStaff && (
@@ -259,9 +262,9 @@ export function LedgerPanel({
         />
       )}
       {managesCategories && panel === "categories" && data && (
-        <CategoriesManager base={base} book={book} categories={categories} onChanged={changed} isStaff={isStaff} />
+        <CategoriesManager base={base} book={book} categories={categories} onChanged={changed} />
       )}
-      {isStaff && panel === "rules" && data && (
+      {managesCategories && panel === "rules" && data && (
         <RulesManager base={base} book={book} year={year} rules={data.rules} categories={activeCategories} onChanged={changed} />
       )}
       {isStaff && panel === "imports" && data && (
@@ -404,7 +407,7 @@ export function LedgerPanel({
               {isStaff
                 ? "No categories yet: open “Categories” to add some or copy a template."
                 : canManageCategories
-                  ? "No categories yet: open “Categories” to add some."
+                  ? "No categories yet: open “Categories” to add some or copy a template."
                   : "EzPath hasn’t set up categories yet."}
             </p>
           )}
@@ -606,14 +609,11 @@ function CategoriesManager({
   book,
   categories,
   onChanged,
-  isStaff,
 }: {
   base: string;
   book: string;
   categories: Category[];
   onChanged: (message: string) => Promise<void>;
-  /** Templates and delete are EzPath's; client administrators add, rename and hide. */
-  isStaff: boolean;
 }) {
   const [sets, setSets] = useState<{ id: string; name: string; items: string[]; isActive: boolean }[]>([]);
   const [setId, setSetId] = useState("");
@@ -623,11 +623,11 @@ function CategoriesManager({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isStaff) return;
-    void portalApi<{ sets: typeof sets }>("/api/admin/category-sets")
+    // EzPath's templates, readable by staff and the client's administrator.
+    void portalApi<{ sets: typeof sets }>(`${base}/category-sets`)
       .then((result) => setSets(result.sets.filter((set) => set.isActive)))
       .catch(() => undefined);
-  }, [isStaff]);
+  }, [base]);
 
   async function run(request: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -740,21 +740,19 @@ function CategoriesManager({
                   >
                     {category.isActive ? "Hide" : "Show"}
                   </button>
-                  {isStaff && (
-                    <button
-                      className={styles.dangerLink}
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(
-                          () => portalApi(`${base}/categories/${category.id}?book=${encodeURIComponent(book)}`, { method: "DELETE" }),
-                          "Category deleted.",
-                        )
-                      }
-                    >
-                      Delete
-                    </button>
-                  )}
+                  <button
+                    className={styles.dangerLink}
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(
+                        () => portalApi(`${base}/categories/${category.id}?book=${encodeURIComponent(book)}`, { method: "DELETE" }),
+                        "Category deleted.",
+                      )
+                    }
+                  >
+                    Delete
+                  </button>
                 </>
               )}
             </li>

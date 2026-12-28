@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ wor
   try {
     const { workspaceId } = await params;
     const body = await readJson(request);
-    const { caller, dataConnect, book } = await requireLedgerAccess(request, workspaceId, body.book, { staffOnly: true });
+    const { caller, dataConnect, book } = await requireLedgerAccess(request, workspaceId, body.book, { staffOrClientAdmin: true });
     const pattern = typeof body.pattern === "string" ? body.pattern.trim() : "";
     if (pattern.length < 3 || pattern.length > 100) {
       throw new ApiError(400, "invalid_field", "Enter 3 to 100 characters of the description.");

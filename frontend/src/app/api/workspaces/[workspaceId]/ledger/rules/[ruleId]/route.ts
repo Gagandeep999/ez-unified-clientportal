@@ -9,7 +9,7 @@ export async function DELETE(
   try {
     const { workspaceId, ruleId } = await params;
     const url = new URL(request.url);
-    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, url.searchParams.get("book"), { staffOnly: true });
+    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, url.searchParams.get("book"), { staffOrClientAdmin: true });
     if (!isUuid(ruleId)) throw new ApiError(404, "not_found", "Rule not found.");
     const { data } = await getLedgerRuleForServer(dataConnect, { id: ruleId });
     if (!data.ledgerRule || data.ledgerRule.bookKey !== book.bookKey) throw new ApiError(404, "not_found", "Rule not found.");

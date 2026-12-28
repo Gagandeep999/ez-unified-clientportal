@@ -26,12 +26,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 }
 
-/** Deletes a category no transaction uses; otherwise hide it instead. EzPath only. */
+/** Deletes a category no transaction uses; otherwise hide it instead. EzPath staff or the client's administrator. */
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
     const { workspaceId, categoryId } = await params;
     const url = new URL(request.url);
-    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, url.searchParams.get("book"), { staffOnly: true });
+    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, url.searchParams.get("book"), { staffOrClientAdmin: true });
     const category = await loadBookCategory(categoryId, book);
     if (category.ledgerTransactions_on_category.length > 0) {
       throw new ApiError(409, "category_in_use", "Transactions use this category. Hide it instead.");
