@@ -2711,9 +2711,23 @@ fieldset.field {
   overflow-wrap: anywhere;
 }
 
-/* Admin file lists: keep long names readable instead of a one-word column */
+/* File lists: the name takes the room; status and actions stay compact */
+.fileCell {
+  width: 100%;
+}
+
+.fileCell .fileName {
+  overflow-wrap: anywhere;
+}
+
 @media (min-width: 701px) {
-  .fileCell {
-    min-width: 240px;
+  /* Organize · Remove · download on one line */
+  .docActions .rowButtons {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .docActions {
+    white-space: nowrap;
   }
 }

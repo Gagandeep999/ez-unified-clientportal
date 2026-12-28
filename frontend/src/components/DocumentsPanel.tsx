@@ -538,7 +538,8 @@ export function DocumentsPanel({
     }
   }
 
-  const columns = mode === "admin" ? 5 : 3;
+  // File · status · actions, so rows fit beside the folder list without scrolling.
+  const columns = 3;
   const tableTone = mode === "client" ? styles.clientDocs : "";
   const rootLabel = mode === "admin" ? "All folders" : "My documents";
   const recentDocuments = [...(documents ?? [])]
@@ -574,31 +575,30 @@ export function DocumentsPanel({
       <Fragment key={document.id}>
         <tr>
           <td className={styles.fileCell}>
-            {mode === "client" ? (
-              <button
-                className={`${styles.fileName} ${styles.fileLink}`}
-                type="button"
-                onClick={() => handleOpen(document, canPreview(document.contentType))}
-              >
-                {document.displayFilename}
-              </button>
-            ) : (
-              <strong className={styles.fileName}>{document.displayFilename}</strong>
-            )}
+            {/* The name opens it: a preview when the portal can show it, otherwise a download. */}
+            <button
+              className={`${styles.fileName} ${styles.fileLink}`}
+              type="button"
+              title={canPreview(document.contentType) ? "View" : "Download"}
+              onClick={() => handleOpen(document, canPreview(document.contentType))}
+            >
+              {document.displayFilename}
+            </button>
             <div className={styles.subtle}>
-              {dateFormat.format(new Date(document.createdAt))} ·{" "}
-              {formatBytes(document.sizeBytes)}
-              {mode === "admin" &&
-                !scope &&
-                document.state === "FILED" &&
-                ` · ${belongsToLabel(document)}`}
-              {mode === "client" && period && ` · ${period}`}
+              {[
+                dateFormat.format(new Date(document.createdAt)),
+                formatBytes(document.sizeBytes),
+                period,
+                mode === "admin" && !scope && (document.company || document.person) ? belongsToLabel(document) : "",
+                mode === "admin" ? (uploadedByEzPath(document) ? "by EzPath" : `by ${document.uploadedBy.email}`) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </div>
             {mode === "admin" && hintCategoryLabel && (
               <div className={styles.subtle}>Client says: {hintCategoryLabel}</div>
             )}
           </td>
-          {mode === "admin" && <td className={styles.subtle}>{period || "—"}</td>}
           <td>
             <span className={`${styles.badge} ${badge.tone}`}>{badge.label}</span>
             {mode === "admin" && document.visibility === "INTERNAL" && (
@@ -607,12 +607,7 @@ export function DocumentsPanel({
               </div>
             )}
           </td>
-          {mode === "admin" && (
-            <td className={styles.subtle}>
-              {uploadedByEzPath(document) ? "EzPath" : document.uploadedBy.email}
-            </td>
-          )}
-          <td className={`${styles.rowActions} ${confirmDeleteId === document.id ? styles.docConfirmCell : ""}`}>
+          <td className={`${styles.rowActions} ${styles.docActions} ${confirmDeleteId === document.id ? styles.docConfirmCell : ""}`}>
             {confirmDeleteId === document.id ? (
               <div className={`${styles.confirmBox} ${styles.docConfirm}`}>
                 <span>Remove this file?</span>
@@ -639,32 +634,20 @@ export function DocumentsPanel({
                     {document.state === "FILED" ? "Edit" : "Organize"}
                   </button>
                 )}
-                {mode === "admin" && canPreview(document.contentType) && (
-                  <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, true)}>
-                    View
-                  </button>
-                )}
-                {mode === "admin" && (
-                  <button className={styles.linkButton} type="button" onClick={() => handleOpen(document, false)}>
-                    Download
-                  </button>
-                )}
                 {canDelete && (
                   <button className={styles.dangerLink} type="button" onClick={() => setConfirmDeleteId(document.id)}>
                     Remove
                   </button>
                 )}
-                {mode === "client" && (
-                  <button
-                    className={styles.iconButton}
-                    type="button"
-                    title="Download"
-                    aria-label={`Download ${document.displayFilename}`}
-                    onClick={() => handleOpen(document, false)}
-                  >
-                    <DownloadIcon />
-                  </button>
-                )}
+                <button
+                  className={styles.iconButton}
+                  type="button"
+                  title="Download"
+                  aria-label={`Download ${document.displayFilename}`}
+                  onClick={() => handleOpen(document, false)}
+                >
+                  <DownloadIcon />
+                </button>
               </div>
             )}
           </td>
