@@ -397,7 +397,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
         `/api/admin/workspaces/${workspace.id}/invitations`,
         { method: "POST", body: { email: inviteEmail } },
       );
-      await sendInvitationEmail(result.inviteEmail, result.invitationId);
+      await sendInvitationEmail(result.invitationId);
       setNotice(
         firstInvite
           ? `An invitation was emailed to ${result.inviteEmail}. It’s valid for 7 days.`
@@ -523,7 +523,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
         );
       } else {
         try {
-          await sendInvitationEmail(result.inviteEmail, invitationId);
+          await sendInvitationEmail(invitationId);
           setNotice(
             `${changeEmail.workspace.name} now uses ${result.inviteEmail}. A new invitation was emailed; any earlier one no longer works.`,
           );

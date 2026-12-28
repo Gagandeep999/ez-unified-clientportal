@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { type FormEvent, useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { portalApi, sendInvitationEmail, sendStaffInvitationEmail } from "@/lib/api";
+import { portalApi, requestNewInvitationLink, requestNewStaffLink } from "@/lib/api";
 import { getFirebaseAuth } from "@/lib/firebase";
 import styles from "../page.module.css";
 
@@ -118,9 +118,9 @@ export default function AcceptInvitePage() {
     setBusy(true);
     try {
       if (invitationId === STAFF_INVITATION) {
-        await sendStaffInvitationEmail(email.trim());
+        await requestNewStaffLink(email.trim());
       } else {
-        await sendInvitationEmail(email.trim(), invitationId);
+        await requestNewInvitationLink(email.trim(), invitationId);
       }
       setMessage(`If ${email.trim()} was invited, a new link is on its way. Check your inbox.`);
     } catch {

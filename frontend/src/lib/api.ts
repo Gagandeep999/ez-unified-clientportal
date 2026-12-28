@@ -48,18 +48,31 @@ export function invitationUrl(invitationId: string) {
 }
 
 /**
- * Asks Firebase to email a one-time sign-in link. Opening it proves the
- * invitee controls the address and marks their email as verified.
+ * Staff action: the server emails the invitation (bilingual, from the firm's
+ * own address) with the one-time sign-in link for that pending invitation.
  */
-export async function sendInvitationEmail(email: string, invitationId: string) {
+export async function sendInvitationEmail(invitationId: string) {
+  await portalApi(`/api/admin/invitations/${encodeURIComponent(invitationId)}/email`, { method: "POST" });
+}
+
+/** Staff action: the server emails a manager their one-time sign-in link. */
+export async function sendStaffInvitationEmail(email: string) {
+  await portalApi("/api/admin/staff/invite-email", { method: "POST", body: { email } });
+}
+
+/**
+ * For someone who isn't signed in and whose link expired (accept page):
+ * Firebase's own email with a fresh link. Kept on Firebase so this public
+ * button can't be used to send mail from the firm's address.
+ */
+export async function requestNewInvitationLink(email: string, invitationId: string) {
   await sendSignInLinkToEmail(getFirebaseAuth(), email, {
     url: invitationUrl(invitationId),
     handleCodeInApp: true,
   });
 }
 
-/** Emails a new staff member their one-time sign-in link. */
-export async function sendStaffInvitationEmail(email: string) {
+export async function requestNewStaffLink(email: string) {
   await sendSignInLinkToEmail(getFirebaseAuth(), email, {
     url: `${window.location.origin}/accept-invite?staff=1`,
     handleCodeInApp: true,

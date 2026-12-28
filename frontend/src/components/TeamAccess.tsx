@@ -447,7 +447,7 @@ export function AccessRequestsList({
       );
       if (action === "approve" && result.invitationId && result.email) {
         try {
-          await sendInvitationEmail(result.email, result.invitationId);
+          await sendInvitationEmail(result.invitationId);
         } catch {
           await onChanged(`Approved, but the email to ${row.email} didn’t send. Use Resend on the client’s Portal access.`);
           return;

@@ -45,3 +45,22 @@ env:
     value: "projects/ezpath-unified-dev/locations/northamerica-northeast1/keyRings/ezpath-portal/cryptoKeys/client-secrets"
     availability:
       - RUNTIME
+  # Invitation emails go out through the firm's Google Workspace account.
+  # The app password lives in Secret Manager (secret SMTP_APP_PASSWORD in each
+  # project); the backend's service account has Secret Accessor on it.
+  - variable: SMTP_USER
+    value: "gagan@ezpathconsulting.com"
+    availability:
+      - RUNTIME
+  - variable: SMTP_FROM
+    value: "EzPath Consulting <joinus@ezpathconsulting.com>"
+    availability:
+      - RUNTIME
+  - variable: SMTP_REPLY_TO
+    value: "gagan@ezpathconsulting.com"
+    availability:
+      - RUNTIME
+  - variable: SMTP_APP_PASSWORD
+    secret: SMTP_APP_PASSWORD
+    availability:
+      - RUNTIME
