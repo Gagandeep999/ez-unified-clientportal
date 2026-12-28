@@ -40,6 +40,16 @@ function errorText(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+const UNCATEGORIZED = "_uncategorized";
+const CATEGORIZED = "_categorized";
+
+/** "$1,234.50", "-91.96" or "91" → 9196-style cents, ignoring the sign; null if not a number. */
+function parseAmountCents(value: string) {
+  const cleaned = value.replace(/[\s$,]/g, "").replace(/^[-+]/, "");
+  if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return null;
+  return Math.round(Number(cleaned) * 100);
+}
+
 /**
  * Transactions of one business or person ("book"): categorize, tax-included,
  * notes. Staff also import statements, manage categories and rules, export
@@ -67,10 +77,12 @@ export function LedgerPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [panel, setPanel] = useState<Panel>(null);
-  const [status, setStatus] = useState<"all" | "todo" | "done">("all");
   const [account, setAccount] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [amountFilter, setAmountFilter] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -125,15 +137,36 @@ export function LedgerPanel({
   const transactions = data?.transactions ?? [];
   const categorized = transactions.filter((row) => row.category).length;
   const term = search.trim().toLowerCase();
+  // "$1,234.50" or "-91.96" → cents; a specific amount matches money in or out.
+  const amountCents = parseAmountCents(amountFilter);
   const filtered = transactions.filter(
     (row) =>
-      (status === "all" || (status === "todo" ? !row.category : Boolean(row.category))) &&
       (!account || row.accountName === account) &&
-      (!categoryFilter || row.category?.id === categoryFilter) &&
+      (categoryFilter === ""
+        ? true
+        : categoryFilter === UNCATEGORIZED
+          ? !row.category
+          : categoryFilter === CATEGORIZED
+            ? Boolean(row.category)
+            : row.category?.id === categoryFilter) &&
+      (!dateFrom || row.transactionDate >= dateFrom) &&
+      (!dateTo || row.transactionDate <= dateTo) &&
+      (amountCents === null || Math.round(Math.abs(row.amount) * 100) === amountCents) &&
       (!term || row.description.toLowerCase().includes(term) || (row.note ?? "").toLowerCase().includes(term)),
   );
   const visible = filtered.slice(0, shown);
-  const activeFilters = [status !== "all", account !== "", categoryFilter !== ""].filter(Boolean).length;
+  // Counted for the phone "Filters (n)" button; search has its own box.
+  const activeFilters = [account !== "", categoryFilter !== "", dateFrom !== "", dateTo !== "", amountCents !== null].filter(
+    Boolean,
+  ).length;
+  function clearFilters() {
+    setSearch("");
+    setCategoryFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setAmountFilter("");
+    setAccount("");
+  }
   const totals = filtered.reduce(
     (sum, row) => ({ in: sum.in + Math.max(row.amount, 0), out: sum.out + Math.min(row.amount, 0) }),
     { in: 0, out: 0 },
@@ -215,6 +248,9 @@ export function LedgerPanel({
             value={year}
             onChange={(e) => {
               setYear(Number(e.target.value));
+              // Dates belong to the year just left.
+              setDateFrom("");
+              setDateTo("");
               setSelected(new Set());
               setShown(PAGE);
             }}
@@ -343,19 +379,67 @@ export function LedgerPanel({
           </div>
 
           <div className={`${styles.libraryToolbar} ${styles.ledgerFilters} ${filtersOpen ? styles.ledgerFiltersOpen : ""}`}>
+            <label className={`${styles.inlineField} ${styles.ledgerSearch}`}>
+              <span>Search</span>
+              <input
+                className={styles.statusSelect}
+                type="search"
+                placeholder="Description or note"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
             <label className={`${styles.inlineField} ${styles.ledgerFilter}`}>
-              <span>Show</span>
-              <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-                <option value="all">All</option>
-                <option value="todo">To categorize ({transactions.length - categorized})</option>
-                <option value="done">Categorized</option>
+              <span>Category</span>
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                <option value="">All transactions</option>
+                <option value={UNCATEGORIZED}>Uncategorized only ({transactions.length - categorized})</option>
+                <option value={CATEGORIZED}>Categorized only ({categorized})</option>
+                {categories.length > 0 && (
+                  <optgroup label="In category">
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
+            </label>
+            <label className={`${styles.inlineField} ${styles.ledgerFilter}`}>
+              <span>From</span>
+              <input
+                type="date"
+                min={`${year}-01-01`}
+                max={dateTo || `${year}-12-31`}
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+              />
+            </label>
+            <label className={`${styles.inlineField} ${styles.ledgerFilter}`}>
+              <span>To</span>
+              <input
+                type="date"
+                min={dateFrom || `${year}-01-01`}
+                max={`${year}-12-31`}
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+              />
+            </label>
+            <label className={`${styles.inlineField} ${styles.ledgerFilter}`}>
+              <span>Amount</span>
+              <input
+                inputMode="decimal"
+                placeholder="e.g. 91.96"
+                value={amountFilter}
+                onChange={(e) => setAmountFilter(e.target.value)}
+              />
             </label>
             {accounts.length > 1 && (
               <label className={`${styles.inlineField} ${styles.ledgerFilter}`}>
                 <span>Account</span>
                 <select value={account} onChange={(e) => setAccount(e.target.value)}>
-                  <option value="">All</option>
+                  <option value="">All accounts</option>
                   {accounts.map((name) => (
                     <option key={name} value={name}>
                       {name}
@@ -364,21 +448,6 @@ export function LedgerPanel({
                 </select>
               </label>
             )}
-            <label className={`${styles.inlineField} ${styles.ledgerFilter}`}>
-              <span>Category</span>
-              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-                <option value="">Any</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={`${styles.inlineField} ${styles.ledgerSearch}`}>
-              <span>Search</span>
-              <input className={styles.statusSelect} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
             {/* Phones only: the other filters stay folded away until needed. */}
             <button
               className={`${styles.secondaryButton} ${styles.ledgerFilterToggle}`}
@@ -393,6 +462,11 @@ export function LedgerPanel({
             <p className={styles.subtle}>
               {filtered.length} shown · in {formatMoney(totals.in)} · out {formatMoney(-totals.out)}
             </p>
+            {(activeFilters > 0 || term) && (
+              <button className={styles.linkButton} type="button" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
           </div>
 
           {categories.length === 0 && (

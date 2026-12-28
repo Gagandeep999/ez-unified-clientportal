@@ -54,6 +54,11 @@ withdrawals and deposits in separate columns).
 4. Tick two rows → bulk bar → **Sales tax included: Yes**. Expected: "2
    transactions updated." and both rows ticked; **No** clears them.
 
+5. Filters: **Category → Uncategorized only** shows only rows without a
+   category; **From/To** limits to those dates; **Amount** 89.95 finds BELL
+   CANADA (sign doesn't matter); **Search** looks in descriptions and notes.
+   **Clear filters** resets them all.
+
 ## 6. Rules
 
 1. **Rules** → "HYDRO" → Utilities, keep "Also apply to 2026’s

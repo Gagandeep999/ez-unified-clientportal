@@ -2601,3 +2601,40 @@ fieldset.field {
   gap: 4px 10px;
   font-size: 13px;
 }
+
+/* Transactions filters: date and amount boxes look like the dropdowns */
+.ledgerFilters .inlineField input {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+/* Transactions filters on wider screens: one tidy row, labels above */
+@media (min-width: 701px) {
+  .ledgerFilters {
+    display: grid;
+    grid-template-columns:
+      minmax(200px, 2fr) minmax(190px, 1.6fr) minmax(140px, 1fr) minmax(140px, 1fr)
+      minmax(110px, 0.8fr);
+    align-items: end;
+    gap: 10px 14px;
+  }
+
+  .ledgerFilters .inlineField {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .ledgerFilters .inlineField input,
+  .ledgerFilters .inlineField select {
+    width: 100%;
+    max-width: none;
+    min-height: 40px;
+  }
+}
