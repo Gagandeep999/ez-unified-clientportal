@@ -1,8 +1,4 @@
-import {
-  getInvitationForServer,
-  getUserProfileByEmailForServer,
-  getWorkspaceForServer,
-} from "@dataconnect/admin-generated";
+import { getInvitationForServer, getUserProfileByEmailForServer } from "@dataconnect/admin-generated";
 import { requirePlatformAdmin } from "@/server/auth";
 import { adminAuth, adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError } from "@/server/http";
@@ -29,10 +25,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       throw new ApiError(409, "invitation_not_pending", "This invitation is no longer pending. Send a new one.");
     }
 
-    const [{ data: workspaceData }, { data: profileData }] = await Promise.all([
-      getWorkspaceForServer(dataConnect, { id: invitation.workspace.id }),
-      getUserProfileByEmailForServer(dataConnect, { email: invitation.email }),
-    ]);
+    const { data: profileData } = await getUserProfileByEmailForServer(dataConnect, { email: invitation.email });
 
     const origin = portalOrigin(request);
     const link = await adminAuth().generateSignInWithEmailLink(invitation.email, {
@@ -43,7 +36,6 @@ export async function POST(request: Request, { params }: RouteContext) {
       origin,
       link,
       firstName: firstNameFrom(profileData.userProfiles[0]?.displayName),
-      workspaceName: workspaceData.workspace?.name ?? "",
     });
     await sendPortalEmail({ to: invitation.email, ...message });
 

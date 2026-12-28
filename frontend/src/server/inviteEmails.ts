@@ -59,19 +59,16 @@ export function clientInvitationEmail({
   origin,
   link,
   firstName,
-  workspaceName,
 }: {
   origin: string;
   link: string;
   firstName: string;
-  workspaceName: string;
 }) {
   const name = escapeHtml(firstName);
-  const workspace = escapeHtml(workspaceName);
   const fr: Section = {
     greeting: name ? `Bonjour ${name},` : "Bonjour,",
     paragraphs: [
-      `EzPath Consulting a créé votre portail client sécurisé pour <strong>${workspace}</strong>.`,
+      "EzPath Consulting a créé votre portail client sécurisé.",
       "Vous pourrez y déposer vos documents, suivre vos échéances fiscales et consulter ce que nous partageons avec vous, au même endroit.",
     ],
     button: "Activer mon accès",
@@ -83,7 +80,7 @@ export function clientInvitationEmail({
   const en: Section = {
     greeting: name ? `Hello ${name},` : "Hello,",
     paragraphs: [
-      `EzPath Consulting has set up your secure client portal for <strong>${workspace}</strong>.`,
+      "EzPath Consulting has set up your secure client portal.",
       "You can use it to send us your documents, keep track of your tax deadlines and see what we share with you, all in one place.",
     ],
     button: "Activate my access",
