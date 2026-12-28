@@ -500,7 +500,7 @@ export function LedgerPanel({
                       }
                     />
                   </th>
-                  <th>Date</th>
+                  <th className={styles.ledgerDate}>Date</th>
                   <th>Description</th>
                   <th>Amount</th>
                   <th>Category</th>
@@ -522,7 +522,7 @@ export function LedgerPanel({
                     <td className={styles.ledgerMain}>
                       <div className={styles.ledgerName}>{row.description}</div>
                       <div className={`${styles.subtle} ${styles.ledgerMeta}`}>
-                        <span className={styles.phoneOnly}>{row.transactionDate} · </span>
+                        <span className={styles.ledgerDateInline}>{row.transactionDate} · </span>
                         {row.accountName}
                       </div>
                       {noteId === row.id ? (

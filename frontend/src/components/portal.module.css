@@ -265,7 +265,7 @@
 
 @media (max-width: 700px) {
   .formGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -284,7 +284,7 @@
 
 .reviewList {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 18px;
   font-size: 14px;
 }
@@ -571,7 +571,7 @@
 
 .detailList {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 22px;
   margin-top: 8px;
   font-size: 14px;
@@ -752,7 +752,7 @@
 
 .explorer {
   display: grid;
-  grid-template-columns: minmax(200px, 280px) 1fr;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
   gap: 16px;
   margin-top: 8px;
 }
@@ -895,7 +895,7 @@
 
 @media (max-width: 760px) {
   .explorer {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .folderTree {
@@ -1025,6 +1025,7 @@
 }
 
 .secretValue code {
+  overflow-wrap: anywhere;
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--code-bg);
@@ -1270,7 +1271,7 @@
 
 @media (max-width: 860px) {
   .clientLayout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sideNav {
@@ -1437,7 +1438,7 @@
   }
 
   .detailList {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
 
@@ -1460,7 +1461,7 @@
   }
 
   .entityGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .libraryToolbar {
@@ -1565,7 +1566,7 @@ fieldset.field {
 
 .ledgerSummary {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   margin: 6px 0 14px;
@@ -1679,7 +1680,7 @@ fieldset.field {
 
 @media (max-width: 700px) {
   .keyFormGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2627,9 +2628,8 @@ fieldset.field {
 @media (min-width: 701px) {
   .ledgerFilters {
     display: grid;
-    grid-template-columns:
-      minmax(200px, 2fr) minmax(190px, 1.6fr) minmax(140px, 1fr) minmax(140px, 1fr)
-      minmax(110px, 0.8fr);
+    /* As many 150px+ columns as fit; search takes two */
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     align-items: end;
     gap: 10px 14px;
   }
@@ -2638,6 +2638,10 @@ fieldset.field {
     display: grid;
     gap: 4px;
     min-width: 0;
+  }
+
+  .ledgerFilters .ledgerSearch {
+    grid-column: span 2;
   }
 
   .ledgerFilters .inlineField input,
@@ -2737,6 +2741,124 @@ fieldset.field {
   }
 
   .docActions {
+    white-space: nowrap;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Long emails, names and file names wrap instead of widening a box.  */
+/* (Phones clip anything wider than the screen, so it would be lost.) */
+
+.cardHeader,
+.panelHeader {
+  flex-wrap: wrap;
+}
+
+.pageHeader > *,
+.cardHeader > *,
+.panelHeader > *,
+.attentionHeader > *,
+.recentRow > *,
+.neededText,
+.uploadFor > span {
+  min-width: 0;
+}
+
+.title,
+.muted,
+.subtle,
+.fileName,
+.clientLink,
+.recentChip,
+.detailList dd,
+.reviewList dd,
+.entityCard strong,
+.noteMeta {
+  overflow-wrap: anywhere;
+}
+
+/* A badge holding a long name shortens with "…" instead of overflowing */
+.badge {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* Transaction descriptions with long links or references break, so the
+   table fits tablets without scrolling sideways */
+.ledgerName,
+.ledgerMeta {
+  overflow-wrap: anywhere;
+}
+
+/* Single-column lists: never wider than their box, whatever they hold */
+.accordion,
+.entityCard,
+.historyList,
+.neededText,
+.noteList,
+.plainList,
+.savedAs,
+.skeletonCard,
+.stagedBox,
+.stagedList,
+.uploadBox,
+.filingForm {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Counts and short labels keep their size next to long text */
+.badge {
+  flex-shrink: 0;
+}
+
+/* Documents inside a client page: below 1100px the folder list sits above
+   the files, so file names keep a readable width */
+@media (max-width: 1100px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .folderTree {
+    max-height: 240px;
+  }
+}
+
+/* Dates never break into pieces */
+.ledgerDate,
+.table td.subtle:first-child {
+  white-space: nowrap;
+}
+
+/* Transactions on tablets and phones: the date moves under the description,
+   giving the description the room */
+.ledgerDateInline {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .table.ledgerTable .ledgerDate {
+    display: none;
+  }
+
+  .ledgerDateInline {
+    display: inline;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .table.ledgerTable .categorySelect {
+    max-width: 150px;
+  }
+
+  /* The column is headed "Tax": just the checkbox here (label kept for screen readers) */
+  .table.ledgerTable .taxField span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
     white-space: nowrap;
   }
 }

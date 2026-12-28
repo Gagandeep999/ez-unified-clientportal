@@ -133,10 +133,12 @@ function AccessBadge({ state }: { state: AccessState }) {
     case "deactivated":
       return <span className={`${styles.badge} ${styles.badgeMuted}`}>Deactivated</span>;
     case "invited":
+      // Short badge, expiry underneath: keeps the column narrow on tablets.
       return (
-        <span className={`${styles.badge} ${styles.badgeInfo}`}>
-          Pending · expires {dateFormat.format(new Date(state.expiresAt))}
-        </span>
+        <>
+          <span className={`${styles.badge} ${styles.badgeInfo}`}>Pending</span>
+          <div className={styles.subtle}>Expires {dateFormat.format(new Date(state.expiresAt))}</div>
+        </>
       );
     case "expired":
       return <span className={`${styles.badge} ${styles.badgeWarn}`}>Invite expired</span>;
