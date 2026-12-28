@@ -1,6 +1,6 @@
 import "server-only";
 
-// Bilingual (French first) invitation emails. Every value from the database
+// Bilingual (English first, then French) invitation emails. Every value from the database
 // is escaped before it goes into the HTML.
 
 function escapeHtml(value: string) {
@@ -39,9 +39,9 @@ function layout({ origin, link, fr, en }: { origin: string; link: string; fr: Se
       <span style="margin-left:10px;font-size:16px;font-weight:700;vertical-align:middle;">EzPath Consulting</span>
     </div>
     <div style="padding:26px;border-radius:16px;background:#ffffff;border:1px solid #d6deef;">
-      ${section(fr, "fr")}
-      <hr style="margin:26px 0;border:0;border-top:1px solid #e3e9f5;">
       ${section(en, "en")}
+      <hr style="margin:26px 0;border:0;border-top:1px solid #e3e9f5;">
+      ${section(fr, "fr")}
     </div>
     <p style="margin:18px 0 0;font-size:12px;color:#76839f;text-align:center;">EzPath Consulting · client.ezpathconsulting.com</p>
   </div>
@@ -52,7 +52,7 @@ function plainText(link: string, fr: Section, en: Section) {
   const strip = (value: string) => value.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
   const block = (part: Section) =>
     [part.greeting, "", ...part.paragraphs.flatMap((text) => [strip(text), ""]), `${part.button}: ${link}`, "", ...part.footer.map(strip)].join("\n");
-  return `${block(fr)}\n\n----\n\n${block(en)}\n\nEzPath Consulting · client.ezpathconsulting.com\n`;
+  return `${block(en)}\n\n----\n\n${block(fr)}\n\nEzPath Consulting · client.ezpathconsulting.com\n`;
 }
 
 export function clientInvitationEmail({
@@ -93,7 +93,7 @@ export function clientInvitationEmail({
     ],
   };
   return {
-    subject: "Votre portail client EzPath est prêt | Your EzPath client portal is ready",
+    subject: "Your EzPath client portal is ready | Votre portail client EzPath est prêt",
     html: layout({ origin, link, fr, en }),
     text: plainText(link, fr, en),
   };
@@ -114,7 +114,7 @@ export function staffInvitationEmail({ origin, link, firstName }: { origin: stri
     footer: ["This link is meant for you and works only once. After opening it, you’ll choose your password."],
   };
   return {
-    subject: "Invitation à l’équipe EzPath | You’re invited to the EzPath team",
+    subject: "You’re invited to the EzPath team | Invitation à l’équipe EzPath",
     html: layout({ origin, link, fr, en }),
     text: plainText(link, fr, en),
   };
