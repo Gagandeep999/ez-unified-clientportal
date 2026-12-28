@@ -3,7 +3,7 @@ import "server-only";
 import { getCompanyForServer, getPersonForServer } from "@dataconnect/admin-generated";
 import { ApiError, isUuid } from "./http";
 import { sameId } from "./records";
-import { canSeeEntity, requireWorkspaceAccess } from "./workspaceAccess";
+import { canSeeEntity, isClientAdministrator, requireWorkspaceAccess } from "./workspaceAccess";
 
 const normalizeId = (id: string) => id.replace(/-/g, "").toLowerCase();
 
@@ -28,11 +28,15 @@ export async function requireLedgerAccess(
   request: Request,
   workspaceId: string,
   bookParam: unknown,
-  { staffOnly = false } = {},
+  { staffOnly = false, staffOrClientAdmin = false } = {},
 ) {
   const access = await requireWorkspaceAccess(request, workspaceId);
   if (staffOnly && !access.isAdmin) {
     throw new ApiError(403, "forbidden", "Only EzPath can do that.");
+  }
+  // Some book settings (categories) are also the client administrator's to manage.
+  if (staffOrClientAdmin && !access.isAdmin && !isClientAdministrator(access.policy)) {
+    throw new ApiError(403, "forbidden", "Only EzPath or the client’s administrator can do that.");
   }
   if (typeof bookParam !== "string") throw new ApiError(400, "invalid_field", "Choose a business or person.");
   const [kind, id = ""] = bookParam.split(":");

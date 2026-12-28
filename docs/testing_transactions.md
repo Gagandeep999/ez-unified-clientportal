@@ -83,3 +83,7 @@ withdrawals and deposits in separate columns).
 - A manager assigned to the client can import and categorize; a manager not
   assigned can't open the client.
 - Deleting a category used by transactions is refused ("Hide it instead").
+- The client's administrator (window B) sees **Categories** on the
+  Transactions tab: can add, rename, hide and show categories, but has no
+  Delete button and no "Copy a template". A client login that isn't the
+  administrator has no Categories button.

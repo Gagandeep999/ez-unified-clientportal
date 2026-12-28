@@ -5,12 +5,12 @@ import { loadBookCategory } from "@/server/ledgerCategories";
 
 type RouteContext = { params: Promise<{ workspaceId: string; categoryId: string }> };
 
-/** Rename, reorder or hide (inactive) a category. */
+/** Rename, reorder or hide (inactive) a category. EzPath staff or the client's administrator. */
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     const { workspaceId, categoryId } = await params;
     const body = await readJson(request);
-    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, body.book, { staffOnly: true });
+    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, body.book, { staffOrClientAdmin: true });
     const category = await loadBookCategory(categoryId, book);
     const name = typeof body.name === "string" ? body.name.trim() : category.name;
     if (!name || name.length > 100) throw new ApiError(400, "invalid_field", "Enter a category name.");
@@ -26,7 +26,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 }
 
-/** Deletes a category no transaction uses; otherwise hide it instead. */
+/** Deletes a category no transaction uses; otherwise hide it instead. EzPath only. */
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
     const { workspaceId, categoryId } = await params;

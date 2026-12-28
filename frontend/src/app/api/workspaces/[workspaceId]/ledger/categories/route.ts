@@ -5,16 +5,21 @@ import { requireLedgerAccess, yearRange } from "@/server/ledger";
 
 /**
  * Adds categories to a book: one by name ({ name }), or copies a template
- * set ({ setId }). Names already in the book are skipped.
+ * set ({ setId }, EzPath only). Names already in the book are skipped.
+ * EzPath staff and the client's administrator may add.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ workspaceId: string }> }) {
   try {
     const { workspaceId } = await params;
     const body = await readJson(request);
-    const { dataConnect, book } = await requireLedgerAccess(request, workspaceId, body.book, { staffOnly: true });
+    const { dataConnect, book, isAdmin } = await requireLedgerAccess(request, workspaceId, body.book, {
+      staffOrClientAdmin: true,
+    });
 
     let names: string[];
     if (typeof body.setId === "string") {
+      // Templates are the firm's own lists.
+      if (!isAdmin) throw new ApiError(403, "forbidden", "Only EzPath can copy a template.");
       if (!isUuid(body.setId)) throw new ApiError(400, "invalid_field", "Choose a template.");
       const { data } = await getCategorySet(dataConnect, { id: body.setId });
       if (!data.categorySet) throw new ApiError(404, "not_found", "Template not found.");

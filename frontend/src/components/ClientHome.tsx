@@ -390,7 +390,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
               <p className={styles.muted}>
                 Choose a category for each transaction. Add a note when something needs explaining.
               </p>
-              <LedgerPanel key={currentBook} workspaceId={workspaceId} book={currentBook} mode="client" />
+              <LedgerPanel
+                key={currentBook}
+                workspaceId={workspaceId}
+                book={currentBook}
+                mode="client"
+                canManageCategories={Boolean(me?.isClientAdministrator)}
+              />
             </>
           )}
         </div>
