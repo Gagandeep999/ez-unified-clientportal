@@ -832,3 +832,15 @@ export function deleteCompanyRole(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation('DeleteCompanyRole', inputVars, inputOpts);
 }
 
+export function clientListSharedNotes(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ClientListSharedNotes', inputVars, inputOpts);
+}
+
+export function adminInviteMember(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('AdminInviteMember', inputVars, inputOpts);
+}
+

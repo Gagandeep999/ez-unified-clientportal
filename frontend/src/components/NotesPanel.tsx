@@ -11,6 +11,8 @@ export type NoteRow = {
   isPinned: boolean;
   followUpOn: string | null;
   isDone: boolean;
+  /** Shown to the client on their Home; otherwise EzPath-only. */
+  sharedWithClient?: boolean;
   createdAt: string;
   updatedAt: string;
   company: { id: string } | null;
@@ -60,6 +62,7 @@ function NoteForm({
   const [target, setTarget] = useState(note ? aboutValue(note) : scopeValue(scope));
   const [followUpOn, setFollowUpOn] = useState(note?.followUpOn ?? "");
   const [isPinned, setIsPinned] = useState(note?.isPinned ?? false);
+  const [sharedWithClient, setSharedWithClient] = useState(note?.sharedWithClient ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -73,6 +76,7 @@ function NoteForm({
       followUpOn: followUpOn || null,
       isPinned,
       isDone: note?.isDone ?? false,
+      sharedWithClient,
     };
     try {
       if (note) {
@@ -90,7 +94,10 @@ function NoteForm({
   return (
     <form className={styles.card} onSubmit={submit}>
       <h2>{note ? "Edit note" : "Add note"}</h2>
-      <p className={styles.muted}>Notes are for EzPath staff only. Clients never see them.</p>
+      <p className={styles.muted}>
+        Notes are for EzPath staff unless you tick “Visible to the client”. Clients never see follow-up dates or who
+        wrote a note.
+      </p>
       <div className={styles.formGrid}>
         <label className={`${styles.field} ${styles.fieldWide}`} htmlFor={`${idPrefix}-body`}>
           <span>Note *</span>
@@ -128,6 +135,14 @@ function NoteForm({
         <label className={`${styles.checkboxField} ${styles.fieldWide}`}>
           <input type="checkbox" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
           <span>Pin to the top</span>
+        </label>
+        <label className={`${styles.checkboxField} ${styles.fieldWide}`}>
+          <input
+            type="checkbox"
+            checked={sharedWithClient}
+            onChange={(e) => setSharedWithClient(e.target.checked)}
+          />
+          <span>Visible to the client (shown on their Home{target ? ", to whoever can see who it’s about" : ""})</span>
         </label>
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
@@ -211,6 +226,7 @@ export function NotesPanel({
       followUpOn: next.followUpOn,
       isPinned: next.isPinned,
       isDone: next.isDone,
+      sharedWithClient: next.sharedWithClient ?? false,
     };
   }
 
@@ -261,6 +277,9 @@ export function NotesPanel({
               >
                 <div className={styles.noteMeta}>
                   {note.isPinned && <span className={`${styles.badge} ${styles.badgeInfo}`}>Pinned</span>}
+                  {note.sharedWithClient && (
+                    <span className={`${styles.badge} ${styles.badgeGood}`}>Shared with client</span>
+                  )}
                   <strong>{note.author.displayName || note.author.email}</strong>
                   <span>
                     {timestamp.format(new Date(note.createdAt))}

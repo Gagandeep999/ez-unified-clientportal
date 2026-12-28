@@ -1,4 +1,4 @@
-import { clientGetWorkspaceDetail } from "@dataconnect/admin-generated";
+import { clientGetWorkspaceDetail, clientListSharedNotes } from "@dataconnect/admin-generated";
 import { ApiError, jsonError } from "@/server/http";
 import { canSeeEntity, isClientAdministrator, requireWorkspaceAccess } from "@/server/workspaceAccess";
 
@@ -26,6 +26,19 @@ export async function GET(
         canSeeEntity(policy, "company", company.id),
       ),
     };
+    // Notes EzPath shared: general ones, or about someone this member may see.
+    // Upload-only logins just send files.
+    const { data: notesData } = await clientListSharedNotes(dataConnect, { workspaceId });
+    const notes =
+      policy?.access === "UPLOAD_ONLY"
+        ? []
+        : notesData.clientNotes.filter((note) =>
+            note.company
+              ? canSeeEntity(policy, "company", note.company.id)
+              : note.person
+                ? canSeeEntity(policy, "person", note.person.id)
+                : true,
+          );
     const me = policy
       ? {
           access: policy.access,
@@ -33,7 +46,7 @@ export async function GET(
           scoped: policy.scope !== null,
         }
       : { access: "FULL", isClientAdministrator: true, scoped: false };
-    return Response.json({ workspace, me });
+    return Response.json({ workspace, me, notes });
   } catch (error) {
     return jsonError(error);
   }

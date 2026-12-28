@@ -50,6 +50,7 @@ export async function parseNote(body: Record<string, unknown>, workspaceId: stri
     isPinned: flag(body.isPinned),
     followUpOn: optionalDate(body.followUpOn, "Follow-up date"),
     isDone: flag(body.isDone),
+    sharedWithClient: flag(body.sharedWithClient),
   };
 }
 

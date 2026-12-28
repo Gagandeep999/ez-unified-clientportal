@@ -69,6 +69,16 @@ type ClientWorkspace = {
 
 type Me = { access: string; isClientAdministrator: boolean; scoped: boolean };
 
+/** A note EzPath chose to share (no author or follow-up details). */
+type SharedNote = {
+  id: string;
+  body: string;
+  isPinned: boolean;
+  createdAt: string;
+  company: { id: string; name: string } | null;
+  person: { id: string; firstName: string; lastName: string; preferredName: string | null } | null;
+};
+
 type RecentDocument = {
   id: string;
   displayFilename: string;
@@ -91,6 +101,7 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
 function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string }) {
   const [detail, setDetail] = useState<ClientWorkspace | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([]);
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -101,11 +112,12 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
 
   useEffect(() => {
     let active = true;
-    portalApi<{ workspace: ClientWorkspace; me: Me }>(`/api/workspaces/${workspaceId}`)
+    portalApi<{ workspace: ClientWorkspace; me: Me; notes?: SharedNote[] }>(`/api/workspaces/${workspaceId}`)
       .then((result) => {
         if (!active) return;
         setDetail(result.workspace);
         setMe(result.me);
+        setSharedNotes(result.notes ?? []);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -282,6 +294,28 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
               </button>
             )}
           </div>
+          )}
+
+          {sharedNotes.length > 0 && (
+            <div className={styles.card}>
+              <h2>Notes from EzPath</h2>
+              <ul className={styles.noteList}>
+                {sharedNotes.map((note) => (
+                  <li key={note.id} className={`${styles.noteItem} ${note.isPinned ? styles.notePinned : ""}`}>
+                    <div className={styles.noteMeta}>
+                      {note.isPinned && <span className={`${styles.badge} ${styles.badgeInfo}`}>Important</span>}
+                      <span>{dateFormat.format(new Date(note.createdAt))}</span>
+                      {(note.company || note.person) && (
+                        <span className={styles.badge}>
+                          {note.company ? note.company.name : personName(note.person!)}
+                        </span>
+                      )}
+                    </div>
+                    <p className={styles.noteBody}>{note.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           <div className={styles.card}>

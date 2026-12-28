@@ -28,6 +28,7 @@ const ACTION_LABELS: Record<string, string> = {
   "invitation.accept": "Accepted invitation",
   "user.deactivate": "Deactivated login",
   "user.reactivate": "Reactivated login",
+  "member.invite": "Invited someone",
   "member.update": "Changed someone’s access",
   "member.remove": "Removed someone’s access",
   "member.restore": "Restored someone’s access",

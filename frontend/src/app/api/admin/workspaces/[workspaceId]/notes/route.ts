@@ -5,7 +5,7 @@ import { adminDataConnect } from "@/server/firebaseAdmin";
 import { ApiError, isUuid, jsonError, readJson } from "@/server/http";
 import { parseNote } from "@/server/notes";
 
-/** Adds an internal note to a client (optionally about a business or person). */
+/** Adds a note to a client (optionally about a business or person); EzPath-only unless shared. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ workspaceId: string }> },
@@ -30,6 +30,7 @@ export async function POST(
       body: note.body,
       isPinned: note.isPinned,
       followUpOn: note.followUpOn,
+      sharedWithClient: note.sharedWithClient,
       adminId: admin.uid,
     });
     return Response.json({ id }, { status: 201 });

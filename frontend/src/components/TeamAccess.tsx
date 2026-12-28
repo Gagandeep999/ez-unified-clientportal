@@ -550,6 +550,56 @@ export function AdminMembersPanel({
   const [scope, setScope] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [inviting, setInviting] = useState(false);
+  const [invite, setInvite] = useState({ email: "", displayName: "", role: "CLIENT", access: "VIEW_UPLOAD", scope: [] as string[] });
+
+  async function sendInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const isAdministrator = invite.role === "WORKSPACE_ADMIN";
+      const result = await portalApi<{ invitationId: string; email: string }>(`/api/admin/workspaces/${workspaceId}/members`, {
+        method: "POST",
+        body: {
+          email: invite.email.trim(),
+          displayName: invite.displayName.trim() || null,
+          role: invite.role,
+          access: isAdministrator ? "FULL" : invite.access,
+          scope: isAdministrator || invite.access === "UPLOAD_ONLY" ? [] : invite.scope,
+        },
+      });
+      setInviting(false);
+      setInvite({ email: "", displayName: "", role: "CLIENT", access: "VIEW_UPLOAD", scope: [] });
+      try {
+        await sendInvitationEmail(result.invitationId);
+        await onChanged(`Invitation emailed to ${result.email}. It’s valid for 7 days.`);
+      } catch {
+        await onChanged(`${result.email} was invited, but the email didn’t send. Use “Resend invite”.`);
+      }
+    } catch (inviteError) {
+      setError(errorText(inviteError, "Couldn’t send the invitation."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend(member: MemberRow) {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await portalApi<{ invitationId: string; inviteEmail: string }>(
+        `/api/admin/workspaces/${workspaceId}/invitations`,
+        { method: "POST", body: { email: member.email } },
+      );
+      await sendInvitationEmail(result.invitationId);
+      await onChanged(`A new invitation was emailed to ${result.inviteEmail}.`);
+    } catch (resendError) {
+      setError(errorText(resendError, "Couldn’t send the invitation."));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function update(member: MemberRow, body: Record<string, unknown>, message: string) {
     setBusy(true);
@@ -573,7 +623,83 @@ export function AdminMembersPanel({
     setError("");
   }
 
-  if (members.length === 0) return <p className={styles.muted}>Nobody has access yet.</p>;
+  const inviteForm = readOnly ? null : inviting ? (
+    <form className={styles.card} onSubmit={sendInvite}>
+      <h3 className={styles.panelHeading}>Invite someone to this client</h3>
+      <p className={styles.muted}>
+        They get the EzPath invitation email and choose their own password. Nothing else needs approving.
+      </p>
+      <div className={styles.formGrid}>
+        <label className={styles.field} htmlFor={`${idPrefix}-invite-email`}>
+          <span>Email *</span>
+          <input
+            id={`${idPrefix}-invite-email`}
+            type="email"
+            required
+            maxLength={320}
+            value={invite.email}
+            onChange={(e) => setInvite({ ...invite, email: e.target.value })}
+          />
+        </label>
+        <label className={styles.field} htmlFor={`${idPrefix}-invite-name`}>
+          <span>Name</span>
+          <input
+            id={`${idPrefix}-invite-name`}
+            maxLength={200}
+            placeholder="Used to greet them in the email"
+            value={invite.displayName}
+            onChange={(e) => setInvite({ ...invite, displayName: e.target.value })}
+          />
+        </label>
+        <label className={styles.field} htmlFor={`${idPrefix}-invite-role`}>
+          <span>Role</span>
+          <select
+            id={`${idPrefix}-invite-role`}
+            value={invite.role}
+            onChange={(e) => setInvite({ ...invite, role: e.target.value })}
+          >
+            <option value="CLIENT">Client</option>
+            <option value="WORKSPACE_ADMIN">Client administrator (sees everything, manages access)</option>
+          </select>
+        </label>
+        {invite.role !== "WORKSPACE_ADMIN" && (
+          <AccessSelect
+            id={`${idPrefix}-invite-access`}
+            value={invite.access}
+            onChange={(value) => setInvite({ ...invite, access: value })}
+            allowFull
+          />
+        )}
+        {invite.role !== "WORKSPACE_ADMIN" && invite.access !== "UPLOAD_ONLY" && (
+          <ScopePicker entities={entities} value={invite.scope} onChange={(value) => setInvite({ ...invite, scope: value })} />
+        )}
+      </div>
+      <div className={styles.actions}>
+        <button className={styles.primaryButton} type="submit" disabled={busy}>
+          {busy ? "Sending…" : "Send invitation"}
+        </button>
+        <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => setInviting(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  ) : (
+    <div className={styles.sectionActions}>
+      <button className={styles.linkButton} type="button" onClick={() => setInviting(true)}>
+        + Invite someone
+      </button>
+    </div>
+  );
+
+  if (members.length === 0) {
+    return (
+      <>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        <p className={styles.muted}>Nobody has access yet.</p>
+        {inviteForm}
+      </>
+    );
+  }
   return (
     <>
       {error && <p className={styles.error} role="alert">{error}</p>}
@@ -607,6 +733,11 @@ export function AdminMembersPanel({
                 <td className={styles.rowActions}>
                   {!readOnly && (
                   <div className={styles.rowButtons}>
+                    {member.isActive && !member.acceptedAt && (
+                      <button className={styles.linkButton} type="button" disabled={busy} onClick={() => void resend(member)}>
+                        {member.invite === "none" ? "Send invite" : "Resend invite"}
+                      </button>
+                    )}
                     {member.isActive && (
                       <button className={styles.linkButton} type="button" onClick={() => startEdit(member)}>
                         Change access
@@ -687,6 +818,7 @@ export function AdminMembersPanel({
           </tbody>
         </table>
       </div>
+      {inviteForm}
     </>
   );
 }

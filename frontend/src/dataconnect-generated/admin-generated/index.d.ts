@@ -265,6 +265,7 @@ export interface AdminGetWorkspaceDetailData {
       isPinned: boolean;
       followUpOn?: DateString | null;
       isDone: boolean;
+      sharedWithClient: boolean;
       createdAt: TimestampString;
       updatedAt: TimestampString;
       company?: {
@@ -319,6 +320,26 @@ export interface AdminGetWorkspaceDetailData {
 
 export interface AdminGetWorkspaceDetailVariables {
   id: UUIDString;
+}
+
+export interface AdminInviteMemberData {
+  workspaceMembership_upsert: WorkspaceMembership_Key;
+  workspaceInvitation_updateMany: number;
+  workspaceInvitation_insert: WorkspaceInvitation_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface AdminInviteMemberVariables {
+  workspaceId: UUIDString;
+  workspaceEntityId: string;
+  userId: string;
+  email: string;
+  role: WorkspaceRole;
+  access: MemberAccess;
+  scope?: string[] | null;
+  invitationId: UUIDString;
+  expiresAt: TimestampString;
+  adminId: string;
 }
 
 export interface AdminLearningEntry_Key {
@@ -762,6 +783,30 @@ export interface ClientGetWorkspaceDetailVariables {
   id: UUIDString;
 }
 
+export interface ClientListSharedNotesData {
+  clientNotes: ({
+    id: UUIDString;
+    body: string;
+    isPinned: boolean;
+    createdAt: TimestampString;
+    updatedAt: TimestampString;
+    company?: {
+      id: UUIDString;
+      name: string;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    } & Person_Key;
+  } & ClientNote_Key)[];
+}
+
+export interface ClientListSharedNotesVariables {
+  workspaceId: UUIDString;
+}
+
 export interface ClientListWorkspaceDocumentsData {
   workspaceDocuments: ({
     id: UUIDString;
@@ -899,6 +944,7 @@ export interface CreateClientNoteVariables {
   body: string;
   isPinned?: boolean;
   followUpOn?: DateString | null;
+  sharedWithClient?: boolean;
   adminId: string;
 }
 
@@ -2368,6 +2414,7 @@ export interface UpdateClientNoteVariables {
   isPinned?: boolean;
   followUpOn?: DateString | null;
   isDone?: boolean;
+  sharedWithClient?: boolean;
   adminId: string;
 }
 
@@ -3234,4 +3281,14 @@ export function updateCompanyRole(vars: UpdateCompanyRoleVariables, options?: Op
 export function deleteCompanyRole(dc: DataConnect, vars: DeleteCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCompanyRoleData>>;
 /** Generated Node Admin SDK operation action function for the 'DeleteCompanyRole' Mutation. Allow users to pass in custom DataConnect instances. */
 export function deleteCompanyRole(vars: DeleteCompanyRoleVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteCompanyRoleData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ClientListSharedNotes' Query. Allow users to execute without passing in DataConnect. */
+export function clientListSharedNotes(dc: DataConnect, vars: ClientListSharedNotesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientListSharedNotesData>>;
+/** Generated Node Admin SDK operation action function for the 'ClientListSharedNotes' Query. Allow users to pass in custom DataConnect instances. */
+export function clientListSharedNotes(vars: ClientListSharedNotesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientListSharedNotesData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminInviteMember' Mutation. Allow users to execute without passing in DataConnect. */
+export function adminInviteMember(dc: DataConnect, vars: AdminInviteMemberVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminInviteMemberData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminInviteMember' Mutation. Allow users to pass in custom DataConnect instances. */
+export function adminInviteMember(vars: AdminInviteMemberVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminInviteMemberData>>;
 

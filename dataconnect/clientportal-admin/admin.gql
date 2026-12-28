@@ -599,6 +599,7 @@ query AdminGetWorkspaceDetail($id: UUID!) @auth(level: NO_ACCESS) {
       isPinned
       followUpOn
       isDone
+      sharedWithClient
       createdAt
       updatedAt
       company {
@@ -1978,6 +1979,7 @@ mutation CreateClientNote(
   $body: String!
   $isPinned: Boolean! = false
   $followUpOn: Date
+  $sharedWithClient: Boolean! = false
   $adminId: String!
 ) @auth(level: NO_ACCESS) @transaction {
   clientNote_insert(
@@ -1990,6 +1992,7 @@ mutation CreateClientNote(
       body: $body
       isPinned: $isPinned
       followUpOn: $followUpOn
+      sharedWithClient: $sharedWithClient
     }
   )
   auditEvent_insert(
@@ -2013,6 +2016,7 @@ mutation UpdateClientNote(
   $isPinned: Boolean! = false
   $followUpOn: Date
   $isDone: Boolean! = false
+  $sharedWithClient: Boolean! = false
   $adminId: String!
 ) @auth(level: NO_ACCESS) @transaction {
   clientNote_update(
@@ -2024,6 +2028,7 @@ mutation UpdateClientNote(
       isPinned: $isPinned
       followUpOn: $followUpOn
       isDone: $isDone
+      sharedWithClient: $sharedWithClient
       updatedAt_expr: "request.time"
     }
   )
@@ -3188,6 +3193,85 @@ mutation DeleteCompanyRole($id: UUID!, $entityId: String!, $workspaceId: UUID!, 
       action: "company_role.delete"
       entityType: "CompanyRole"
       entityId: $entityId
+    }
+  )
+}
+
+# Notes staff shared with the client (client Home). The route filters them
+# to the people and businesses the member may see. No author or follow-up.
+query ClientListSharedNotes($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  clientNotes(
+    where: { workspaceId: { eq: $workspaceId }, sharedWithClient: { eq: true } }
+    orderBy: [{ isPinned: DESC }, { createdAt: DESC }]
+    limit: 200
+  ) {
+    id
+    body
+    isPinned
+    createdAt
+    updatedAt
+    company {
+      id
+      name
+    }
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+  }
+}
+
+# EzPath invites another person to a client directly (no request needed):
+# their membership, a fresh invitation, and an audit event.
+mutation AdminInviteMember(
+  $workspaceId: UUID!
+  $workspaceEntityId: String!
+  $userId: String!
+  $email: String!
+  $role: WorkspaceRole!
+  $access: MemberAccess!
+  $scope: [String!]
+  $invitationId: UUID!
+  $expiresAt: Timestamp!
+  $adminId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  workspaceMembership_upsert(
+    data: {
+      workspaceId: $workspaceId
+      userId: $userId
+      role: $role
+      isActive: true
+      access: $access
+      scope: $scope
+      assignedById: $adminId
+      invitedAt_expr: "request.time"
+      acceptedAt: null
+    }
+  )
+  workspaceInvitation_updateMany(
+    where: { workspaceId: { eq: $workspaceId }, email: { eq: $email }, status: { eq: PENDING } }
+    data: { status: REVOKED, revokedAt_expr: "request.time" }
+  )
+  workspaceInvitation_insert(
+    data: {
+      id: $invitationId
+      workspaceId: $workspaceId
+      email: $email
+      role: $role
+      invitedById: $adminId
+      authUserId: $userId
+      expiresAt: $expiresAt
+    }
+  )
+  auditEvent_insert(
+    data: {
+      actorId: $adminId
+      workspaceId: $workspaceId
+      action: "member.invite"
+      entityType: "Workspace"
+      entityId: $workspaceEntityId
     }
   )
 }
