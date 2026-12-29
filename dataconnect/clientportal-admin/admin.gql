@@ -3003,6 +3003,9 @@ query GetLedgerImportForServer($id: UUID!) @auth(level: NO_ACCESS) {
   ledgerImport(id: $id) {
     id
     bookKey
+    fileName
+    accountName
+    rowCount
     workspace {
       id
     }
@@ -3010,8 +3013,13 @@ query GetLedgerImportForServer($id: UUID!) @auth(level: NO_ACCESS) {
 }
 
 # Undo an import: removes its transactions and their history.
-mutation DeleteLedgerImport($id: UUID!, $entityId: String!, $workspaceId: UUID!, $actorId: String!)
-@auth(level: NO_ACCESS) @transaction {
+mutation DeleteLedgerImport(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $actorId: String!
+  $metadata: Any
+) @auth(level: NO_ACCESS) @transaction {
   ledgerCategoryEvent_deleteMany(where: { transaction: { ledgerImportId: { eq: $id } } })
   ledgerTransaction_deleteMany(where: { ledgerImportId: { eq: $id } })
   ledgerImport_delete(id: $id)
@@ -3022,6 +3030,7 @@ mutation DeleteLedgerImport($id: UUID!, $entityId: String!, $workspaceId: UUID!,
       action: "ledger.import.delete"
       entityType: "LedgerImport"
       entityId: $entityId
+      metadata: $metadata
     }
   )
 }
@@ -3274,4 +3283,19 @@ mutation AdminInviteMember(
       entityId: $workspaceEntityId
     }
   )
+}
+
+# Names for activity-log entries: the imported file or the document a
+# logged action was about (the log itself only stores their IDs).
+query AdminGetAuditSubjects($importIds: [UUID!]!, $documentIds: [UUID!]!) @auth(level: NO_ACCESS) {
+  ledgerImports(where: { id: { in: $importIds } }, limit: 1000) {
+    id
+    fileName
+    accountName
+    rowCount
+  }
+  workspaceDocuments(where: { id: { in: $documentIds } }, limit: 1000) {
+    id
+    displayFilename
+  }
 }

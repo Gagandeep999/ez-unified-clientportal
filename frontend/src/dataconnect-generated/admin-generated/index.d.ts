@@ -124,6 +124,24 @@ export interface AddStaffAssignmentVariables {
   adminId: string;
 }
 
+export interface AdminGetAuditSubjectsData {
+  ledgerImports: ({
+    id: UUIDString;
+    fileName?: string | null;
+    accountName: string;
+    rowCount: number;
+  } & LedgerImport_Key)[];
+  workspaceDocuments: ({
+    id: UUIDString;
+    displayFilename: string;
+  } & WorkspaceDocument_Key)[];
+}
+
+export interface AdminGetAuditSubjectsVariables {
+  importIds: UUIDString[];
+  documentIds: UUIDString[];
+}
+
 export interface AdminGetWorkspaceDetailData {
   workspace?: {
     id: UUIDString;
@@ -1283,6 +1301,7 @@ export interface DeleteLedgerImportVariables {
   entityId: string;
   workspaceId: UUIDString;
   actorId: string;
+  metadata?: unknown | null;
 }
 
 export interface DeleteLedgerRuleData {
@@ -1678,6 +1697,9 @@ export interface GetLedgerImportForServerData {
   ledgerImport?: {
     id: UUIDString;
     bookKey: string;
+    fileName?: string | null;
+    accountName: string;
+    rowCount: number;
     workspace: {
       id: UUIDString;
     } & Workspace_Key;
@@ -3291,4 +3313,9 @@ export function clientListSharedNotes(vars: ClientListSharedNotesVariables, opti
 export function adminInviteMember(dc: DataConnect, vars: AdminInviteMemberVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminInviteMemberData>>;
 /** Generated Node Admin SDK operation action function for the 'AdminInviteMember' Mutation. Allow users to pass in custom DataConnect instances. */
 export function adminInviteMember(vars: AdminInviteMemberVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminInviteMemberData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminGetAuditSubjects' Query. Allow users to execute without passing in DataConnect. */
+export function adminGetAuditSubjects(dc: DataConnect, vars: AdminGetAuditSubjectsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminGetAuditSubjectsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminGetAuditSubjects' Query. Allow users to pass in custom DataConnect instances. */
+export function adminGetAuditSubjects(vars: AdminGetAuditSubjectsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminGetAuditSubjectsData>>;
 

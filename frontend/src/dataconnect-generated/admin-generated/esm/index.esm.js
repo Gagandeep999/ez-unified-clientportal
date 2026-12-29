@@ -844,3 +844,9 @@ export function adminInviteMember(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation('AdminInviteMember', inputVars, inputOpts);
 }
 
+export function adminGetAuditSubjects(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminGetAuditSubjects', inputVars, inputOpts);
+}
+

@@ -16,7 +16,15 @@ export async function DELETE(
     if (!data.ledgerImport || data.ledgerImport.bookKey !== book.bookKey) {
       throw new ApiError(404, "not_found", "Import not found.");
     }
-    await deleteLedgerImport(dataConnect, { id: importId, entityId: importId, workspaceId, actorId: caller.uid });
+    const undone = data.ledgerImport;
+    await deleteLedgerImport(dataConnect, {
+      id: importId,
+      entityId: importId,
+      workspaceId,
+      actorId: caller.uid,
+      // The import record goes away; the log keeps what it was.
+      metadata: { fileName: undone.fileName, accountName: undone.accountName, rowCount: undone.rowCount },
+    });
     return Response.json({ status: "deleted" });
   } catch (error) {
     return jsonError(error);

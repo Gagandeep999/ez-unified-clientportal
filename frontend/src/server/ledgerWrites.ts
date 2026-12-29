@@ -68,6 +68,7 @@ export async function createLedgerImport(variables: {
       $skippedCount: Int!
       $rows: [LedgerTransaction_Data!]!
       $actorId: String!
+      $metadata: Any
     ) @transaction {
       ledgerImport_insert(
         data: {
@@ -92,10 +93,23 @@ export async function createLedgerImport(variables: {
           action: "ledger.import"
           entityType: "LedgerImport"
           entityId: $entityId
+          metadata: $metadata
         }
       )
     }`,
-    { variables: { ...variables, entityId: variables.id } },
+    {
+      variables: {
+        ...variables,
+        entityId: variables.id,
+        // Shown in the activity log, and kept even if the import is undone.
+        metadata: {
+          fileName: variables.fileName,
+          accountName: variables.accountName,
+          rowCount: variables.rowCount,
+          skippedCount: variables.skippedCount,
+        },
+      },
+    },
   );
 }
 

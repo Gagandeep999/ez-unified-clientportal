@@ -13,6 +13,8 @@ type AuditEvent = {
   createdAt: string;
   actor: { id: string; email: string; displayName: string; platformRole: string } | null;
   workspace: { id: string; name: string; workspaceCode: string } | null;
+  /** Imported file or document name, when the entry is about one. */
+  detail?: string | null;
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -63,6 +65,13 @@ const ACTION_LABELS: Record<string, string> = {
   "document.download": "Downloaded document",
   "document.export": "Downloaded ZIP",
   "document.delete": "Removed document",
+  "ledger.import": "Imported a statement",
+  "ledger.import.delete": "Undid an import",
+  "ledger.delete": "Deleted transactions",
+  "ledger.export": "Exported transactions",
+  "format.create": "Added a bank format",
+  "format.update": "Edited a bank format",
+  "category_set.save": "Saved a category template",
   "filing.create": "Added filing",
   "filing.update": "Edited filing",
   "filing.status": "Changed filing status",
@@ -136,7 +145,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
     if (onlySensitive && !SENSITIVE.has(event.action)) return false;
     const term = search.trim().toLowerCase();
     if (!term) return true;
-    return [ACTION_LABELS[event.action] ?? event.action, event.workspace?.name, event.workspace?.workspaceCode, event.actor?.email]
+    return [ACTION_LABELS[event.action] ?? event.action, event.detail, event.workspace?.name, event.workspace?.workspaceCode, event.actor?.email]
       .filter(Boolean)
       .join(" ")
       .toLowerCase()
@@ -198,6 +207,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
                     ) : (
                       (ACTION_LABELS[event.action] ?? event.action)
                     )}
+                    {event.detail && <div className={`${styles.subtle} ${styles.fileName}`}>{event.detail}</div>}
                   </td>
                   {!workspaceId && (
                     <td>
