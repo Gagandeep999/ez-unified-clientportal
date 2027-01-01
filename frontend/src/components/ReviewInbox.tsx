@@ -41,12 +41,20 @@ type WorkspaceOptionsResponse = {
   };
 };
 
+type FormatNeeded = {
+  documentId: string;
+  fileName: string;
+  since: string;
+  workspace: { id: string; name: string; workspaceCode: string };
+};
+
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short" });
 
 /** Every unfiled document across all clients, oldest first. */
 export function ReviewInbox() {
   const textPreview = useTextPreview();
   const [documents, setDocuments] = useState<InboxDocument[] | null>(null);
+  const [formatsNeeded, setFormatsNeeded] = useState<FormatNeeded[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [filingId, setFilingId] = useState<string | null>(null);
@@ -56,6 +64,8 @@ export function ReviewInbox() {
     try {
       const result = await portalApi<{ documents: InboxDocument[] }>("/api/admin/documents/to-review");
       setDocuments(result.documents);
+      const needed = await portalApi<{ statements: FormatNeeded[] }>("/api/admin/statements/format-needed");
+      setFormatsNeeded(needed.statements);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Couldn’t load the inbox.");
     }
@@ -221,6 +231,25 @@ export function ReviewInbox() {
           </div>
         )}
       </div>
+      {formatsNeeded.length > 0 && (
+        <div className={styles.card}>
+          <h2>Statement formats needed ({formatsNeeded.length})</h2>
+          <p className={styles.muted}>
+            The portal can’t read these PDFs yet. Once their rules are written, use “Move to Transactions” again.
+          </p>
+          <ul className={styles.historyList}>
+            {formatsNeeded.map((row) => (
+              <li key={row.documentId}>
+                <Link className={styles.clientLink} href={`/clients/${row.workspace.id}`}>
+                  <span className={styles.code}>{row.workspace.workspaceCode}</span> {row.workspace.name}
+                </Link>
+                <span>{row.fileName}</span>
+                <span className={styles.subtle}>{dateFormat.format(new Date(row.since))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {textPreview.element}
     </>
   );

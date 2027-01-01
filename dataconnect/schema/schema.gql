@@ -641,6 +641,9 @@ type LedgerImport @table {
   rowCount: Int!
   skippedCount: Int! @default(value: 0)
   uploadedBy: UserProfile!
+  # "card" or "bank"; null on older imports (then guessed from the account
+  # name). Money in on a card is a refund or payment, never a sale.
+  accountKind: String
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
@@ -654,6 +657,8 @@ type LedgerTransaction @table {
   ledgerImport: LedgerImport!
   rowNumber: Int!
   transactionDate: Date!
+  # When the bank recorded it, if the statement gives both dates.
+  postedDate: Date
   description: String!
   # Money in is positive, money out negative.
   amount: Float! @col(dataType: "numeric")
@@ -677,6 +682,88 @@ type LedgerCategoryEvent @table {
   actor: UserProfile!
   oldCategory: LedgerCategory
   newCategory: LedgerCategory
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# ---------------------------------------------------------------------------
+# Statements to Sage (docs/SAGE_IMPORT_PLAN.md). EzPath only: these tables are
+# read and written by staff routes (frontend/src/server/statements.ts and
+# sage.ts) and never by the queries that serve clients.
+# ---------------------------------------------------------------------------
+
+# What happened when staff moved a document to Transactions. One per document,
+# so a statement can't be added twice; undoing the import removes the row.
+type StatementMove @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  document: WorkspaceDocument! @unique
+  # "MOVED" or "FORMAT_NEEDED" (a PDF layout without rules yet).
+  status: String!
+  ledgerImport: LedgerImport
+  # Layout that read the PDF, e.g. "RBC-Chequing".
+  reader: String
+  periodStart: Date
+  periodEnd: Date
+  # In cents; what is owed on a card is negative.
+  openingCents: Int
+  closingCents: Int
+  # Closing balance minus (opening + rows). 0 = proved; null = nothing to check.
+  differenceCents: Int
+  # Why staff accepted a statement that doesn't balance.
+  approvalReason: String
+  actor: UserProfile!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# An IMP file for Sage 50: the ticked transactions of one imported statement.
+type SageFile @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  bookKey: String! @index
+  ledgerImport: LedgerImport!
+  accountName: String!
+  fileName: String!
+  storagePath: String! @unique
+  purchaseCount: Int!
+  saleCount: Int!
+  purchaseCents: Int!
+  saleCents: Int!
+  createdBy: UserProfile!
+  createdAt: Timestamp! @default(expr: "request.time")
+  # Set when staff say it went into Sage: its transactions are then locked.
+  importedAt: Timestamp
+  importedBy: UserProfile
+  # Set when a newer file for the same statement took its place.
+  replacedAt: Timestamp
+}
+
+# How a transaction goes into Sage.
+type SageDetail @table(key: ["transaction"]) {
+  transaction: LedgerTransaction!
+  workspace: Workspace!
+  bookKey: String! @index
+  vendor: String! @default(value: "")
+  # Item number in Sage's Inventory & Services.
+  item: String! @default(value: "")
+  taxCode: String! @default(value: "")
+  include: Boolean! @default(value: false)
+  isSale: Boolean! @default(value: false)
+  # Set when an IMP file is created.
+  invoiceNumber: String
+  sageFile: SageFile
+  updatedBy: UserProfile
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# The client's mapper: text in a description → vendor and item in Sage.
+type SageMapperRule @table @unique(fields: ["bookKey", "pattern"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  bookKey: String!
+  pattern: String!
+  vendor: String!
+  item: String!
+  createdBy: UserProfile
   createdAt: Timestamp! @default(expr: "request.time")
 }
 

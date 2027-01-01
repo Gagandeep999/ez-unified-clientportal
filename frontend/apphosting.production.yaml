@@ -42,3 +42,10 @@ env:
     value: "projects/ezpathconsultinginc/locations/northamerica-northeast1/keyRings/ezpath-portal/cryptoKeys/client-secrets"
     availability:
       - RUNTIME
+  # Private Cloud Run service that reads PDF statements (see
+  # docs/testing_sage.md). Empty = PDFs can't be moved to Transactions yet;
+  # CSV and Excel work.
+  - variable: STATEMENT_READER_URL
+    value: ""
+    availability:
+      - RUNTIME

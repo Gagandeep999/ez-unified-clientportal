@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:dataconnect-access": "firebase emulators:exec --project demo-ezpath-unified-dev --only auth,dataconnect \"node scripts/test-dataconnect-access.mjs\"",
+    "test:sage": "node --test scripts/test-sage.mjs",
     "bootstrap-admin": "node scripts/bootstrap-admin.mjs",
     "admin-verification-link": "node scripts/admin-verification-link.mjs",
     "setup-demo": "node scripts/setup-demo.mjs"
@@ -20,10 +21,12 @@
     "@dataconnect/generated": "file:src/dataconnect-generated",
     "firebase": "12.11.0",
     "firebase-admin": "14.7.0",
+    "google-auth-library": "^11.4.1",
     "next": "16.5.2",
     "nodemailer": "10.6.7",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "read-excel-file": "^9.3.35"
   },
   "devDependencies": {
     "@types/node": "^20",

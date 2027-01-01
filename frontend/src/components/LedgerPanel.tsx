@@ -6,6 +6,7 @@ import { portalApi } from "@/lib/api";
 import { formatMoney } from "@/lib/statementCsv";
 import styles from "./portal.module.css";
 import { LedgerImportWizard } from "./LedgerImportWizard";
+import { SagePanel } from "./SagePanel";
 
 type Category = { id: string; name: string; sortOrder: number; isActive: boolean };
 type Rule = { id: string; pattern: string; category: { id: string; name: string } };
@@ -31,7 +32,7 @@ type Transaction = {
   ledgerImport: { id: string };
 };
 type BookData = { categories: Category[]; rules: Rule[]; imports: ImportRow[]; transactions: Transaction[] };
-type Panel = "import" | "categories" | "rules" | "imports" | null;
+type Panel = "import" | "categories" | "rules" | "imports" | "sage" | null;
 
 const PAGE = 100;
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
@@ -286,6 +287,9 @@ export function LedgerPanel({
             <button className={styles.linkButton} type="button" onClick={() => setPanel(panel === "imports" ? null : "imports")}>
               Import history
             </button>
+            <button className={styles.linkButton} type="button" onClick={() => setPanel(panel === "sage" ? null : "sage")}>
+              Prepare for Sage
+            </button>
           </div>
         )}
       </div>
@@ -309,6 +313,7 @@ export function LedgerPanel({
       {managesCategories && panel === "rules" && data && (
         <RulesManager base={base} book={book} year={year} rules={data.rules} categories={activeCategories} onChanged={changed} />
       )}
+      {isStaff && panel === "sage" && <SagePanel workspaceId={workspaceId} book={book} />}
       {isStaff && panel === "imports" && data && (
         <div className={styles.card}>
           <h2>Import history</h2>
@@ -364,7 +369,7 @@ export function LedgerPanel({
       ) : transactions.length === 0 ? (
         <p className={styles.emptyText}>
           {isStaff
-            ? `No transactions for ${year}. Use “Import statement” to add a bank or card CSV.`
+            ? `No transactions for ${year}. Use “Move to Transactions” on a bank statement in Documents, or “Import statement” here.`
             : `No transactions for ${year} yet.`}
         </p>
       ) : (

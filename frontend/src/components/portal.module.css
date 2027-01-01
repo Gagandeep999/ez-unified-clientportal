@@ -3062,3 +3062,59 @@ button.backLink {
     font-size: 16px;
   }
 }
+
+/* Move to Transactions and Prepare for Sage (staff). */
+.movePanel {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 18px;
+  border: 1px solid var(--review-border);
+  border-radius: 10px;
+  background: var(--review-bg);
+}
+
+.moveWarning {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--badge-warn-bg);
+  color: var(--badge-warn-text);
+  font-size: 14px;
+}
+
+.moveRows {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.moveDate {
+  white-space: nowrap;
+}
+
+.sageStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sageTable td {
+  padding: 10px 8px;
+}
+
+.sageTable input[list] {
+  width: 100%;
+  min-width: 130px;
+}
+
+.sageLeftOut > td:not(:first-child) {
+  opacity: 0.6;
+}

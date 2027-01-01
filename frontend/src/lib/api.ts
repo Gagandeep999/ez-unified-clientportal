@@ -162,6 +162,23 @@ export async function openDocument(documentId: string, filename: string, inline:
   }
 }
 
+/** Downloads a file from a portal API route. */
+export async function downloadFile(path: string, fileName: string) {
+  const response = await fetch(path, { headers: await authHeader(), cache: "no-store" });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: { message: string } } | null;
+    throw new Error(payload?.error?.message ?? "Couldn’t download the file.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /** Downloads a client's documents as a ZIP (staff only). */
 export async function downloadExport(workspaceId: string, year: string, folderPath?: string[]) {
   const query = folderPath?.length

@@ -69,3 +69,10 @@ env:
     value: "EzPath Consulting <info@ezpathconsulting.com>"
     availability:
       - RUNTIME
+  # Private Cloud Run service that reads PDF statements (see
+  # docs/testing_sage.md). Empty = PDFs can't be moved to Transactions yet;
+  # CSV and Excel work.
+  - variable: STATEMENT_READER_URL
+    value: "https://statement-reader-964218615293.northamerica-northeast1.run.app"
+    availability:
+      - RUNTIME

@@ -31,6 +31,7 @@ import { FileDocumentForm } from "./FileDocumentForm";
 import { personName } from "./labels";
 import styles from "./portal.module.css";
 import { Skeleton } from "./Skeleton";
+import { canMoveStatement, StatementMove } from "./StatementMove";
 
 type DocumentRow = {
   id: string;
@@ -174,6 +175,9 @@ export function DocumentsPanel({
   });
   const [filingId, setFilingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Staff: which statements are in Transactions ("MOVED") or wait for a format.
+  const [moves, setMoves] = useState<Map<string, string>>(new Map());
+  const [movingId, setMovingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [exportYear, setExportYear] = useState(String(new Date().getFullYear()));
   const [exporting, setExporting] = useState(false);
@@ -196,6 +200,24 @@ export function DocumentsPanel({
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);
+
+  const loadMoves = useCallback(async () => {
+    if (mode !== "admin") return;
+    try {
+      const result = await portalApi<{ moves: { documentId: string; status: string }[] }>(
+        `/api/workspaces/${workspaceId}/statements`,
+      );
+      setMoves(new Map(result.moves.map((move) => [move.documentId, move.status])));
+    } catch {
+      setError("Couldn’t check which statements are already in Transactions.");
+    }
+  }, [mode, workspaceId]);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadMoves);
+  }, [loadMoves]);
+
+  const formatNeeded = useCallback(() => void loadMoves(), [loadMoves]);
 
   const visible = useMemo(() => {
     if (mode === "client") {
@@ -606,6 +628,13 @@ export function DocumentsPanel({
                 <span className={`${styles.badge} ${styles.badgeMuted}`}>EzPath only</span>
               </div>
             )}
+            {moves.has(document.id) && (
+              <div>
+                <span className={`${styles.badge} ${moves.get(document.id) === "MOVED" ? styles.badgeGood : styles.badgeWarn}`}>
+                  {moves.get(document.id) === "MOVED" ? "In Transactions" : "Format needed"}
+                </span>
+              </div>
+            )}
           </td>
           <td className={`${styles.rowActions} ${styles.docActions} ${confirmDeleteId === document.id ? styles.docConfirmCell : ""}`}>
             {confirmDeleteId === document.id ? (
@@ -625,6 +654,15 @@ export function DocumentsPanel({
               </div>
             ) : (
               <div className={styles.rowButtons}>
+                {mode === "admin" && canMoveStatement(document) && moves.get(document.id) !== "MOVED" && (
+                  <button
+                    className={styles.linkButton}
+                    type="button"
+                    onClick={() => setMovingId(movingId === document.id ? null : document.id)}
+                  >
+                    Move to Transactions
+                  </button>
+                )}
                 {mode === "admin" && (
                   <button
                     className={styles.linkButton}
@@ -652,6 +690,23 @@ export function DocumentsPanel({
             )}
           </td>
         </tr>
+        {mode === "admin" && movingId === document.id && (
+          <tr>
+            <td colSpan={columns}>
+              <StatementMove
+                workspaceId={workspaceId}
+                document={document}
+                onFormatNeeded={formatNeeded}
+                onCancel={() => setMovingId(null)}
+                onMoved={async (message) => {
+                  setMovingId(null);
+                  setNotice(message);
+                  await loadMoves();
+                }}
+              />
+            </td>
+          </tr>
+        )}
         {filingId === document.id && (
           <tr>
             <td colSpan={columns}>
