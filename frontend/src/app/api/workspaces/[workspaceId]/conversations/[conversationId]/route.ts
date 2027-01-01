@@ -7,7 +7,9 @@ import {
   markConversationRead,
   setConversationStatus,
 } from "@dataconnect/admin-generated";
+import { notifyClientsOfMessage } from "@/server/conversationNotices";
 import { loadConversation, parseMessage, parseStatus, presentMessage } from "@/server/conversations";
+import { portalOrigin } from "@/server/inviteEmails";
 import { ApiError, jsonError, readJson } from "@/server/http";
 import { requireWorkspaceAccess } from "@/server/workspaceAccess";
 
@@ -69,6 +71,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         status,
         actorId: caller.uid,
       });
+      if (isAdmin) await notifyClientsOfMessage(dataConnect, { conversationId: conversation.id, origin: portalOrigin(request) });
     }
     return Response.json({ status: "sent" }, { status: 201 });
   } catch (error) {

@@ -10,6 +10,8 @@ import { ApiError } from "./http";
 //   SMTP_FROM          e.g. "EzPath Consulting <joinus@ezpathconsulting.com>"
 //                      (an alias of SMTP_USER, added in Gmail "Send mail as")
 //   SMTP_REPLY_TO      where client replies go
+//   SMTP_NOTICE_FROM   conversation notices, e.g. "EzPath Consulting <info@ezpathconsulting.com>"
+//                      (also added in Gmail "Send mail as"); replies go to it
 
 let transport: ReturnType<typeof createTransport> | null = null;
 
@@ -29,12 +31,18 @@ function mailTransport() {
   return { transport, user };
 }
 
-export async function sendPortalEmail(message: { to: string; subject: string; html: string; text: string }) {
+export async function sendPortalEmail(
+  message: { to: string; subject: string; html: string; text: string },
+  { kind = "invitation" }: { kind?: "invitation" | "notice" } = {},
+) {
   const { transport: mailer, user } = mailTransport();
+  const invitationFrom = process.env.SMTP_FROM?.trim() || user;
+  const noticeFrom = process.env.SMTP_NOTICE_FROM?.trim() || invitationFrom;
   try {
     await mailer.sendMail({
-      from: process.env.SMTP_FROM?.trim() || user,
-      replyTo: process.env.SMTP_REPLY_TO?.trim() || undefined,
+      ...(kind === "notice"
+        ? { from: noticeFrom, replyTo: noticeFrom }
+        : { from: invitationFrom, replyTo: process.env.SMTP_REPLY_TO?.trim() || undefined }),
       ...message,
     });
   } catch (error) {

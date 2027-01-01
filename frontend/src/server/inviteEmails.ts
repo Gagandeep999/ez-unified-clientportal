@@ -150,6 +150,34 @@ export function passwordResetEmail({ origin, link, firstName }: { origin: string
   };
 }
 
+/** "You have a new message": no message text, subject or names of the client's people. */
+export function conversationNoticeEmail({ origin, link, firstName }: { origin: string; link: string; firstName: string }) {
+  const name = escapeHtml(firstName);
+  const en: Section = {
+    greeting: name ? `Hello ${name},` : "Hello,",
+    paragraphs: ["EzPath Consulting sent you a new message in your secure client portal."],
+    button: "Open my portal",
+    footer: [
+      "For your privacy, the message itself isn’t included in this email.",
+      "You get at most one email per conversation per day. To stop these emails, turn them off under My info in the portal.",
+    ],
+  };
+  const fr: Section = {
+    greeting: name ? `Bonjour ${name},` : "Bonjour,",
+    paragraphs: ["EzPath Consulting vous a envoyé un nouveau message dans votre portail client sécurisé."],
+    button: "Ouvrir mon portail",
+    footer: [
+      "Pour protéger votre confidentialité, le message n’est pas inclus dans ce courriel.",
+      "Vous recevez au plus un courriel par conversation par jour. Pour ne plus en recevoir, désactivez-les sous « My info » dans le portail.",
+    ],
+  };
+  return {
+    subject: "New message from EzPath Consulting | Nouveau message d’EzPath Consulting",
+    html: layout({ origin, link, fr, en }),
+    text: plainText(link, fr, en),
+  };
+}
+
 /** The portal address for links: the admin's own page origin, checked. */
 export function portalOrigin(request: Request) {
   const candidate = request.headers.get("origin") ?? new URL(request.url).origin;

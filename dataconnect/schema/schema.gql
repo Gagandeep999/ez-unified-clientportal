@@ -139,6 +139,8 @@ type UserProfile @table {
   canRevealSecrets: Boolean! @default(value: false)
   # Staff only: when they accepted their staff invitation.
   staffJoinedAt: Timestamp
+  # Clients: email me when EzPath writes in a conversation (My info).
+  conversationEmails: Boolean! @default(value: true)
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
 }
@@ -780,4 +782,11 @@ type ConversationRead @table(key: ["conversation", "user"]) {
   conversation: Conversation!
   user: UserProfile!
   lastReadAt: Timestamp! @default(expr: "request.time")
+}
+
+# When a client was last emailed about a conversation (at most once a day).
+type ConversationNotice @table(key: ["conversation", "user"]) {
+  conversation: Conversation!
+  user: UserProfile!
+  lastSentAt: Timestamp! @default(expr: "request.time")
 }

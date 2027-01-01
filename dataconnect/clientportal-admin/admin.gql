@@ -3526,3 +3526,61 @@ mutation SetConversationStatus(
 mutation MarkConversationRead($conversationId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
   conversationRead_upsert(data: { conversationId: $conversationId, userId: $userId, lastReadAt_expr: "request.time" })
 }
+
+# Email notices when EzPath writes: who may receive one, and what each
+# person has read or been sent.
+query GetConversationForNotices($id: UUID!) @auth(level: NO_ACCESS) {
+  conversation(id: $id) {
+    id
+    company {
+      id
+    }
+    person {
+      id
+    }
+    workspace {
+      id
+      status
+      workspaceMemberships_on_workspace(where: { isActive: { eq: true }, acceptedAt: { isNull: false } }) {
+        role
+        access
+        scope
+        user {
+          id
+          email
+          displayName
+          isActive
+          platformRole
+          conversationEmails
+        }
+      }
+    }
+    conversationReads_on_conversation {
+      user {
+        id
+      }
+      lastReadAt
+    }
+    conversationNotices_on_conversation {
+      user {
+        id
+      }
+      lastSentAt
+    }
+  }
+}
+
+mutation RecordConversationNotice($conversationId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  conversationNotice_upsert(data: { conversationId: $conversationId, userId: $userId, lastSentAt_expr: "request.time" })
+}
+
+query GetConversationEmailsSetting($userId: String!) @auth(level: NO_ACCESS) {
+  userProfile(id: $userId) {
+    id
+    conversationEmails
+  }
+}
+
+mutation SetConversationEmails($userId: String!, $enabled: Boolean!) @auth(level: NO_ACCESS) {
+  userProfile_update(id: $userId, data: { conversationEmails: $enabled, updatedAt_expr: "request.time" })
+}

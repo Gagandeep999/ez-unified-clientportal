@@ -1071,3 +1071,31 @@ function markConversationRead(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.markConversationRead = markConversationRead;
 
+function getConversationForNotices(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetConversationForNotices', inputVars, inputOpts);
+}
+exports.getConversationForNotices = getConversationForNotices;
+
+function recordConversationNotice(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('RecordConversationNotice', inputVars, inputOpts);
+}
+exports.recordConversationNotice = recordConversationNotice;
+
+function getConversationEmailsSetting(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetConversationEmailsSetting', inputVars, inputOpts);
+}
+exports.getConversationEmailsSetting = getConversationEmailsSetting;
+
+function setConversationEmails(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetConversationEmails', inputVars, inputOpts);
+}
+exports.setConversationEmails = setConversationEmails;
+

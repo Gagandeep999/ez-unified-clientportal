@@ -93,6 +93,12 @@ export interface ConversationMessage_Key {
   __typename?: 'ConversationMessage_Key';
 }
 
+export interface ConversationNotice_Key {
+  conversationId: UUIDString;
+  userId: string;
+  __typename?: 'ConversationNotice_Key';
+}
+
 export interface ConversationRead_Key {
   conversationId: UUIDString;
   userId: string;

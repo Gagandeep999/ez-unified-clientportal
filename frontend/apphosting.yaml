@@ -64,3 +64,8 @@ env:
     secret: SMTP_APP_PASSWORD
     availability:
       - RUNTIME
+  # "New message" notices to clients come from info@ (also in Gmail "Send mail as").
+  - variable: SMTP_NOTICE_FROM
+    value: "EzPath Consulting <info@ezpathconsulting.com>"
+    availability:
+      - RUNTIME

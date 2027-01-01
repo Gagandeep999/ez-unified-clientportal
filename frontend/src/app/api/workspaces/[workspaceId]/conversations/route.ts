@@ -7,7 +7,9 @@ import {
   parseSubject,
   summarize,
 } from "@/server/conversations";
+import { notifyClientsOfMessage } from "@/server/conversationNotices";
 import { ApiError, jsonError, readJson } from "@/server/http";
+import { portalOrigin } from "@/server/inviteEmails";
 import { parseAbout } from "@/server/notes";
 import { canSeeEntity, requireWorkspaceAccess } from "@/server/workspaceAccess";
 
@@ -61,6 +63,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       status: isAdmin ? ConversationStatus.WAITING_ON_CLIENT : ConversationStatus.OPEN,
       actorId: caller.uid,
     });
+    if (isAdmin) await notifyClientsOfMessage(dataConnect, { conversationId: id, origin: portalOrigin(request) });
     return Response.json({ id }, { status: 201 });
   } catch (error) {
     return jsonError(error);

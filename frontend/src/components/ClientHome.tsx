@@ -114,6 +114,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const isDemo = useIsDemoAccount();
   const textPreview = useTextPreview();
 
+  // Links in "new message" emails: /#workspace=…&conversation=…
+  useEffect(() => {
+    if (new URLSearchParams(window.location.hash.slice(1)).get("conversation")) {
+      void Promise.resolve().then(() => setTab("messages"));
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     portalApi<{ workspace: ClientWorkspace; me: Me; notes?: SharedNote[] }>(`/api/workspaces/${workspaceId}`)
@@ -508,6 +515,7 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
 
       {tab === "info" && (
         <>
+          <EmailNoticesCard disabled={isDemo} />
           <div className={styles.card}>
             <h2>People</h2>
             {people.length === 0 ? (
@@ -639,10 +647,71 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   );
 }
 
+/** My info: "Email me when EzPath sends a message". */
+function EmailNoticesCard({ disabled }: { disabled: boolean }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    portalApi<{ conversationEmails: boolean }>("/api/me/notices")
+      .then((result) => {
+        if (active) setEnabled(result.conversationEmails);
+      })
+      .catch(() => {
+        if (active) setEnabled(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function toggle(value: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await portalApi<{ conversationEmails: boolean }>("/api/me/notices", {
+        method: "PATCH",
+        body: { conversationEmails: value },
+      });
+      setEnabled(result.conversationEmails);
+    } catch {
+      setError("We couldn’t save that. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={styles.card}>
+      <h2>Email notices</h2>
+      <label className={styles.checkboxField}>
+        <input
+          type="checkbox"
+          checked={enabled ?? true}
+          disabled={disabled || busy || enabled === null}
+          onChange={(e) => void toggle(e.target.checked)}
+        />
+        <span>Email me when EzPath sends me a message</span>
+      </label>
+      <p className={styles.muted}>
+        At most one email per conversation per day. The email doesn’t include the message itself.
+      </p>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+    </div>
+  );
+}
+
 export function ClientHome({ email, uid }: { email: string; uid: string }) {
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.hash.slice(1)).get("workspace");
+    if (fromLink) void Promise.resolve().then(() => setSelectedId(fromLink));
+  }, []);
 
   useEffect(() => {
     let active = true;

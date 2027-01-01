@@ -1028,6 +1028,12 @@ export interface ConversationMessage_Key {
   __typename?: 'ConversationMessage_Key';
 }
 
+export interface ConversationNotice_Key {
+  conversationId: UUIDString;
+  userId: string;
+  __typename?: 'ConversationNotice_Key';
+}
+
 export interface ConversationRead_Key {
   conversationId: UUIDString;
   userId: string;
@@ -1648,6 +1654,62 @@ export interface GetCompanyRoleForServerData {
 }
 
 export interface GetCompanyRoleForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetConversationEmailsSettingData {
+  userProfile?: {
+    id: string;
+    conversationEmails: boolean;
+  } & UserProfile_Key;
+}
+
+export interface GetConversationEmailsSettingVariables {
+  userId: string;
+}
+
+export interface GetConversationForNoticesData {
+  conversation?: {
+    id: UUIDString;
+    company?: {
+      id: UUIDString;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+    } & Person_Key;
+    workspace: {
+      id: UUIDString;
+      status: string;
+      workspaceMemberships_on_workspace: ({
+        role: WorkspaceRole;
+        access: MemberAccess;
+        scope?: string[] | null;
+        user: {
+          id: string;
+          email: string;
+          displayName: string;
+          isActive: boolean;
+          platformRole: PlatformRole;
+          conversationEmails: boolean;
+        } & UserProfile_Key;
+      })[];
+    } & Workspace_Key;
+    conversationReads_on_conversation: ({
+      user: {
+        id: string;
+      } & UserProfile_Key;
+      lastReadAt: TimestampString;
+    })[];
+    conversationNotices_on_conversation: ({
+      user: {
+        id: string;
+      } & UserProfile_Key;
+      lastSentAt: TimestampString;
+    })[];
+  } & Conversation_Key;
+}
+
+export interface GetConversationForNoticesVariables {
   id: UUIDString;
 }
 
@@ -2388,6 +2450,15 @@ export interface RecordAuditEventVariables {
   entityId: string;
 }
 
+export interface RecordConversationNoticeData {
+  conversationNotice_upsert: ConversationNotice_Key;
+}
+
+export interface RecordConversationNoticeVariables {
+  conversationId: UUIDString;
+  userId: string;
+}
+
 export interface RecordCredentialRevealData {
   credential_update?: Credential_Key | null;
   auditEvent_insert: AuditEvent_Key;
@@ -2531,6 +2602,15 @@ export interface SetClientNoteDoneVariables {
   workspaceId: UUIDString;
   isDone: boolean;
   adminId: string;
+}
+
+export interface SetConversationEmailsData {
+  userProfile_update?: UserProfile_Key | null;
+}
+
+export interface SetConversationEmailsVariables {
+  userId: string;
+  enabled: boolean;
 }
 
 export interface SetConversationStatusData {
@@ -3592,4 +3672,24 @@ export function setConversationStatus(vars: SetConversationStatusVariables, opti
 export function markConversationRead(dc: DataConnect, vars: MarkConversationReadVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkConversationReadData>>;
 /** Generated Node Admin SDK operation action function for the 'MarkConversationRead' Mutation. Allow users to pass in custom DataConnect instances. */
 export function markConversationRead(vars: MarkConversationReadVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkConversationReadData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetConversationForNotices' Query. Allow users to execute without passing in DataConnect. */
+export function getConversationForNotices(dc: DataConnect, vars: GetConversationForNoticesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetConversationForNoticesData>>;
+/** Generated Node Admin SDK operation action function for the 'GetConversationForNotices' Query. Allow users to pass in custom DataConnect instances. */
+export function getConversationForNotices(vars: GetConversationForNoticesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetConversationForNoticesData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RecordConversationNotice' Mutation. Allow users to execute without passing in DataConnect. */
+export function recordConversationNotice(dc: DataConnect, vars: RecordConversationNoticeVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordConversationNoticeData>>;
+/** Generated Node Admin SDK operation action function for the 'RecordConversationNotice' Mutation. Allow users to pass in custom DataConnect instances. */
+export function recordConversationNotice(vars: RecordConversationNoticeVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordConversationNoticeData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetConversationEmailsSetting' Query. Allow users to execute without passing in DataConnect. */
+export function getConversationEmailsSetting(dc: DataConnect, vars: GetConversationEmailsSettingVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetConversationEmailsSettingData>>;
+/** Generated Node Admin SDK operation action function for the 'GetConversationEmailsSetting' Query. Allow users to pass in custom DataConnect instances. */
+export function getConversationEmailsSetting(vars: GetConversationEmailsSettingVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetConversationEmailsSettingData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetConversationEmails' Mutation. Allow users to execute without passing in DataConnect. */
+export function setConversationEmails(dc: DataConnect, vars: SetConversationEmailsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetConversationEmailsData>>;
+/** Generated Node Admin SDK operation action function for the 'SetConversationEmails' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setConversationEmails(vars: SetConversationEmailsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetConversationEmailsData>>;
 
