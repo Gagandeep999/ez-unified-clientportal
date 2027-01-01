@@ -1,6 +1,5 @@
 "use client";
 
-import { sendSignInLinkToEmail } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase";
 
 export class PortalApiError extends Error {
@@ -61,22 +60,24 @@ export async function sendStaffInvitationEmail(email: string) {
 }
 
 /**
- * For someone who isn't signed in and whose link expired (accept page):
- * Firebase's own email with a fresh link. Kept on Firebase so this public
- * button can't be used to send mail from the firm's address.
+ * For someone who isn't signed in and whose link expired (accept page): the
+ * server sends the usual invitation email, only to the invited address.
  */
-export async function requestNewInvitationLink(email: string, invitationId: string) {
-  await sendSignInLinkToEmail(getFirebaseAuth(), email, {
-    url: invitationUrl(invitationId),
-    handleCodeInApp: true,
+async function requestNewLink(body: Record<string, unknown>) {
+  const response = await fetch("/api/invitations/resend", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
+  if (!response.ok) throw new PortalApiError(response.status, "resend_failed", "We couldn’t send a new link.");
+}
+
+export async function requestNewInvitationLink(email: string, invitationId: string) {
+  await requestNewLink({ email, invitationId });
 }
 
 export async function requestNewStaffLink(email: string) {
-  await sendSignInLinkToEmail(getFirebaseAuth(), email, {
-    url: `${window.location.origin}/accept-invite?staff=1`,
-    handleCodeInApp: true,
-  });
+  await requestNewLink({ email, staff: true });
 }
 
 async function authHeader() {

@@ -27,11 +27,13 @@ export async function POST(request: Request) {
     const invitation = data.workspaceInvitation;
 
     // Same response for missing and foreign invitations to avoid leaking data.
+    const wrongPerson =
+      "This invitation was sent to a different email address. Open the link from the invitation email and confirm with the address it was sent to.";
     if (!invitation || invitation.email.toLowerCase() !== caller.email) {
-      throw new ApiError(404, "invitation_not_found", "This invitation link isn't valid for your account.");
+      throw new ApiError(404, "invitation_not_found", wrongPerson);
     }
     if (invitation.authUser && invitation.authUser.id !== caller.uid) {
-      throw new ApiError(404, "invitation_not_found", "This invitation link isn't valid for your account.");
+      throw new ApiError(404, "invitation_not_found", wrongPerson);
     }
     if (invitation.status === "ACCEPTED") {
       return Response.json({ status: "accepted", workspaceId: invitation.workspace.id });

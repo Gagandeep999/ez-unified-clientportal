@@ -122,7 +122,10 @@ export default function AcceptInvitePage() {
       } else {
         await requestNewInvitationLink(email.trim(), invitationId);
       }
-      setMessage(`If ${email.trim()} was invited, a new link is on its way. Check your inbox.`);
+      setMessage(
+        `If this invitation was sent to ${email.trim()}, a new link is on its way from EzPath Consulting. ` +
+          "Check your inbox. Nothing arriving? The invitation may have expired: ask EzPath to send a new one.",
+      );
     } catch {
       setErrorMessage("We couldn’t send a new link. Please try again in a few minutes.");
     } finally {
