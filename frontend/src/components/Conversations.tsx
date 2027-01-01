@@ -227,6 +227,13 @@ export function ConversationThread({
           </ol>
           <div ref={bottom} />
           {error && <p className={styles.error} role="alert">{error}</p>}
+          {data.conversation.status === "CLOSED" && (
+            <p className={styles.muted} role="note">
+              {isStaff
+                ? "This conversation is closed. Sending a message reopens it; an internal note keeps it closed."
+                : "This conversation is closed. Sending a message reopens it and lets EzPath know."}
+            </p>
+          )}
           <form className={styles.replyBox} onSubmit={send}>
             <label className={styles.srOnly} htmlFor={`${idPrefix}-reply`}>
               Your message
