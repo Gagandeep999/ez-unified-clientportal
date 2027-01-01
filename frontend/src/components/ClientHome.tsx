@@ -22,6 +22,7 @@ import styles from "./portal.module.css";
 import { Skeleton } from "./Skeleton";
 import { TabIcon } from "./TabIcons";
 import { useTextPreview } from "./TextPreview";
+import { type ConversationSummary, ConversationsPanel } from "./Conversations";
 import { ClientTeamPanel, entitiesFor } from "./TeamAccess";
 
 type Membership = ListMyWorkspacesData["workspaceMemberships"][number];
@@ -87,10 +88,11 @@ type RecentDocument = {
   uploadedBy: { platformRole?: string };
 };
 
-type Tab = "home" | "documents" | "filings" | "transactions" | "info";
+type Tab = "home" | "documents" | "messages" | "filings" | "transactions" | "info";
 const TABS: { key: Tab; label: string }[] = [
   { key: "home", label: "Home" },
   { key: "documents", label: "Documents" },
+  { key: "messages", label: "Messages" },
   { key: "filings", label: "Filings" },
   { key: "transactions", label: "Transactions" },
   { key: "info", label: "My info" },
@@ -102,6 +104,8 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
   const [detail, setDetail] = useState<ClientWorkspace | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([]);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -138,6 +142,22 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
     };
   }, [workspaceId]);
 
+  // Back on Home after replying: refresh what's waiting on the client.
+  useEffect(() => {
+    if (tab !== "home") return;
+    let active = true;
+    portalApi<{ conversations: ConversationSummary[] }>(`/api/workspaces/${workspaceId}/conversations`)
+      .then((result) => {
+        if (!active) return;
+        setConversations(result.conversations);
+        setUnreadMessages(result.conversations.filter((row) => row.unread).length);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [tab, workspaceId]);
+
   if (failed) {
     return <p className={styles.error}>We couldn’t load your workspace. Refresh the page to try again.</p>;
   }
@@ -162,6 +182,13 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
       .map((person) => ({ key: `person:${person.id}`, label: `${personName(person)} (personal)` })),
   ];
   const currentBook = books.some((option) => option.key === bookKey) ? bookKey : (books[0]?.key ?? "");
+  // Conversations EzPath marked "Waiting on client" show under "We need from you".
+  const waitingOnMe = conversations.filter((row) => row.status === "WAITING_ON_CLIENT");
+  const conversationAbout = [
+    { value: "", label: "General" },
+    ...people.map((person) => ({ value: `person:${person.id}`, label: personName(person) })),
+    ...companies.map((company) => ({ value: `company:${company.id}`, label: company.name })),
+  ];
   // Upload-only logins just send files.
   const uploadOnly = me?.access === "UPLOAD_ONLY";
   const tabs = uploadOnly ? TABS.filter((option) => option.key === "home" || option.key === "documents") : TABS;
@@ -194,8 +221,11 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
               <TabIcon name={option.key} />
             </span>
             <span className={styles.tabLabel}>{option.label}</span>
-            {option.key === "home" && needed.length > 0 && (
-              <span className={`${styles.badge} ${styles.badgeWarn} ${styles.tabBadge}`}>{needed.length}</span>
+            {option.key === "home" && needed.length + waitingOnMe.length > 0 && (
+              <span className={`${styles.badge} ${styles.badgeWarn} ${styles.tabBadge}`}>{needed.length + waitingOnMe.length}</span>
+            )}
+            {option.key === "messages" && unreadMessages > 0 && (
+              <span className={`${styles.badge} ${styles.badgeInfo} ${styles.tabBadge}`}>{unreadMessages}</span>
             )}
           </button>
         ))}
@@ -203,12 +233,35 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
 
       {tab === "home" && (
         <>
-          <div className={`${styles.card} ${needed.length ? styles.attentionCard : ""}`}>
+          <div className={`${styles.card} ${needed.length + waitingOnMe.length ? styles.attentionCard : ""}`}>
             <h2>We need from you</h2>
-            {needed.length === 0 ? (
+            {needed.length + waitingOnMe.length === 0 ? (
               <p className={styles.muted}>Nothing right now. We’ll let you know here when we need something.</p>
             ) : (
               <ul className={styles.neededList}>
+                {waitingOnMe.map((conversation) => (
+                  <li key={conversation.id}>
+                    <span className={styles.neededIcon} aria-hidden="true">
+                      <TabIcon name="messages" />
+                    </span>
+                    <span className={styles.neededText}>
+                      <strong>{conversation.subject}</strong>
+                      <span className={styles.subtle}>
+                        {[conversation.about?.name, "EzPath is waiting for your reply"].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <button
+                      className={`${styles.primaryButton} ${styles.compactButton}`}
+                      type="button"
+                      onClick={() => {
+                        window.history.replaceState(null, "", `#conversation=${encodeURIComponent(conversation.id)}`);
+                        setTab("messages");
+                      }}
+                    >
+                      Reply
+                    </button>
+                  </li>
+                ))}
                 {needed.map(({ filing, who }) => {
                   const period = periodLabel(filing.frequency, filing.nextPeriodEnd);
                   return (
@@ -353,6 +406,19 @@ function WorkspaceView({ workspaceId, uid }: { workspaceId: string; uid: string 
             </button>
           </div>
         </>
+      )}
+
+      {tab === "messages" && (
+        <div className={styles.card}>
+          <h2>Messages</h2>
+          <p className={styles.muted}>Secure conversations with EzPath. Only you and EzPath can read them.</p>
+          <ConversationsPanel
+            workspaceId={workspaceId}
+            about={conversationAbout}
+            readOnly={isDemo}
+            onUnreadChange={setUnreadMessages}
+          />
+        </div>
       )}
 
       {tab === "documents" && (

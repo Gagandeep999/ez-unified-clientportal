@@ -730,3 +730,54 @@ type AdminLearningEntry @table {
   createdAt: Timestamp! @default(expr: "request.time")
   updatedAt: Timestamp! @default(expr: "request.time")
 }
+
+# ---------------------------------------------------------------------------
+# Conversations: secure messages between EzPath and a client
+# ---------------------------------------------------------------------------
+
+enum ConversationStatus {
+  OPEN
+  WAITING_ON_CLIENT
+  CLOSED
+}
+
+enum ConversationMessageKind {
+  # Seen by the client and EzPath
+  MESSAGE
+  # EzPath only, inside the thread
+  INTERNAL_NOTE
+}
+
+type Conversation @table {
+  id: UUID! @default(expr: "uuidV4()")
+  workspace: Workspace!
+  # Optional: about one business or one person of the client
+  company: Company
+  person: Person
+  subject: String!
+  status: ConversationStatus! @default(value: OPEN)
+  createdBy: UserProfile!
+  # Last message the client can see (internal notes don't count), for
+  # sorting and unread counts.
+  lastMessageAt: Timestamp! @default(expr: "request.time")
+  lastMessageBy: UserProfile
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type ConversationMessage @table {
+  id: UUID! @default(expr: "uuidV4()")
+  conversation: Conversation!
+  workspace: Workspace!
+  author: UserProfile!
+  kind: ConversationMessageKind! @default(value: MESSAGE)
+  body: String!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# When each person last read a conversation (unread counts).
+type ConversationRead @table(key: ["conversation", "user"]) {
+  conversation: Conversation!
+  user: UserProfile!
+  lastReadAt: Timestamp! @default(expr: "request.time")
+}

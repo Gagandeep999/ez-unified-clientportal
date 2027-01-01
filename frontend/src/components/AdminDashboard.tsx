@@ -8,6 +8,7 @@ import { formatDate, todayYmd } from "@/lib/filingCatalog";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { readPreference, readRecentClients, type RecentClient, writePreference } from "@/lib/recentClients";
 import { AttentionCard, type DocumentToReview, type OpenFiling, type OpenFollowUp } from "./AttentionCard";
+import type { ConversationSummary } from "./Conversations";
 import { DueBadge } from "./FilingsPanel";
 import { MoreMenu } from "./MoreMenu";
 import { type AccessRequestRow, AccessRequestsList } from "./TeamAccess";
@@ -170,6 +171,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
   const [openFilings, setOpenFilings] = useState<OpenFiling[] | null>(null);
   const [toReview, setToReview] = useState<DocumentToReview[] | null>(null);
   const [followUps, setFollowUps] = useState<OpenFollowUp[]>([]);
+  const [messages, setMessages] = useState<ConversationSummary[]>([]);
   const [search, setSearch] = useState("");
   const [accessFilter, setAccessFilter] = useState("");
   const [managerFilter, setManagerFilter] = useState("");
@@ -242,10 +244,14 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
       .then((result) => setOpenFilings(result.filings))
       .catch(() => setOpenFilings(null));
     void Promise.resolve().then(loadFollowUps);
+    void portalApi<{ conversations: ConversationSummary[] }>("/api/admin/conversations")
+      .then((result) => setMessages(result.conversations))
+      .catch(() => setMessages([]));
     if (isAdmin) void Promise.resolve().then(loadAccessRequests);
   }, [load, loadAccessRequests, loadFollowUps, isAdmin]);
 
   const toReviewCount = toReview ? toReview.length : null;
+  const newMessages = messages.filter((row) => row.unread && row.lastFromClient).length;
   const overdueCount = useMemo(() => {
     if (!openFilings) return null;
     const today = todayYmd();
@@ -580,6 +586,12 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
             To review{toReviewCount !== null ? ` (${toReviewCount})` : ""}
           </Link>
           <Link
+            className={`${styles.secondaryButton} ${styles.buttonLink} ${newMessages ? styles.attention : ""}`}
+            href="/conversations"
+          >
+            Messages{newMessages ? ` (${newMessages} new)` : ""}
+          </Link>
+          <Link
             className={`${styles.secondaryButton} ${styles.buttonLink} ${overdueCount ? styles.attention : ""}`}
             href="/deadlines"
           >
@@ -623,6 +635,7 @@ export function AdminDashboard({ email, role = "PLATFORM_ADMIN" }: { email: stri
           documents={toReview ?? []}
           followUps={followUps}
           accessRequestCount={isAdmin ? accessRequests.length : 0}
+          messages={messages}
           onFollowUpDone={async (note) => {
             try {
               await portalApi(`/api/admin/notes/${note.id}`, { method: "PATCH", body: { isDone: true } });

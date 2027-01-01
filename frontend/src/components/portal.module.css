@@ -2862,3 +2862,203 @@ fieldset.field {
     white-space: nowrap;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Conversations                                                      */
+
+button.backLink {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.filterChip {
+  padding: 7px 14px;
+  border: 1px solid var(--border-button);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.filterChipActive {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.threadList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threadRow {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 8px;
+  border: 0;
+  border-top: 1px solid var(--divider-subtle);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.threadList li:first-child .threadRow {
+  border-top: 0;
+}
+
+.threadRow:hover {
+  background: var(--surface-hover);
+}
+
+.threadDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.threadUnread .threadDot {
+  background: var(--accent);
+}
+
+.threadText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.threadText strong {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.threadUnread .threadText strong {
+  font-weight: 700;
+}
+
+.thread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.threadHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.threadHeader h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.messageList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  justify-self: start;
+  max-width: min(640px, 88%);
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+}
+
+.messageMine {
+  justify-self: end;
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--badge-info-bg);
+}
+
+.messageInternal {
+  border-style: dashed;
+  border-color: var(--badge-warn-text);
+  background: var(--badge-warn-bg);
+}
+
+.messageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.messageMeta strong {
+  color: var(--text-strong);
+}
+
+.messageBody {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.replyBox {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.replyBox textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.replyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.replyActions .compactButton {
+  margin-left: auto;
+}
+
+@media (max-width: 700px) {
+  .message {
+    max-width: 92%;
+  }
+
+  .replyBox textarea {
+    font-size: 16px;
+  }
+}

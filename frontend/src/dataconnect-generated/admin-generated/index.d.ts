@@ -26,6 +26,15 @@ export enum CompanyRoleType {
   SIGNING_AUTHORITY = "SIGNING_AUTHORITY",
   PARTNER = "PARTNER",
 }
+export enum ConversationMessageKind {
+  MESSAGE = "MESSAGE",
+  INTERNAL_NOTE = "INTERNAL_NOTE",
+}
+export enum ConversationStatus {
+  OPEN = "OPEN",
+  WAITING_ON_CLIENT = "WAITING_ON_CLIENT",
+  CLOSED = "CLOSED",
+}
 export enum DocumentCategory {
   BANK_STATEMENT = "BANK_STATEMENT",
   GST_QST_RETURN = "GST_QST_RETURN",
@@ -111,6 +120,32 @@ export interface AcceptWorkspaceInvitationVariables {
   invitationEntityId: string;
   workspaceId: UUIDString;
   userId: string;
+}
+
+export interface AddConversationInternalNoteData {
+  conversationMessage_insert: ConversationMessage_Key;
+  conversationRead_upsert: ConversationRead_Key;
+}
+
+export interface AddConversationInternalNoteVariables {
+  conversationId: UUIDString;
+  workspaceId: UUIDString;
+  body: string;
+  actorId: string;
+}
+
+export interface AddConversationMessageData {
+  conversationMessage_insert: ConversationMessage_Key;
+  conversation_update?: Conversation_Key | null;
+  conversationRead_upsert: ConversationRead_Key;
+}
+
+export interface AddConversationMessageVariables {
+  conversationId: UUIDString;
+  workspaceId: UUIDString;
+  body: string;
+  status: ConversationStatus;
+  actorId: string;
 }
 
 export interface AddStaffAssignmentData {
@@ -391,6 +426,25 @@ export interface AdminListAuditEventsVariables {
   limit?: number | null;
 }
 
+export interface AdminListConversationMessagesData {
+  conversationMessages: ({
+    id: UUIDString;
+    kind: ConversationMessageKind;
+    body: string;
+    createdAt: TimestampString;
+    author: {
+      id: string;
+      displayName: string;
+      email: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+  } & ConversationMessage_Key)[];
+}
+
+export interface AdminListConversationMessagesVariables {
+  conversationId: UUIDString;
+}
+
 export interface AdminListDocumentsToReviewData {
   workspaceDocuments: ({
     id: UUIDString;
@@ -423,6 +477,43 @@ export interface AdminListDocumentsToReviewData {
       preferredName?: string | null;
     } & Person_Key;
   } & WorkspaceDocument_Key)[];
+}
+
+export interface AdminListInboxConversationsData {
+  conversations: ({
+    id: UUIDString;
+    subject: string;
+    status: ConversationStatus;
+    lastMessageAt: TimestampString;
+    workspace: {
+      id: UUIDString;
+      name: string;
+      workspaceCode: string;
+      status: string;
+    } & Workspace_Key;
+    company?: {
+      id: UUIDString;
+      name: string;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    } & Person_Key;
+    lastMessageBy?: {
+      id: string;
+      displayName: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+    conversationReads_on_conversation: ({
+      lastReadAt: TimestampString;
+    })[];
+  } & Conversation_Key)[];
+}
+
+export interface AdminListInboxConversationsVariables {
+  userId: string;
 }
 
 export interface AdminListLearningEntriesData {
@@ -801,6 +892,25 @@ export interface ClientGetWorkspaceDetailVariables {
   id: UUIDString;
 }
 
+export interface ClientListConversationMessagesData {
+  conversationMessages: ({
+    id: UUIDString;
+    kind: ConversationMessageKind;
+    body: string;
+    createdAt: TimestampString;
+    author: {
+      id: string;
+      displayName: string;
+      email: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+  } & ConversationMessage_Key)[];
+}
+
+export interface ClientListConversationMessagesVariables {
+  conversationId: UUIDString;
+}
+
 export interface ClientListSharedNotesData {
   clientNotes: ({
     id: UUIDString;
@@ -911,6 +1021,22 @@ export interface CompanyRole_Key {
 export interface Company_Key {
   id: UUIDString;
   __typename?: 'Company_Key';
+}
+
+export interface ConversationMessage_Key {
+  id: UUIDString;
+  __typename?: 'ConversationMessage_Key';
+}
+
+export interface ConversationRead_Key {
+  conversationId: UUIDString;
+  userId: string;
+  __typename?: 'ConversationRead_Key';
+}
+
+export interface Conversation_Key {
+  id: UUIDString;
+  __typename?: 'Conversation_Key';
 }
 
 export interface CreateAccessRequestData {
@@ -1036,6 +1162,26 @@ export interface CreateCompanyVariables {
   contactPhone?: string | null;
   address?: string | null;
   adminId: string;
+}
+
+export interface CreateConversationData {
+  conversation_insert: Conversation_Key;
+  conversationMessage_insert: ConversationMessage_Key;
+  conversationRead_upsert: ConversationRead_Key;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface CreateConversationVariables {
+  id: UUIDString;
+  entityId: string;
+  messageId: UUIDString;
+  workspaceId: UUIDString;
+  companyId?: UUIDString | null;
+  personId?: UUIDString | null;
+  subject: string;
+  body: string;
+  status: ConversationStatus;
+  actorId: string;
 }
 
 export interface CreateCredentialData {
@@ -1502,6 +1648,28 @@ export interface GetCompanyRoleForServerData {
 }
 
 export interface GetCompanyRoleForServerVariables {
+  id: UUIDString;
+}
+
+export interface GetConversationForServerData {
+  conversation?: {
+    id: UUIDString;
+    subject: string;
+    status: ConversationStatus;
+    workspace: {
+      id: UUIDString;
+      name: string;
+    } & Workspace_Key;
+    company?: {
+      id: UUIDString;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+    } & Person_Key;
+  } & Conversation_Key;
+}
+
+export interface GetConversationForServerVariables {
   id: UUIDString;
 }
 
@@ -2112,6 +2280,39 @@ export interface ListUserMembershipsForServerVariables {
   userId: string;
 }
 
+export interface ListWorkspaceConversationsData {
+  conversations: ({
+    id: UUIDString;
+    subject: string;
+    status: ConversationStatus;
+    lastMessageAt: TimestampString;
+    createdAt: TimestampString;
+    company?: {
+      id: UUIDString;
+      name: string;
+    } & Company_Key;
+    person?: {
+      id: UUIDString;
+      firstName: string;
+      lastName: string;
+      preferredName?: string | null;
+    } & Person_Key;
+    lastMessageBy?: {
+      id: string;
+      displayName: string;
+      platformRole: PlatformRole;
+    } & UserProfile_Key;
+    conversationReads_on_conversation: ({
+      lastReadAt: TimestampString;
+    })[];
+  } & Conversation_Key)[];
+}
+
+export interface ListWorkspaceConversationsVariables {
+  workspaceId: UUIDString;
+  userId: string;
+}
+
 export interface ListWorkspaceMembersForClientData {
   workspaceMemberships: ({
     role: WorkspaceRole;
@@ -2145,6 +2346,15 @@ export interface ListWorkspaceMembersForClientData {
 
 export interface ListWorkspaceMembersForClientVariables {
   workspaceId: UUIDString;
+}
+
+export interface MarkConversationReadData {
+  conversationRead_upsert: ConversationRead_Key;
+}
+
+export interface MarkConversationReadVariables {
+  conversationId: UUIDString;
+  userId: string;
 }
 
 export interface MarkStaffJoinedData {
@@ -2321,6 +2531,20 @@ export interface SetClientNoteDoneVariables {
   workspaceId: UUIDString;
   isDone: boolean;
   adminId: string;
+}
+
+export interface SetConversationStatusData {
+  conversation_update?: Conversation_Key | null;
+  auditEvent_insert: AuditEvent_Key;
+}
+
+export interface SetConversationStatusVariables {
+  id: UUIDString;
+  entityId: string;
+  workspaceId: UUIDString;
+  status: ConversationStatus;
+  actorId: string;
+  metadata?: unknown | null;
 }
 
 export interface SetFilingWorkStatusData {
@@ -3318,4 +3542,54 @@ export function adminInviteMember(vars: AdminInviteMemberVariables, options?: Op
 export function adminGetAuditSubjects(dc: DataConnect, vars: AdminGetAuditSubjectsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminGetAuditSubjectsData>>;
 /** Generated Node Admin SDK operation action function for the 'AdminGetAuditSubjects' Query. Allow users to pass in custom DataConnect instances. */
 export function adminGetAuditSubjects(vars: AdminGetAuditSubjectsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminGetAuditSubjectsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ListWorkspaceConversations' Query. Allow users to execute without passing in DataConnect. */
+export function listWorkspaceConversations(dc: DataConnect, vars: ListWorkspaceConversationsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListWorkspaceConversationsData>>;
+/** Generated Node Admin SDK operation action function for the 'ListWorkspaceConversations' Query. Allow users to pass in custom DataConnect instances. */
+export function listWorkspaceConversations(vars: ListWorkspaceConversationsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ListWorkspaceConversationsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListInboxConversations' Query. Allow users to execute without passing in DataConnect. */
+export function adminListInboxConversations(dc: DataConnect, vars: AdminListInboxConversationsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListInboxConversationsData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListInboxConversations' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListInboxConversations(vars: AdminListInboxConversationsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListInboxConversationsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetConversationForServer' Query. Allow users to execute without passing in DataConnect. */
+export function getConversationForServer(dc: DataConnect, vars: GetConversationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetConversationForServerData>>;
+/** Generated Node Admin SDK operation action function for the 'GetConversationForServer' Query. Allow users to pass in custom DataConnect instances. */
+export function getConversationForServer(vars: GetConversationForServerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetConversationForServerData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AdminListConversationMessages' Query. Allow users to execute without passing in DataConnect. */
+export function adminListConversationMessages(dc: DataConnect, vars: AdminListConversationMessagesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListConversationMessagesData>>;
+/** Generated Node Admin SDK operation action function for the 'AdminListConversationMessages' Query. Allow users to pass in custom DataConnect instances. */
+export function adminListConversationMessages(vars: AdminListConversationMessagesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AdminListConversationMessagesData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ClientListConversationMessages' Query. Allow users to execute without passing in DataConnect. */
+export function clientListConversationMessages(dc: DataConnect, vars: ClientListConversationMessagesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientListConversationMessagesData>>;
+/** Generated Node Admin SDK operation action function for the 'ClientListConversationMessages' Query. Allow users to pass in custom DataConnect instances. */
+export function clientListConversationMessages(vars: ClientListConversationMessagesVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClientListConversationMessagesData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateConversation' Mutation. Allow users to execute without passing in DataConnect. */
+export function createConversation(dc: DataConnect, vars: CreateConversationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateConversationData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateConversation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createConversation(vars: CreateConversationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateConversationData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AddConversationMessage' Mutation. Allow users to execute without passing in DataConnect. */
+export function addConversationMessage(dc: DataConnect, vars: AddConversationMessageVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AddConversationMessageData>>;
+/** Generated Node Admin SDK operation action function for the 'AddConversationMessage' Mutation. Allow users to pass in custom DataConnect instances. */
+export function addConversationMessage(vars: AddConversationMessageVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AddConversationMessageData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AddConversationInternalNote' Mutation. Allow users to execute without passing in DataConnect. */
+export function addConversationInternalNote(dc: DataConnect, vars: AddConversationInternalNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AddConversationInternalNoteData>>;
+/** Generated Node Admin SDK operation action function for the 'AddConversationInternalNote' Mutation. Allow users to pass in custom DataConnect instances. */
+export function addConversationInternalNote(vars: AddConversationInternalNoteVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AddConversationInternalNoteData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SetConversationStatus' Mutation. Allow users to execute without passing in DataConnect. */
+export function setConversationStatus(dc: DataConnect, vars: SetConversationStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetConversationStatusData>>;
+/** Generated Node Admin SDK operation action function for the 'SetConversationStatus' Mutation. Allow users to pass in custom DataConnect instances. */
+export function setConversationStatus(vars: SetConversationStatusVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<SetConversationStatusData>>;
+
+/** Generated Node Admin SDK operation action function for the 'MarkConversationRead' Mutation. Allow users to execute without passing in DataConnect. */
+export function markConversationRead(dc: DataConnect, vars: MarkConversationReadVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkConversationReadData>>;
+/** Generated Node Admin SDK operation action function for the 'MarkConversationRead' Mutation. Allow users to pass in custom DataConnect instances. */
+export function markConversationRead(vars: MarkConversationReadVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkConversationReadData>>;
 

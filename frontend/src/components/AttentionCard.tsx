@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { daysBetween, dueText, periodLabel, todayYmd, WORK_STATUS_LABELS } from "@/lib/filingCatalog";
+import type { ConversationSummary } from "./Conversations";
 import { personName } from "./labels";
 import styles from "./portal.module.css";
 
@@ -77,12 +78,15 @@ export function AttentionCard({
   documents,
   followUps,
   accessRequestCount,
+  messages = [],
   onFollowUpDone,
 }: {
   filings: OpenFiling[];
   documents: DocumentToReview[];
   followUps: OpenFollowUp[];
   accessRequestCount: number;
+  /** Staff inbox rows; client replies not yet read show here. */
+  messages?: ConversationSummary[];
   onFollowUpDone: (note: OpenFollowUp) => Promise<void>;
 }) {
   const [showAll, setShowAll] = useState(false);
@@ -185,6 +189,27 @@ export function AttentionCard({
       action: (
         <Link className={styles.linkButton} href="/inbox">
           Label
+        </Link>
+      ),
+    });
+  }
+
+  for (const conversation of messages) {
+    if (!conversation.unread || !conversation.lastFromClient || !conversation.workspace) continue;
+    items.push({
+      key: `message:${conversation.id}`,
+      tone: "warn",
+      sortDate: conversation.lastMessageAt.slice(0, 10),
+      badge: "New message",
+      client: conversation.workspace.name,
+      about: conversation.about?.name,
+      problem: conversation.subject,
+      action: (
+        <Link
+          className={styles.linkButton}
+          href={`/clients/${conversation.workspace.id}#tab=conversations&conversation=${conversation.id}`}
+        >
+          Reply
         </Link>
       ),
     });

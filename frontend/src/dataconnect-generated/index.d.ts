@@ -88,6 +88,22 @@ export interface Company_Key {
   __typename?: 'Company_Key';
 }
 
+export interface ConversationMessage_Key {
+  id: UUIDString;
+  __typename?: 'ConversationMessage_Key';
+}
+
+export interface ConversationRead_Key {
+  conversationId: UUIDString;
+  userId: string;
+  __typename?: 'ConversationRead_Key';
+}
+
+export interface Conversation_Key {
+  id: UUIDString;
+  __typename?: 'Conversation_Key';
+}
+
 export interface Credential_Key {
   id: UUIDString;
   __typename?: 'Credential_Key';

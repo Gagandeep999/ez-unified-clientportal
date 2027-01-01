@@ -21,6 +21,7 @@ import {
 } from "./labels";
 import styles from "./portal.module.css";
 import { Skeleton } from "./Skeleton";
+import { ConversationsPanel } from "./Conversations";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { DueBadge, type FilingRow, FilingsPanel } from "./FilingsPanel";
 import { type CredentialRow, CredentialsPanel } from "./CredentialsPanel";
@@ -222,7 +223,7 @@ type Editing =
 
 type Deleting = { path: string; label: string; key: string; after?: View };
 
-const OVERVIEW_TABS = ["summary", "notes", "credentials", "documents", "activity"] as const;
+const OVERVIEW_TABS = ["summary", "conversations", "notes", "credentials", "documents", "activity"] as const;
 const PERSON_TABS = ["profile", "filings", "transactions", "credentials", "notes", "documents"] as const;
 const COMPANY_TABS = [
   "profile",
@@ -238,6 +239,7 @@ const COMPANY_TABS = [
 
 const TAB_LABELS: Record<string, string> = {
   summary: "Summary",
+  conversations: "Conversations",
   profile: "Profile",
   owners: "Owners & directors",
   registrations: "Registrations",
@@ -673,6 +675,7 @@ export function ClientDetail({ workspaceId }: { workspaceId: string }) {
             </div>
           </>
         )}
+        {tab === "conversations" && <ConversationsPanel workspaceId={workspace!.id} about={noteAbout} />}
         {tab === "notes" && (
           <NotesPanel workspaceId={workspace!.id} notes={notes} scope={null} about={noteAbout} onChanged={recordChanged} />
         )}

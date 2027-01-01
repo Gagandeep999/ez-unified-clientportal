@@ -3299,3 +3299,230 @@ query AdminGetAuditSubjects($importIds: [UUID!]!, $documentIds: [UUID!]!) @auth(
     displayFilename
   }
 }
+
+# ---------------------------------------------------------------------------
+# Conversations (all server-side; routes check who may see what)
+# ---------------------------------------------------------------------------
+
+# One client's conversations, newest activity first, with the caller's
+# read marker for unread counts.
+query ListWorkspaceConversations($workspaceId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  conversations(where: { workspaceId: { eq: $workspaceId } }, orderBy: { lastMessageAt: DESC }, limit: 300) {
+    id
+    subject
+    status
+    lastMessageAt
+    createdAt
+    company {
+      id
+      name
+    }
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+    lastMessageBy {
+      id
+      displayName
+      platformRole
+    }
+    conversationReads_on_conversation(where: { userId: { eq: $userId } }) {
+      lastReadAt
+    }
+  }
+}
+
+# Staff inbox: open and waiting conversations across clients.
+query AdminListInboxConversations($userId: String!) @auth(level: NO_ACCESS) {
+  conversations(where: { status: { in: [OPEN, WAITING_ON_CLIENT] } }, orderBy: { lastMessageAt: DESC }, limit: 500) {
+    id
+    subject
+    status
+    lastMessageAt
+    workspace {
+      id
+      name
+      workspaceCode
+      status
+    }
+    company {
+      id
+      name
+    }
+    person {
+      id
+      firstName
+      lastName
+      preferredName
+    }
+    lastMessageBy {
+      id
+      displayName
+      platformRole
+    }
+    conversationReads_on_conversation(where: { userId: { eq: $userId } }) {
+      lastReadAt
+    }
+  }
+}
+
+query GetConversationForServer($id: UUID!) @auth(level: NO_ACCESS) {
+  conversation(id: $id) {
+    id
+    subject
+    status
+    workspace {
+      id
+      name
+    }
+    company {
+      id
+    }
+    person {
+      id
+    }
+  }
+}
+
+# Every message, internal notes included (EzPath).
+query AdminListConversationMessages($conversationId: UUID!) @auth(level: NO_ACCESS) {
+  conversationMessages(
+    where: { conversationId: { eq: $conversationId } }
+    orderBy: { createdAt: ASC }
+    limit: 1000
+  ) {
+    id
+    kind
+    body
+    createdAt
+    author {
+      id
+      displayName
+      email
+      platformRole
+    }
+  }
+}
+
+# Only messages the client may see.
+query ClientListConversationMessages($conversationId: UUID!) @auth(level: NO_ACCESS) {
+  conversationMessages(
+    where: { conversationId: { eq: $conversationId }, kind: { eq: MESSAGE } }
+    orderBy: { createdAt: ASC }
+    limit: 1000
+  ) {
+    id
+    kind
+    body
+    createdAt
+    author {
+      id
+      displayName
+      email
+      platformRole
+    }
+  }
+}
+
+mutation CreateConversation(
+  $id: UUID!
+  $entityId: String!
+  $messageId: UUID!
+  $workspaceId: UUID!
+  $companyId: UUID
+  $personId: UUID
+  $subject: String!
+  $body: String!
+  $status: ConversationStatus!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  conversation_insert(
+    data: {
+      id: $id
+      workspaceId: $workspaceId
+      companyId: $companyId
+      personId: $personId
+      subject: $subject
+      status: $status
+      createdById: $actorId
+      lastMessageById: $actorId
+    }
+  )
+  conversationMessage_insert(
+    data: { id: $messageId, conversationId: $id, workspaceId: $workspaceId, authorId: $actorId, kind: MESSAGE, body: $body }
+  )
+  conversationRead_upsert(data: { conversationId: $id, userId: $actorId, lastReadAt_expr: "request.time" })
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: "conversation.create"
+      entityType: "Conversation"
+      entityId: $entityId
+    }
+  )
+}
+
+# A message the client sees: moves the conversation to the top and sets its
+# status (a client reply reopens it).
+mutation AddConversationMessage(
+  $conversationId: UUID!
+  $workspaceId: UUID!
+  $body: String!
+  $status: ConversationStatus!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  conversationMessage_insert(
+    data: { conversationId: $conversationId, workspaceId: $workspaceId, authorId: $actorId, kind: MESSAGE, body: $body }
+  )
+  conversation_update(
+    id: $conversationId
+    data: {
+      status: $status
+      lastMessageAt_expr: "request.time"
+      lastMessageById: $actorId
+      updatedAt_expr: "request.time"
+    }
+  )
+  conversationRead_upsert(data: { conversationId: $conversationId, userId: $actorId, lastReadAt_expr: "request.time" })
+}
+
+# EzPath-only note inside a thread: doesn't notify or reorder.
+mutation AddConversationInternalNote(
+  $conversationId: UUID!
+  $workspaceId: UUID!
+  $body: String!
+  $actorId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  conversationMessage_insert(
+    data: { conversationId: $conversationId, workspaceId: $workspaceId, authorId: $actorId, kind: INTERNAL_NOTE, body: $body }
+  )
+  conversationRead_upsert(data: { conversationId: $conversationId, userId: $actorId, lastReadAt_expr: "request.time" })
+}
+
+mutation SetConversationStatus(
+  $id: UUID!
+  $entityId: String!
+  $workspaceId: UUID!
+  $status: ConversationStatus!
+  $actorId: String!
+  $metadata: Any
+) @auth(level: NO_ACCESS) @transaction {
+  conversation_update(id: $id, data: { status: $status, updatedAt_expr: "request.time" })
+  auditEvent_insert(
+    data: {
+      actorId: $actorId
+      workspaceId: $workspaceId
+      action: "conversation.status"
+      entityType: "Conversation"
+      entityId: $entityId
+      metadata: $metadata
+    }
+  )
+}
+
+mutation MarkConversationRead($conversationId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  conversationRead_upsert(data: { conversationId: $conversationId, userId: $userId, lastReadAt_expr: "request.time" })
+}

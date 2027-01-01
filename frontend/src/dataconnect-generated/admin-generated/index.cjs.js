@@ -25,6 +25,19 @@ const CompanyRoleType = {
 }
 exports.CompanyRoleType = CompanyRoleType;
 
+const ConversationMessageKind = {
+  MESSAGE: "MESSAGE",
+  INTERNAL_NOTE: "INTERNAL_NOTE",
+}
+exports.ConversationMessageKind = ConversationMessageKind;
+
+const ConversationStatus = {
+  OPEN: "OPEN",
+  WAITING_ON_CLIENT: "WAITING_ON_CLIENT",
+  CLOSED: "CLOSED",
+}
+exports.ConversationStatus = ConversationStatus;
+
 const DocumentCategory = {
   BANK_STATEMENT: "BANK_STATEMENT",
   GST_QST_RETURN: "GST_QST_RETURN",
@@ -987,4 +1000,74 @@ function adminGetAuditSubjects(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeQuery('AdminGetAuditSubjects', inputVars, inputOpts);
 }
 exports.adminGetAuditSubjects = adminGetAuditSubjects;
+
+function listWorkspaceConversations(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ListWorkspaceConversations', inputVars, inputOpts);
+}
+exports.listWorkspaceConversations = listWorkspaceConversations;
+
+function adminListInboxConversations(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListInboxConversations', inputVars, inputOpts);
+}
+exports.adminListInboxConversations = adminListInboxConversations;
+
+function getConversationForServer(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('GetConversationForServer', inputVars, inputOpts);
+}
+exports.getConversationForServer = getConversationForServer;
+
+function adminListConversationMessages(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('AdminListConversationMessages', inputVars, inputOpts);
+}
+exports.adminListConversationMessages = adminListConversationMessages;
+
+function clientListConversationMessages(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery('ClientListConversationMessages', inputVars, inputOpts);
+}
+exports.clientListConversationMessages = clientListConversationMessages;
+
+function createConversation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('CreateConversation', inputVars, inputOpts);
+}
+exports.createConversation = createConversation;
+
+function addConversationMessage(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('AddConversationMessage', inputVars, inputOpts);
+}
+exports.addConversationMessage = addConversationMessage;
+
+function addConversationInternalNote(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('AddConversationInternalNote', inputVars, inputOpts);
+}
+exports.addConversationInternalNote = addConversationInternalNote;
+
+function setConversationStatus(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('SetConversationStatus', inputVars, inputOpts);
+}
+exports.setConversationStatus = setConversationStatus;
+
+function markConversationRead(dcOrVarsOrOptions, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation('MarkConversationRead', inputVars, inputOpts);
+}
+exports.markConversationRead = markConversationRead;
 

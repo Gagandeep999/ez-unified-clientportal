@@ -6,6 +6,7 @@ const PATHS: Record<string, string> = {
   transactions: "M7 7h12l-3-3M17 17H5l3 3",
   info: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
   upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
+  messages: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12zM8.5 10.5h7M8.5 13.5h4",
 };
 
 export function TabIcon({ name }: { name: string }) {
