@@ -117,6 +117,39 @@ export function staffInvitationEmail({ origin, link, firstName }: { origin: stri
   };
 }
 
+export function passwordResetEmail({ origin, link, firstName }: { origin: string; link: string; firstName: string }) {
+  const name = escapeHtml(firstName);
+  const en: Section = {
+    greeting: name ? `Hello ${name},` : "Hello,",
+    paragraphs: [
+      "We received a request to reset the password for your EzPath client portal.",
+      "Choose a new password with the button below.",
+    ],
+    button: "Choose a new password",
+    footer: [
+      "This link is meant for you, works only once and expires after a short time. If it has expired, ask for a new one from the sign-in page.",
+      "Didn’t ask for this? You can ignore this email; your password stays the same.",
+    ],
+  };
+  const fr: Section = {
+    greeting: name ? `Bonjour ${name},` : "Bonjour,",
+    paragraphs: [
+      "Nous avons reçu une demande de réinitialisation du mot de passe de votre portail client EzPath.",
+      "Choisissez un nouveau mot de passe à l’aide du bouton ci-dessous.",
+    ],
+    button: "Choisir un nouveau mot de passe",
+    footer: [
+      "Ce lien vous est destiné, ne fonctionne qu’une seule fois et expire rapidement. S’il a expiré, demandez-en un nouveau depuis la page de connexion.",
+      "Vous n’avez rien demandé? Ignorez ce courriel; votre mot de passe reste le même.",
+    ],
+  };
+  return {
+    subject: "Reset your EzPath portal password | Réinitialiser votre mot de passe EzPath",
+    html: layout({ origin, link, fr, en }),
+    text: plainText(link, fr, en),
+  };
+}
+
 /** The portal address for links: the admin's own page origin, checked. */
 export function portalOrigin(request: Request) {
   const candidate = request.headers.get("origin") ?? new URL(request.url).origin;

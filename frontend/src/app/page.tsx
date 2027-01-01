@@ -4,7 +4,6 @@ import { FirebaseError } from "firebase/app";
 import {
   onAuthStateChanged,
   sendEmailVerification,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -146,7 +145,12 @@ export default function Home() {
     }
     setIsSubmitting(true);
     try {
-      await sendPasswordResetEmail(getFirebaseAuth(), address);
+      // The server sends EzPath's own email (English and French) with a link to /reset-password.
+      await fetch("/api/auth/password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: address }),
+      });
     } catch {
       // Same message either way so the form doesn't reveal which emails exist.
     } finally {
